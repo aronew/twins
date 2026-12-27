@@ -8,7 +8,7 @@ Open this folder in Godot 4.7 and press F5. It starts on a practice ground where
 
 ## Tune
 
-Press Tab. The game waits while you drag the sliders, and your numbers are kept. **Copy changes** gives you a list of what you moved. To make a number permanent, change its start value in `tune.gd`.
+Press Tab. The game waits while you drag the sliders, and your numbers are kept. **Copy changes** gives you a list of what you moved. To make a number permanent, change its start value in `tune.gd`. **Blood** and **Impact frames** can be turned down to nothing.
 
 ## Files
 
@@ -17,15 +17,16 @@ Press Tab. The game waits while you drag the sliders, and your numbers are kept.
 | `tune.gd` | Every number, with its slider range |
 | `arena.gd` | Islands, camera, time freezes, waves, input |
 | `kit.gd` | The hero: running, dashing, blade, slams, guns |
-| `echo.gd` | The twin and the six fighting styles |
+| `echo.gd` | The twin: how Echo picks fights, and the six fighting styles |
+| `fire.gd` | Foxfire, explosions, muzzle blasts, burning floor |
 | `bot.gd` | A computer player, for the showreel and the long-play checks |
 | `foe.gd` | The three enemies: daze, launch, knockback, attacks |
 | `shots.gd` | All bullets |
 | `hero.gd` | Kit and Echo's body: every pose and swing, worked out in code |
 | `rig.gd` | Shared body parts, and the enemies' bodies |
-| `fx.gd` | Slashes, shockwaves, sparks, afterimages, enemies coming apart |
+| `fx.gd` | Slashes, shockwaves, sparks, blood, scars on the floor, enemies coming apart |
 | `sfx.gd`, `hud.gd` | Sounds, and screen text |
-| `*.gdshader` | The look: toon light, outlines, slashes, ground, sky, lens |
+| `*.gdshader` | The look: toon light, outlines, slashes, fire, blood, ground, sky, impact frames |
 
 The sounds are made by code as stand-ins. If a computer can't keep up, the glow and lens effects switch themselves off. A slider can force them on or off.
 

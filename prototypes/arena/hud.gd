@@ -62,7 +62,7 @@ func _draw() -> void:
 	var need: float = T.v.twin_need; var bw := 320.0; var b := Vector2(z.x * .5 - bw * .5, z.y - 42); var full: bool = A.meter >= need; var cost: float = T.v.blaze_cost; var lit: bool = A.meter >= need * cost and cost > 0
 	draw_rect(Rect2(b - Vector2(1, 1), Vector2(bw + 2, 6)), Color(INK, .75)); draw_rect(Rect2(b, Vector2(bw * A.meter / need, 4)), Fx.GOLD if lit else Color(.66, .52, .40)); if full and fmod(A.real, .3) > .2: draw_rect(Rect2(b, Vector2(bw, 4)), Color.WHITE)
 	if cost > .02 and cost < .98: draw_rect(Rect2(b + Vector2(bw * cost - 1.5, -4), Vector2(3, 12)), PAPER if lit else Color(.6, .6, .7))
-	text(Vector2(z.x * .5, b.y - (36 if not plain else 14)), Echo.NAMES[A.style], 26, PAPER, slant, 5, 1)
+	text(Vector2(z.x * .5, b.y - (45 if not plain else 14)), Echo.NAMES[A.style], 26, PAPER, slant, 5, 1)
 	if not plain: text(Vector2(z.x * .5, b.y - 20), Echo.HOW[A.style], 17, SOFT, font, 4, 1)
 	if not plain: text(Vector2(z.x * .5, b.y + 28), _keys(), 15, SOFT, font, 4, 1)
 	if lit: text(Vector2(b.x - 16, b.y + 7), "Foxfire: " + ("click right stick" if A.pad else "E"), 18, Fx.GOLD, font, 4, 2)

@@ -48,7 +48,7 @@ Your mockups already show it: dual pistols, and a cyan ghost of the fennec behin
 |---|---|
 | Normal | Kit holds both guns and alternates shots, left and right |
 | You dash | Echo appears where the dash **started**, holding the second gun |
-| For 1.5 s | You fire your gun. Echo fires the other one from its own position, at the point you are aiming at |
+| For 1.5 s | Echo fights alongside you: runs, dashes, cuts, and shoots what you shoot |
 | Swap (optional) | Press Swap to trade places with Echo, once per Echo |
 | Echo fades | The second gun snaps back into Kit's hand |
 
@@ -71,20 +71,21 @@ You pick one style before each run. A style decides **how Echo fights**. The but
 
 | Style | How Echo fights | You hit hardest when | Swap | Status |
 |---|---|---|---|---|
-| **Crossfire** | Stays where you dashed from and shoots what you aim at | An enemy is caught between you | Trade places | The base design above |
-| **Blade Dance** | Your cuts and dash slashes mark enemies | You mark a whole crowd first | Echo races back along your path and cuts every marked enemy at once | **In** |
-| **Ricochet** | Deflects every shot you fire at them with their blade, into the nearest enemy | You land trick shots | Trade places to change the angle | In the arena |
-| **Thread** | A glowing wire links you both and tangles what it sweeps over | You circle a group | The wire pulls tight and yanks them together | In the arena |
+| **Crossfire** | Runs round behind whoever you shoot and fires from there. Cuts when you are not shooting | An enemy is caught between you | Trade places | The base design above |
+| **Blade Dance** | Your cuts and dash slashes mark enemies. Echo hunts down and marks the ones you missed | You mark a whole crowd first | Echo races back along your path and cuts every marked enemy at once | **In** |
+| **Ricochet** | Fights until you aim at them. Then they stand guard and deflect every shot into the nearest enemy | You land trick shots | Trade places to change the angle | In the arena |
+| **Thread** | A glowing wire links you both. Echo runs it round the crowd, and it tangles what it sweeps over | You circle a group | The wire pulls tight and yanks them together | In the arena |
 | **Encore** | Repeats your last three seconds of moves and attacks | Past you and present you hit the same enemy | Jump back to where you were | In the arena |
 | **Relay** | Cuts through the enemy you lifted, then it is your turn. You trade cuts in the air | You keep your turns coming | Both of you cut through it at once | In the arena |
 
 Echo is always **violet** and you are always **cyan**, so you can tell whose cut or bullet it is without looking for the body.
 
-Three ideas would be shared by every style. All are in the arena, none is decided yet:
+Four ideas would be shared by every style. All are in the arena, none is decided yet:
 
 - **Slipstream.** Dash through a bullet at the last moment and the world slows for a beat, while Echo stays out twice as long.
 - **Ring-outs.** Enemies can be knocked off the island. Heavy ones need their armour cracked first.
-- **Twin Strike.** Fighting your style's way fills a meter. Spend it on one huge attack together: the world goes dark and still, both of you vanish, a cut crosses every enemy on screen, and they all come apart at once. Under 1.3 seconds.
+- **Foxfire.** Fighting fills a gold bar. For half of it, you jump, the world slows, and a fireball grows over your head. You hurl it down where you aim. It blows the group apart, splits shields, and leaves the floor and the survivors burning. Press Blade after the throw to dive in after it.
+- **Twin Strike.** The full gold bar buys one huge attack together: the world goes dark and still, both of you vanish, a cut crosses every enemy on screen, and they all come apart at once. Under 1.3 seconds.
 
 ---
 
@@ -98,12 +99,12 @@ Three ideas would be shared by every style. All are in the arena, none is decide
 | Dash | Left trigger | Space |
 | Blade | Right bumper | Right mouse |
 | Swap with Echo | Left bumper | Q or Left Shift |
-| Bomb | Click the right stick | E |
+| Foxfire | Click the right stick | E |
 | Interact | A / Cross | F |
 
 - Both thumbs stay on the sticks, so every combat action is on a trigger, a bumper, or a stick click.
 - Gun and blade share one hand, trigger and bumper, so switching between them is a flick of a finger.
-- The bomb gave up its bumper to the blade. If a stick click is too slow for a panic button, the slam takes over the bomb's job.
+- Foxfire took the button the bomb had. You can't be hit during it, so it is also the panic button.
 - One of your mockups puts the dash on R. That takes a finger off movement at the worst moment, so it moves to Space.
 - Swap is on Q as well as Shift, because pressing Shift five times quickly makes Windows offer Sticky Keys.
 - Everything can be remapped.
@@ -146,11 +147,12 @@ Leaps are forgiving: 0.12 s of grace after leaving the edge, and if you would la
 
 | Event | Response |
 |---|---|
-| Every shot | Muzzle flash for 2 frames, gun kick, 0.05 m camera nudge backwards, tiny pitch change in the sound |
-| Bullet hits enemy | Pale blue flash for 0.05 s, a jolt away from the shot, sparks. **No freeze**, because rapid-fire guns would stutter |
+| Every shot | A big muzzle blast for 0.085 s, a flash of light on the floor, gun kick, 0.07 m camera nudge backwards, tiny pitch change in the sound |
+| Bullet hits enemy | Pale blue flash for 0.05 s, a jolt away from the shot, sparks, a few drops of blood. **No freeze**, because rapid-fire guns would stutter |
 | Crossfire | 0.04 s freeze, bright two-note chime, a cyan line joins the two impact points |
+| A cut lands | Blood sprays the way the blade was going, and lands on the floor |
 | Third cut, or a slam | 0.05 s freeze, a gold arc or glowing cracks, dust and stone thrown outwards |
-| Enemy dies | By blade: it splits along the line of your cut, with glowing edges, and burns away. By gun: it is thrown and burns away. Gems fly out and home in on you |
+| Enemy dies | By blade: it splits along the line of your cut, with glowing edges, and big ones blow up a moment later. By gun: it blows up. Gems fly out and home in on you |
 | Last enemy in a fight | 0.35 s of slow motion and a gentle zoom |
 | You get hit | 0.1 s freeze, nearby bullets are cleared, 1 s of safety, colour drains for a moment |
 | Near miss | A bullet passing close makes a soft whoosh, so dodging feels good even when nothing connects |
@@ -222,8 +224,11 @@ The first version of the arena looked cheesy. These rules came out of fixing tha
 - **No words, stars, or comic panels over the action.** The hit has to sell itself.
 - **Every effect follows something real:** the blade's path, the push of a hit, the ground breaking.
 - **Fast in, slow out.** A slash is at full size on its first frame, then thins away.
-- **Never cover the enemy.** A hit tints it and jolts it. You always see what you hit.
-- **Colour has meaning.** Cyan is you, violet is Echo, gold is a finisher, orange is a kill, pink is danger.
+- **Never cover a living enemy.** A hit tints it and jolts it, and blood flies away from it. Only kills and supers may fill the screen, and only for a moment.
+- **Blood is dark red and never glows,** so it can't be mistaken for hot pink danger. A slider turns it down or off.
+- **Impact frames are rare.** One flat two-colour frame, like a manga panel, at most once a second: big blade blasts, broken shields, and supers. A slider turns them off for people who are sensitive to flashes.
+- **Cut first, then explode.** The silent beat between the slash and the blast is what makes it hit hard.
+- **Colour has meaning.** Cyan is you, violet is Echo, gold is a finisher or your fire, orange is a kill, pink is danger.
 - **The body leads.** Hips, chest, and arm swing before the blade does. Ears, tail, and scarf arrive last.
 
 ### Bullet language
@@ -294,13 +299,13 @@ You always carry two. Order matters: the first is Kit's, the second is Echo's.
 
 There is no reloading. Guns differ in rhythm, range, and what they ask of your position. The vertical slice ships with four: Twin Sparks, Thunderclap, Longwing, Threadneedle.
 
-**Bombs** are the panic button and combo starter: two charges, refilled by kills. A bomb clears nearby pink bullets.
+**Foxfire** is the panic button and combo starter: half a gold bar, refilled by fighting. It clears nearby pink bullets.
 
 ---
 
 ## 8. Builds
 
-During a run you collect **charms**. Each belongs to a family and attaches to one of four slots: **Kit's gun, Echo's gun, Dash, or Bomb.**
+During a run you collect **charms**. Each belongs to a family and attaches to one of four slots: **Kit's gun, Echo's gun, Dash, or Foxfire.**
 
 | Family | Idea | Example in the Dash slot |
 |---|---|---|
@@ -321,7 +326,7 @@ Six families across four slots gives 24 charms. Owning two families can unlock a
 
 ### Between runs
 
-- **Unlock variety first**: new guns, charms, and bombs join the pool.
+- **Unlock variety first**: new guns, charms, and kinds of Foxfire join the pool.
 - **Raw power stays small**: permanent upgrades add 25% strength at most, so wins feel earned.
 - **The Roost**, your home island, visibly grows as you rescue people from the storm.
 - **Storm Levels** add difficulty in layers for experts.
@@ -441,17 +446,20 @@ Two Coral Canopy scenes in Godot: one all 3D, one painted. The painted one match
 
 ### Milestone 1: Prove the feel. *Built, waiting for players*
 
-Simple shapes, finished motion: [`prototypes/arena`](../prototypes/arena/README.md). It has running, dashing, leaping, Echo, two guns, the blade, every combo in section 5, all six fighting styles, Twin Strike, three enemies, a practice ground, waves, and live sliders for the numbers in sections 4 and 5.
+Simple shapes, finished motion: [`prototypes/arena`](../prototypes/arena/README.md). It has running, dashing, leaping, Echo, two guns, the blade, every combo in section 5, all six fighting styles, Foxfire, Twin Strike, three enemies, a practice ground, waves, and live sliders for the numbers in sections 4 and 5.
 
-[Watch the 32-second clip](images/arena_clip.mp4). The moves are scripted, and the last 13 seconds are a bot playing a real fight. It shows the pace, not how it feels in your hands.
+[Watch the 36-second clip](images/arena_clip.mp4), with sound. The moves are scripted, and the last 11 seconds are a bot playing a real fight. It shows the pace, not how it feels in your hands.
 
 **What building it changed:**
 - The slam also pops standard enemies, only lower than small ones, so it always has a visible result.
-- The slam wipes nearby bullets, so the arena has no bomb. If nobody misses the bomb, cut it.
+- Foxfire replaced the bomb. It clears bullets too, and it is a much bigger moment.
 - A third, small enemy was added, because slams and Pinball need a crowd.
 - The first version looked cheesy in places and had dead time between moves. The hero, animation, effects, camera, sounds, and pacing were rebuilt, and section 5 now has rules for effects.
 - One press of Blade now carries you to an enemy up to 5 m away, and a blade kill gives back a dash. Fights no longer stop to walk.
 - Tag Team became Relay. Kicking an enemy back and forth read as volleyball, so you now take turns cutting through it.
+
+- Echo used to stand still. Now Echo picks a target and fights, differently in each style.
+- Blood, explosions, big muzzle blasts, and impact frames were added after the first round of play notes.
 
 **Still to decide by playing:** which styles to keep. Six was right for trying, and probably too many to finish.
 
