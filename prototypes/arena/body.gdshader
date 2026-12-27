@@ -17,7 +17,7 @@ void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
 	vec3 hot = vec3(0.0);
 	if (sliced > 0.5) { if (dot(w, slice.xyz) < slice.w) discard; if (!FRONT_FACING) hot = burn_color * 1.6; }
-	if (burn > 0.0) { float n = noise(w * 7.0); if (n < burn) discard; hot += burn_color * 2.0 * (1.0 - smoothstep(burn, burn + 0.12, n)); }
+	if (burn > 0.0) { float n = noise(w * 3.6); if (n < burn) discard; hot += n < burn + 0.045 ? vec3(1.3) : n < burn + 0.10 ? burn_color * 1.2 : vec3(0.0); }
 	vec3 nv = FRONT_FACING ? NORMAL : -NORMAL; NORMAL = nv;
 	float edge = pow(1.0 - clamp(dot(nv, VIEW), 0.0, 1.0), 2.4) * smoothstep(-0.35, 0.6, nv.y + nv.x * 0.45);
 	ALBEDO = mix(color, vec3(0.0), max(flash, step(0.01, hot.r))); ROUGHNESS = 1.0;

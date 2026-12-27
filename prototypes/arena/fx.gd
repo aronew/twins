@@ -3,7 +3,7 @@ extends Node3D
 
 const SH := preload("res://fx.gdshader"); const SLASH := preload("res://slash.gdshader"); const GHOST := preload("res://ghost.gdshader"); const BIT := preload("res://bit.gdshader"); const BLOOD := preload("res://blood.gdshader")
 const Hero := preload("res://hero.gd"); const Rig := preload("res://rig.gd")
-const CYAN := Color(.16, .78, 1.0); const GOLD := Color(1.0, .60, .16); const CORAL := Color(1.0, .30, .22); const WHITE := Color(.86, .95, 1); const PINK := Color(1.0, .07, .33); const VIOLET := Color(.55, .40, 1.0); const EMBER := Color(1.0, .42, .10)
+const CYAN := Color(.16, .78, 1.0); const GOLD := Color(1.0, .74, .24); const CORAL := Color(1.0, .30, .22); const WHITE := Color(.86, .95, 1); const PINK := Color(1.0, .07, .33); const VIOLET := Color(.55, .40, 1.0)
 var live: Array = []        # [node, material, age, life]
 var bits: Array = []        # [pos, vel, colour, age, life, width, kind, seed]   kind: 0 spark, 1 dust, 1.5 ember, 2 chip, 3 blood
 var gems: Array = []        # [pos, vel, age]
@@ -21,7 +21,7 @@ func _ready() -> void:
 	for q: Array in [[_spark, 900, _quad], [_chip, 260, Rig.spike(.5, 1.0, 3)]]:
 		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = q[2]; mm.instance_count = q[1]; mm.visible_instance_count = 0
 		var node: MultiMeshInstance3D = q[0]; node.multimesh = mm; node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; node.custom_aabb = AABB(Vector3(-90, -30, -90), Vector3(180, 80, 180)); add_child(node)
-		if node == _spark: var m := ShaderMaterial.new(); m.shader = BIT; m.set_shader_parameter("grain", grain); m.render_priority = 3; node.material_override = m
+		if node == _spark: var m := ShaderMaterial.new(); m.shader = BIT; m.render_priority = 3; node.material_override = m
 		else: var m := StandardMaterial3D.new(); m.vertex_color_use_as_albedo = true; m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED; node.material_override = m
 	var sm := MultiMesh.new(); sm.transform_format = MultiMesh.TRANSFORM_3D; sm.use_custom_data = true; sm.mesh = _flat; sm.instance_count = 150; _stain_mat = ShaderMaterial.new(); _stain_mat.shader = BLOOD; _stain_mat.set_shader_parameter("mode", 1); _stain_mat.set_shader_parameter("grain", grain); _stain_mat.render_priority = -1
 	stains.multimesh = sm; stains.material_override = _stain_mat; stains.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; stains.custom_aabb = AABB(Vector3(-90, -30, -90), Vector3(180, 80, 180)); add_child(stains); _dry()
@@ -114,7 +114,7 @@ func burst(p: Vector3, n: int, c: Color, speed := 9.0, dir := Vector3.ZERO, widt
 		else: v = (dir.normalized().rotated(Vector3.UP, randf_range(-.55, .55)) + Vector3(0, randf_range(-.1, .6) * up / 6.0, 0)) * speed * randf_range(.4, 1.5)
 		bits.append([p, v, c, 0.0, randf_range(.12, .34), width * randf_range(.6, 1.3), 0, randf()])
 
-func puff(p: Vector3, n: int, c := Color(.52, .60, .74), speed := 3.0) -> void:
+func puff(p: Vector3, n: int, c := Color(.60, .68, .88), speed := 3.0) -> void:
 	for i in n:
 		if bits.size() > 880: return
 		var a := randf() * TAU; bits.append([p + Vector3(0, .15, 0), Vector3(cos(a), .18, sin(a)) * speed * randf_range(.5, 1.1), c, 0.0, randf_range(.35, .70), randf_range(.35, .70), 1, randf()])
@@ -140,7 +140,7 @@ func ghost(rig: Node3D, c := CYAN, life := .22) -> void:
 	g[0].visible = true; g[1].set_shader_parameter("tint", c); g[1].set_shader_parameter("k", 1.0); g[2] = 0.0; g[3] = life
 
 ## The enemy comes apart. With a cut direction it falls in two along the blade; without one it is blown away whole.
-func wreck(rig: Node3D, dir: Vector3, cut := Vector3.ZERO, hot := EMBER) -> void:
+func wreck(rig: Node3D, dir: Vector3, cut := Vector3.ZERO, hot := CYAN) -> void:
 	var pieces: Array = []; var at: Vector3 = rig.global_position + Vector3(0, rig.size_ * .85, 0)
 	for s: float in [1.0, -1.0] if cut != Vector3.ZERO else [1.0]:
 		var root := Node3D.new(); add_child(root); root.global_position = at; var copy := {}
@@ -216,7 +216,7 @@ func _draw_bits() -> void:
 		if n >= 890: continue
 		if b[6] == 3: _streak(mm, n, b[0], b[1], b[5], clampf(b[1].length() * .017, b[5] * 1.15, .26), z); mm.set_instance_color(n, b[2]); mm.set_instance_custom_data(n, Color(2, 1, 0, 0)); n += 1; continue
 		if b[6] == 0 or b[6] == 1.5: _streak(mm, n, b[0], b[1], b[5] * left, clampf(b[1].length() * .035, .10, .9), z)
-		else: mm.set_instance_transform(n, Transform3D(b0.scaled_local(Vector3.ONE * b[5] * (1.7 - left * .9)), b[0]))
+		else: mm.set_instance_transform(n, Transform3D(b0.scaled_local(Vector3.ONE * b[5] * (1.7 - left * .9) * .46), b[0] + Vector3(0, b[5] * .3, 0) + z * b[5] * .3))
 		mm.set_instance_color(n, b[2]); mm.set_instance_custom_data(n, Color(1.0 if b[6] == 1 else 0.0, minf(1, left * 1.6), b[7], b[7] * 3.7)); n += 1
 	for g: Array in gems:
 		if n >= 890: break

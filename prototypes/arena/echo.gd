@@ -268,7 +268,7 @@ func _replay() -> void:
 		for e: Array in h[3]:
 			var d: Vector3 = _help(e[2])
 			if e[0] == "shot": working = true; A.shoot(rig.muzzle(randi() % 2), d, e[1], "echo", false); rig.aim_k = 1
-			elif e[0] == "blaze": facing = d; rig.strike("spike", .3, d); A.fire.hurl(rig.global_position + Vector3(0, 1.8, 0), e[3], .6, "echo"); A.sfx.play("hurl", .7, 1.2)
+			elif e[0] == "nova": facing = d; rig.strike("spike", .3, d); A.power.hurl(rig.global_position + Vector3(0, 1.8, 0), e[3], .6, "echo"); A.sfx.play("hurl", .7, 1.2)
 			elif e[0] == "slam": A.shock(Vector3(pos.x, 0, pos.z), T.v.slam_size, T.v.slam_dmg * .6, "slam", 4.0, false, null, "echo")
 			elif e[0] == "slash":
 				A.fx.line(e[3] + Vector3(0, .9, 0), e[4] + d * 1.3 + Vector3(0, .9, 0), .7, HUE, .28); A.cut_plane = Hero.normal("dash", d); rig.strike("dash", .3, d)

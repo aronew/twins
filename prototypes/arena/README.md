@@ -4,7 +4,7 @@ Milestone 1 of the [design document](../../docs/GDD.md): simple shapes, finished
 
 ## Play
 
-Open this folder in Godot 4.7 and press F5. It starts on a practice ground where nothing can hurt you. Press T for waves of enemies, and Esc for all the controls and moves.
+Open this folder in Godot 4.7 and press F5. It starts on a practice ground where nothing can hurt you. Press T for waves of enemies, and Esc for all the controls and moves. Press V to change the super.
 
 ## Tune
 
@@ -18,7 +18,7 @@ Press Tab. The game waits while you drag the sliders, and your numbers are kept.
 | `arena.gd` | Islands, camera, time freezes, waves, input |
 | `kit.gd` | The hero: running, dashing, blade, slams, guns |
 | `echo.gd` | The twin: how Echo picks fights, and the six fighting styles |
-| `fire.gd` | Foxfire, explosions, muzzle blasts, burning floor |
+| `power.gd` | The super in its three versions, kill bursts, muzzle flashes |
 | `bot.gd` | A computer player, for the showreel and the long-play checks |
 | `foe.gd` | The three enemies: daze, launch, knockback, attacks |
 | `shots.gd` | All bullets |
@@ -26,7 +26,7 @@ Press Tab. The game waits while you drag the sliders, and your numbers are kept.
 | `rig.gd` | Shared body parts, and the enemies' bodies |
 | `fx.gd` | Slashes, shockwaves, sparks, blood, scars on the floor, enemies coming apart |
 | `sfx.gd`, `hud.gd` | Sounds, and screen text |
-| `*.gdshader` | The look: toon light, outlines, slashes, fire, blood, ground, sky, impact frames |
+| `*.gdshader` | The look: toon light, outlines, slashes, energy, blood, ground, sky, impact frames |
 
 The sounds are made by code as stand-ins. If a computer can't keep up, the glow and lens effects switch themselves off. A slider can force them on or off.
 

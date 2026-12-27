@@ -22,7 +22,7 @@ func go(sec: float, what := {}) -> void:
 	for i in n:
 		var it: Dictionary = Arena.nothing(); var at: Vector3 = what.get("at", A.kit.pos + A.kit.aim * 5); it.aim_at = Vector3(at.x, .6, at.z); var a: Vector3 = at - A.kit.pos; a.y = 0; it.aim = a.normalized() if a.length() > .1 else A.kit.aim
 		it.move = what.get("move", Vector3.ZERO); it.fire = what.get("fire", false); it.blade = what.get("blade", false)
-		if i == 0: for k: String in ["fire_p", "blade_p", "dash_p", "swap_p", "twin_p", "blaze_p"]: it[k] = what.has(k)
+		if i == 0: for k: String in ["fire_p", "blade_p", "dash_p", "swap_p", "twin_p", "nova_p"]: it[k] = what.has(k)
 		A.step(H, it)
 		if i % 2 == 0: A.show_all(H * 2)
 
@@ -42,7 +42,7 @@ func _ready() -> void:
 	var t0 := Time.get_ticks_msec()
 	# parts can run side by side: -- moves, -- moves _air_and_slams _shared, or -- play dance
 	var a := OS.get_cmdline_user_args()
-	if a.is_empty() or a[0] == "moves": for part: String in a.slice(1) if a.size() > 1 else ["_moving", "_guns", "_blade", "_combos", "_flow", "_air_and_slams", "_styles", "_echo", "_blaze", "_shared", "_foes"]: await call(part)
+	if a.is_empty() or a[0] == "moves": for part: String in a.slice(1) if a.size() > 1 else ["_moving", "_guns", "_blade", "_combos", "_flow", "_air_and_slams", "_styles", "_echo", "_nova", "_shared", "_foes"]: await call(part)
 	if a.is_empty() or a[0] == "play": await _soak([a[1]] if a.size() > 1 else ["cross", "dance", "bounce", "thread", "encore", "tag"])
 	OS.remove_logger(errors); check("no script errors", errors.n == 0, "%d, first: %s" % [errors.n, errors.first])
 	print("%d passed, %d failed, %.1f s" % [good, bad, (Time.get_ticks_msec() - t0) * .001]); get_tree().quit(1 if bad else 0)
@@ -144,17 +144,25 @@ func _echo() -> void:
 	for i in 180: go(H); over += 1 if A.echo.on and A.echo.act == "" and A.ground(A.echo.pos) < 0 else 0
 	check("Echo never stands on nothing", over == 0, over)
 
-func _blaze() -> void:
-	print("Foxfire"); fresh(); A.practice(); check("practice starts with both supers ready", A.blaze_ready() and A.meter >= T.v.twin_need); A.start_fight(); check("  and a fight with one Foxfire", A.blaze_ready() and A.meter < T.v.twin_need); fresh(); var m: Array = [foe("beetle", 5.0), foe("mite", 6.2, 1.0), foe("shell", 6.6, -1.2)]; m[0].full = 900; m[0].hp = 900; m[1].full = 900; m[1].hp = 900; var far := foe("mite", -7, 0)
-	go(.1, {"blaze_p": 1, "at": m[0].pos}); check("it needs half a bar", A.kit.state == A.kit.FREE); go(.4); A.score(16); go(.05, {"blaze_p": 1, "at": m[0].pos}); check("  and then costs half", A.kit.state == A.kit.BLAZE and absf(A.meter - 1) < .1, A.meter)
+func _nova() -> void:
+	print("Super"); fresh(); A.practice(); check("practice starts with both supers ready", A.nova_ready() and A.meter >= T.v.twin_need); A.start_fight(); check("  and a fight with one of them", A.nova_ready() and A.meter < T.v.twin_need); fresh(); var m: Array = [foe("beetle", 5.0), foe("mite", 6.2, 1.0), foe("shell", 6.6, -1.2)]; m[0].full = 900; m[0].hp = 900; m[1].full = 900; m[1].hp = 900; var far := foe("mite", -7, 0)
+	go(.1, {"nova_p": 1, "at": m[0].pos}); check("it needs half a bar", A.kit.state == A.kit.FREE); go(.4); A.score(16); go(.05, {"nova_p": 1, "at": m[0].pos}); check("  and then costs half", A.kit.state == A.kit.NOVA and absf(A.meter - 1) < .1, A.meter)
 	go(.35, {"at": m[0].pos}); check("Kit goes up", A.kit.pos.y > 3, A.kit.pos.y); check("  the world slows down", A.foe_time() < .2); check("  and nothing can touch you", not A.kit.can_be_hit())
 	var t := until(func() -> bool: return m[0].hp < 900, 1, {"at": m[0].pos}); check("the blast lands about 0.6 s after the press", t + .4 > .5 and t + .4 < .8, t + .4); check("  on everyone near", m.all(func(q: Node3D) -> bool: return q.hp < q.full), m.map(func(q: Node3D) -> float: return q.hp)); check("  and nobody far", far.hp == far.full); check("  it splits shields", not m[2].armour)
-	var hp: float = m[0].hp; go(1.0); check("they keep burning", m[0].hp < hp - 15, hp - m[0].hp); check("Kit is back on the ground", A.kit.state == A.kit.FREE and A.kit.pos.y == 0); check("the light goes out", not A.fire.lamp.visible and not A.fire.held.visible and A.fire.balls.is_empty())
-	fresh(); foe("beetle", 5.0).full = 900; A.meter = 30; go(.55, {"blaze_p": 1, "at": Vector3(5, 0, 0)}); go(.10); go(.45, {"blade_p": 1}); check("Blade after the throw dives into the fire", A.counts.has("dive") and A.kit.pos.x > 2.5, A.kit.pos.x)
-	fresh(); A.meter = 30; go(.60, {"blaze_p": 1, "at": Vector3(5, 0, 0)}); go(.45, {"dash_p": 1, "move": Vector3.LEFT}); check("a dash pressed in the air happens on landing", A.kit.pos.x < -2, A.kit.pos.x)
-	fresh(); A.kit.pos = Vector3(9.8, 0, 0); A.meter = 30; go(1.3, {"blaze_p": 1, "at": Vector3(30, 0, 0)}); check("aimed off the edge, it still lands on ground", A.ground(A.kit.pos) == 0 and A.counts.has("blaze"))
-	fresh("encore"); foe("beetle", 5.0).full = 900; A.meter = 30; go(1.0, {"blaze_p": 1, "at": Vector3(5, 0, 0)}); go(.3); go(.13, {"dash_p": 1, "move": Vector3(0, 0, 1)}); A.dealt.echo = 0.0; m = [foe("beetle", 5.4, .4)]; m[0].full = 9000; m[0].hp = 9000; go(2.5); check("Encore: Echo throws it again", m[0].hp < 9000 - 60, 9000 - m[0].hp)
-	print("Blood and fire stay in bounds"); fresh(); for i in 60: A.fx.stain(Vector3(randf_range(-14, 14), 0, randf_range(-14, 14)), 1.4)
+	var hp: float = m[0].hp; go(1.0); check("it goes on hurting them", m[0].hp < hp - 15, hp - m[0].hp); check("Kit is back on the ground", A.kit.state == A.kit.FREE and A.kit.pos.y == 0); check("the light goes out", not A.power.lamp.visible and not A.power.held.visible and A.power.balls.is_empty())
+	fresh(); foe("beetle", 5.0).full = 900; A.meter = 30; go(.55, {"nova_p": 1, "at": Vector3(5, 0, 0)}); go(.10); go(.45, {"blade_p": 1}); check("Blade after the throw dives after it", A.counts.has("dive") and A.kit.pos.x > 2.5, A.kit.pos.x)
+	fresh(); A.meter = 30; go(.60, {"nova_p": 1, "at": Vector3(5, 0, 0)}); go(.45, {"dash_p": 1, "move": Vector3.LEFT}); check("a dash pressed in the air happens on landing", A.kit.pos.x < -2, A.kit.pos.x)
+	fresh(); A.kit.pos = Vector3(9.8, 0, 0); A.meter = 30; go(1.3, {"nova_p": 1, "at": Vector3(30, 0, 0)}); check("aimed off the edge, it still lands on ground", A.ground(A.kit.pos) == 0 and A.counts.has("nova"))
+	fresh("encore"); foe("beetle", 5.0).full = 900; A.meter = 30; go(1.0, {"nova_p": 1, "at": Vector3(5, 0, 0)}); go(.3); go(.13, {"dash_p": 1, "move": Vector3(0, 0, 1)}); A.dealt.echo = 0.0; m = [foe("beetle", 5.4, .4)]; m[0].full = 9000; m[0].hp = 9000; go(2.5); check("Encore: Echo throws it again", m[0].hp < 9000 - 60, 9000 - m[0].hp)
+	var hurt := []; var gap := []; var still := []
+	for l in 3:
+		fresh(); T.v.nova_look = l; A.meter = 30; var c: Node3D = foe("beetle", 5.0); c.full = 9000; c.hp = 9000; go(2.5, {"nova_p": 1, "at": Vector3(5, 0, 0)}); hurt.append(9000.0 - c.hp)
+		fresh(); T.v.nova_look = l; A.meter = 30; var two: Array = [foe("beetle", 5.0, 1.6), foe("beetle", 5.0, -1.6)]
+		for q: Node3D in two: q.full = 9000; q.hp = 9000
+		go(1.0, {"nova_p": 1, "at": Vector3(5, 0, 0)}); go(.3); var was: Vector3 = two[0].pos; go(.7); gap.append(two[0].pos.distance_to(two[1].pos)); still.append(two[0].pos.distance_to(was))
+	check("all three supers hurt a lone enemy the same", hurt.max() < hurt.min() * 1.1, hurt); check("Cyclone pulls them in", gap[1] < gap[0] - 1, gap); check("Crystalfall holds them still", still[2] < .3, still)
+	fresh(); A.practice(); A.next_super(); check("V changes the super", A.power.title() == "Cyclone" and A.hud.says.size() > 0); T.v.nova_look = 0
+	print("Blood stays in bounds"); fresh(); for i in 60: A.fx.stain(Vector3(randf_range(-14, 14), 0, randf_range(-14, 14)), 1.4)
 	var out := 0
 	for i in 150: var x: Transform3D = A.fx.stains.multimesh.get_instance_transform(i); if x.basis.x.length() > .01 and A.ground(x.origin) < 0: out += 1
 	check("no stain hangs in the air", out == 0, out); T.v.blood = 0; A.show_all(H); A.fx._dry(); A.fx.stain(Vector3.ZERO, 1); A.fx.bits.clear(); A.fx.bleed(Vector3.UP, 9); check("the blood slider turns it off", A.fx.bits.is_empty())
@@ -194,7 +202,7 @@ func _soak(which: Array) -> void:
 			elif r < .60: w.swap_p = 1
 			elif r < .62: w.twin_p = 1
 			elif r < .64: w.fire_p = 1
-			elif r < .66: w.blaze_p = 1
+			elif r < .66: w.nova_p = 1
 			if i % 400 >= 200: w = bot.think(.07)   # half of it at random, half on purpose
 			await get_tree().process_frame   # real frames, so what is deleted is really gone
 			go(.07, w); if A.kit.state == A.kit.DOWN: lost += 1; go(.8); go(.05, {"fire_p": 1, "fire": true})

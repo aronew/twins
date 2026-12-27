@@ -10,8 +10,8 @@ func think(dt: float) -> Dictionary:
 	for o: Node3D in A.foes: if o.marks > 0 and not o.gone: marks += 1
 	w.move = (d.normalized() + d.normalized().cross(Vector3.UP) * way * (.4 if d.length() > 4 else 1.4)).normalized() * (1.0 if d.length() > 1.5 else .3)
 	if A.twin_ready() and A.foes.size() > 4: w.twin_p = 1; save = false
-	elif not save and A.blaze_ready() and A.near(f.pos, 4).size() >= 3: w.blaze_p = 1; save = true   # one Foxfire, then save up for a Twin Strike
-	elif A.kit.state == A.kit.BLAZE and A.kit.thrown and way > 0: w.blade_p = 1
+	elif not save and A.nova_ready() and A.near(f.pos, 4).size() >= 3: w.nova_p = 1; save = true   # one super, then save up for a Twin Strike
+	elif A.kit.state == A.kit.NOVA and A.kit.thrown and way > 0: w.blade_p = 1
 	elif marks >= mini(4, A.foes.size()) and not A.echo.dancing: w.swap_p = 1
 	elif next <= 0 and (d.length() > 3.5 or f.attacking()): next = randf_range(.45, .8); way = -way; w.dash_p = 1; w.blade_p = 1; w.move = d.normalized()
 	elif d.length() < 4.6 and press <= 0: press = .15; w.blade_p = 1

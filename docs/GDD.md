@@ -84,7 +84,13 @@ Four ideas would be shared by every style. All are in the arena, none is decided
 
 - **Slipstream.** Dash through a bullet at the last moment and the world slows for a beat, while Echo stays out twice as long.
 - **Ring-outs.** Enemies can be knocked off the island. Heavy ones need their armour cracked first.
-- **Foxfire.** Fighting fills a gold bar. For half of it, you jump, the world slows, and a fireball grows over your head. You hurl it down where you aim. It blows the group apart, splits shields, and leaves the floor and the survivors burning. Press Blade after the throw to dive in after it.
+- **The super.** Fighting fills a gold bar. For half of it, you jump, the world slows, and something huge grows over your head. You hurl it down where you aim. It splits shields and goes on hurting whoever stays there. Press Blade after the throw to dive in after it. Three versions are playable, and one of them becomes the default (press V to change):
+  - **Twinstar:** Kit's cyan and Echo's violet spinning in one star. It throws everyone outwards and leaves a turning galaxy on the floor.
+  - **Cyclone:** a ball of wind. It leaves a twister that drags everyone into the middle.
+  - **Crystalfall:** a giant sky crystal. Spikes burst out of the floor and hold everyone still.
+
+  ![The three supers side by side](images/three_supers.jpg)
+
 - **Twin Strike.** The full gold bar buys one huge attack together: the world goes dark and still, both of you vanish, a cut crosses every enemy on screen, and they all come apart at once. Under 1.3 seconds.
 
 ---
@@ -99,12 +105,12 @@ Four ideas would be shared by every style. All are in the arena, none is decided
 | Dash | Left trigger | Space |
 | Blade | Right bumper | Right mouse |
 | Swap with Echo | Left bumper | Q or Left Shift |
-| Foxfire | Click the right stick | E |
+| Super | Click the right stick | E |
 | Interact | A / Cross | F |
 
 - Both thumbs stay on the sticks, so every combat action is on a trigger, a bumper, or a stick click.
 - Gun and blade share one hand, trigger and bumper, so switching between them is a flick of a finger.
-- Foxfire took the button the bomb had. You can't be hit during it, so it is also the panic button.
+- The super took the button the bomb had. You can't be hit during it, so it is also the panic button.
 - One of your mockups puts the dash on R. That takes a finger off movement at the worst moment, so it moves to Space.
 - Swap is on Q as well as Shift, because pressing Shift five times quickly makes Windows offer Sticky Keys.
 - Everything can be remapped.
@@ -228,7 +234,8 @@ The first version of the arena looked cheesy. These rules came out of fixing tha
 - **Blood is dark red and never glows,** so it can't be mistaken for hot pink danger. A slider turns it down or off.
 - **Impact frames are rare.** One flat two-colour frame, like a manga panel, at most once a second: big blade blasts, broken shields, and supers. A slider turns them off for people who are sensitive to flashes.
 - **Cut first, then explode.** The silent beat between the slash and the blast is what makes it hit hard.
-- **Colour has meaning.** Cyan is you, violet is Echo, gold is a finisher or your fire, orange is a kill, pink is danger.
+- **Colour has meaning.** Cyan is you, violet is Echo, gold is a finisher, pink is danger. A kill bursts in the colour of whoever made it.
+- **No fire.** We tried it, realistic and cartoon, and it did not belong. Big moments are made of light, wind and crystal: flat colours, clean edges, spirals and blades.
 - **The body leads.** Hips, chest, and arm swing before the blade does. Ears, tail, and scarf arrive last.
 
 ### Bullet language
@@ -299,20 +306,20 @@ You always carry two. Order matters: the first is Kit's, the second is Echo's.
 
 There is no reloading. Guns differ in rhythm, range, and what they ask of your position. The vertical slice ships with four: Twin Sparks, Thunderclap, Longwing, Threadneedle.
 
-**Foxfire** is the panic button and combo starter: half a gold bar, refilled by fighting. It clears nearby pink bullets.
+**The super** is the panic button and combo starter: half a gold bar, refilled by fighting. It clears nearby pink bullets.
 
 ---
 
 ## 8. Builds
 
-During a run you collect **charms**. Each belongs to a family and attaches to one of four slots: **Kit's gun, Echo's gun, Dash, or Foxfire.**
+During a run you collect **charms**. Each belongs to a family and attaches to one of four slots: **Kit's gun, Echo's gun, Dash, or the super.**
 
 | Family | Idea | Example in the Dash slot |
 |---|---|---|
 | **Spark** | Lightning jumps between enemies | Dashing through an enemy electrifies it |
 | **Tide** | Slow, soak, push | The dash leaves water that carries bullets away |
 | **Bloom** | Healing and growing things | Echo leaves a turret flower when it fades |
-| **Ember** | Burn that spreads | The dash path catches fire |
+| **Nova** | Power that spreads from one enemy to the next | The dash leaves a line of light that keeps cutting |
 | **Gale** | Speed becomes damage | Each dash charges your next shot |
 | **Echo** | More of your twin | Your second dash leaves a second Echo |
 
@@ -326,7 +333,7 @@ Six families across four slots gives 24 charms. Owning two families can unlock a
 
 ### Between runs
 
-- **Unlock variety first**: new guns, charms, and kinds of Foxfire join the pool.
+- **Unlock variety first**: new guns, charms, and kinds of super join the pool.
 - **Raw power stays small**: permanent upgrades add 25% strength at most, so wins feel earned.
 - **The Roost**, your home island, visibly grows as you rescue people from the storm.
 - **Storm Levels** add difficulty in layers for experts.
@@ -446,13 +453,13 @@ Two Coral Canopy scenes in Godot: one all 3D, one painted. The painted one match
 
 ### Milestone 1: Prove the feel. *Built, waiting for players*
 
-Simple shapes, finished motion: [`prototypes/arena`](../prototypes/arena/README.md). It has running, dashing, leaping, Echo, two guns, the blade, every combo in section 5, all six fighting styles, Foxfire, Twin Strike, three enemies, a practice ground, waves, and live sliders for the numbers in sections 4 and 5.
+Simple shapes, finished motion: [`prototypes/arena`](../prototypes/arena/README.md). It has running, dashing, leaping, Echo, two guns, the blade, every combo in section 5, all six fighting styles, the super in three versions, Twin Strike, three enemies, a practice ground, waves, and live sliders for the numbers in sections 4 and 5.
 
-[Watch the 36-second clip](images/arena_clip.mp4), with sound. The moves are scripted, and the last 11 seconds are a bot playing a real fight. It shows the pace, not how it feels in your hands.
+[Watch the 41-second clip](images/arena_clip.mp4), with sound. The moves are scripted, and the last 11 seconds are a bot playing a real fight. It shows the pace, not how it feels in your hands.
 
 **What building it changed:**
 - The slam also pops standard enemies, only lower than small ones, so it always has a visible result.
-- Foxfire replaced the bomb. It clears bullets too, and it is a much bigger moment.
+- The super replaced the bomb. It clears bullets too, and it is a much bigger moment.
 - A third, small enemy was added, because slams and Pinball need a crowd.
 - The first version looked cheesy in places and had dead time between moves. The hero, animation, effects, camera, sounds, and pacing were rebuilt, and section 5 now has rules for effects.
 - One press of Blade now carries you to an enemy up to 5 m away, and a blade kill gives back a dash. Fights no longer stop to walk.
@@ -460,6 +467,7 @@ Simple shapes, finished motion: [`prototypes/arena`](../prototypes/arena/README.
 
 - Echo used to stand still. Now Echo picks a target and fights, differently in each style.
 - Blood, explosions, big muzzle blasts, and impact frames were added after the first round of play notes.
+- Fire came out after the second round. Every blast, kill and flash was redrawn.
 
 **Still to decide by playing:** which styles to keep. Six was right for trying, and probably too many to finish.
 

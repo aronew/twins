@@ -42,7 +42,7 @@ func step(dt: float, foe_dt: float) -> void:
 					dead = true; var d: Vector3 = b[1].normalized(); d.y = 0
 					var how := "loaded" if b[7] else "shot"
 					if f.hurt(b[4], how, b[6], b[5]):
-						A.fx.burst(b[0], 9 if b[7] else 4, Fx.GOLD if b[7] else Fx.CYAN, 15 if b[7] else 11, d, .06 if b[7] else .045); A.fx.bleed(b[0], 1.6 if not b[7] else 5.0, d, 7.5, .055); if b[7]: A.fire.boom(b[0], .85, 0.0, .5)
+						A.fx.burst(b[0], 9 if b[7] else 4, Fx.GOLD if b[7] else Fx.CYAN, 15 if b[7] else 11, d, .06 if b[7] else .045); A.fx.bleed(b[0], 1.6 if not b[7] else 5.0, d, 7.5, .055); if b[7]: A.power.boom(b[0], .85, 3.0, .5)
 						else: A.fx.star(b[0], .8, Fx.CYAN if b[5] == "kit" else A.echo.HUE, .07)
 						A.sfx.play("tick", .55, 1.0, .12, .03)
 						if b[7]: f.fling(d * T.v.load_push); A.sfx.play("kick", .5, 1.3)

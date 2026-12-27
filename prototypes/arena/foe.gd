@@ -12,7 +12,7 @@ var gone := false; var idle := false; var turret := false; var home := Vector3.Z
 var gun_in := 0.0; var dazed := 0.0; var stunned := 0.0; var air_t := 0.0; var air_hits := 0; var spiked := false; var spike_dmg := 80.0
 var seen := {}          # who hit it last, when, and from where: this is how a Crossfire is spotted
 var marks := 0; var mark_t := 0.0; var tangled := 0.0; var ball := {}; var bump := 0.0; var popped := false; var warned: Array = []
-var stunt := 0.0; var fizz := 0.0; var burning := 0.0; var burn_t := 0.0; var burn_who := "kit"; var flame: MeshInstance3D
+var stunt := 0.0; var fizz := 0.0; var gripped := 0.0; var grip_t := 0.0; var gripped_by := "kit"; var aura: MeshInstance3D
 
 func setup(arena, kind_: String, at: Vector3) -> void:
 	A = arena; kind = kind_; pos = at; home = at; var k: Array = KINDS[kind]; full = k[0] * T.v.foe_hp; hp = full; r = k[1]; give = k[3]; armour = kind == "shell"
@@ -27,7 +27,7 @@ func center() -> Vector3: return pos + Vector3(0, r * .9, 0)
 
 # --- being hit
 
-## how: shot, loaded, cut, slash, slam, mark, bowl, thread, kick, twin, twincut (Echo fighting alone), fire, burn. from: where the blow came from. who: kit or echo.
+## how: shot, loaded, cut, slash, slam, mark, bowl, thread, kick, twin, twincut (Echo fighting alone), nova (the super), after (what it leaves). from: where the blow came from. who: kit or echo.
 func hurt(dmg: float, how: String, from: Vector3, who: String) -> bool:
 	if gone or waiting() or state == FALLING: return false
 	var to_it := from - pos; to_it.y = 0
@@ -37,8 +37,8 @@ func hurt(dmg: float, how: String, from: Vector3, who: String) -> bool:
 		return false
 	var blade := how in ["cut", "slash", "mark"]
 	if blade and dazed > 0: dmg *= T.v.daze_cut; A.score(.3)
-	if not how in ["twincut", "fire", "burn"] and _cross(who, to_it): dmg *= T.v.cross_dmg   # only what you set up counts as a Crossfire
-	A.count(how, who, minf(dmg, hp)); hp -= dmg; var quiet := how == "thread" or how == "burn"; var heavy := how != "shot" and not quiet; var away := (-to_it).normalized() if to_it.length() > .01 else facing
+	if not how in ["twincut", "nova", "after"] and _cross(who, to_it): dmg *= T.v.cross_dmg   # only what you set up counts as a Crossfire
+	A.count(how, who, minf(dmg, hp)); hp -= dmg; var quiet := how == "thread" or how == "after"; var heavy := how != "shot" and not quiet; var away := (-to_it).normalized() if to_it.length() > .01 else facing
 	if not quiet: rig.flash(.40 if heavy else .22, Color(.75, .93, 1.0)); rig.jolt(away, (15.0 if heavy else 2.4) * clampf(give, .3, 1.0)); rig.squash(.5 if heavy else .0); A.landed()
 	if hp <= 0: die(away, how, who); return true
 	if how == "shot" or how == "loaded":
@@ -58,11 +58,11 @@ func _cross(who: String, to_it: Vector3) -> bool:
 func crack() -> void:
 	armour = false; rig.plate.visible = false; A.fx.chips(center() + facing * (r + .4), 22, Color(.62, .67, .82), 9, facing, .30); A.fx.burst(center() + facing * r, 18, Fx.GOLD, 18, facing, .07); A.fx.light(pos + facing * 2, Fx.GOLD, 5, .16); A.sfx.play("crack"); daze(T.v.daze_time); A.freeze(.06); A.punch = maxf(A.punch, .5)
 
-func ignite(t: float, who := "kit") -> void:
+func grip(t: float, who := "kit") -> void:
 	if gone or waiting() or state == FALLING: return
-	burning = maxf(burning, t); burn_who = who
-	if not flame: flame = A.fire._node(3, 1.0 if who == "echo" else 0.0); add_child(flame); flame.material_override.set_shader_parameter("t", .35)
-	flame.material_override.set_shader_parameter("hue", 1.0 if who == "echo" else 0.0)
+	gripped = maxf(gripped, t); gripped_by = who
+	if not aura: aura = A.power._node(7); add_child(aura)
+	aura.material_override.set_shader_parameter("hue", 1.0 if who == "echo" else 0.0); aura.material_override.set_shader_parameter("look", A.power.look())
 
 func daze(t: float) -> void:
 	dazed = maxf(dazed, t); gun_in = 0; _calm(); A.sfx.play("daze", .8, 1.0, .02, .08)
@@ -120,15 +120,15 @@ func die(dir: Vector3, how: String, who := "kit") -> void:
 	if gone: return
 	gone = true; _calm(); visible = false; var c := Color(.34, .30, .52) if kind == "mite" else Color(.52, .24, .42) if kind == "beetle" else Color(.34, .40, .60); var n := 5 if kind == "mite" else 10 if kind == "beetle" else 22
 	if how != "ring":
-		var blade := how in ["cut", "slash", "mark", "twin", "kick", "twincut"]; rig.show(); rig.flash(0); visible = true; A.fx.wreck(rig, dir, A.cut_plane if blade else Vector3.ZERO); visible = false
-		A.fx.burst(center(), n * 2, Fx.EMBER, 13 + r * 5, dir, .07); A.fx.burst(center(), n, Fx.EMBER, 8, Vector3.ZERO, .06, 6); A.fx.chips(center(), n if not blade else int(n * .4), c, 5, dir, .12 + r * .10); A.fx.light(pos, Fx.EMBER, 3 + r * 2, .16); A.fx.puff(pos, 3 if kind == "mite" else 6, Color(.40, .42, .58), 2 + r * 2)
-		var fire_: bool = how == "fire" or how == "burn"; var at := center(); var floor_ := Vector3(pos.x, 0, pos.z); var size := r * 1.9 + .35; var hue := 1.0 if who == "echo" and not blade else 0.0
-		if not fire_: A.fx.stain(floor_ + dir * r * .6, .7 + r * 1.5); A.fx.bleed(at, 8 + r * 14, dir if blade else Vector3.ZERO, 9 + r * 4, .07 + r * .035); A.sfx.play("splat", .9, 1.2 - r * .35, .1, .03)
+		var blade := how in ["cut", "slash", "mark", "twin", "kick", "twincut"]; rig.show(); rig.flash(0); visible = true; A.fx.wreck(rig, dir, A.cut_plane if blade else Vector3.ZERO, A.echo.HUE if who == "echo" else Fx.CYAN); visible = false
+		var kc: Color = A.echo.HUE if who == "echo" else Fx.CYAN; A.fx.burst(center(), n * 2, kc, 13 + r * 5, dir, .07); A.fx.burst(center(), n, Fx.WHITE, 8, Vector3.ZERO, .06, 6); A.fx.chips(center(), n if not blade else int(n * .4), c, 5, dir, .12 + r * .10); A.fx.light(pos, kc, 3 + r * 2, .16)
+		var nova: bool = how == "nova" or how == "after"; var at := center(); var floor_ := Vector3(pos.x, 0, pos.z); var size := r * 1.9 + .35; var hue := 1.0 if who == "echo" else 2.0
+		if not nova: A.fx.stain(floor_ + dir * r * .6, .7 + r * 1.5); A.fx.bleed(at, 8 + r * 14, dir if blade else Vector3.ZERO, 9 + r * 4, .07 + r * .035); A.sfx.play("splat", .9, 1.2 - r * .35, .1, .03)
 		if blade:   # comes apart first, bursts after
 			var side: Vector3 = dir.cross(Vector3.UP); for s: float in [-1.0, 1.0]: A.fx.gush(at, dir + side * s * .8 + Vector3(0, .5, 0), 1.0 + r * 1.3, .42)
-			if kind != "mite": A.fx.later(.24, func() -> void: A.fire.boom(at + dir * .5, size, hue, .8))
-		else: A.fx.ring(pos, 1.0 + r * 1.8, Fx.EMBER, .26); A.fire.boom(at, size, hue)
-		if kind == "shell": A.impact(at, Color(1.0, .42, .06))
+			if kind != "mite": A.fx.later(.24, func() -> void: A.power.boom(at + dir * .5, size, hue, .8))
+		else: A.fx.ring(pos, 1.0 + r * 1.8, kc, .26); A.power.boom(at, size, hue)
+		if kind == "shell": A.impact(at, Color(.16, .50, 1.0))
 		A.fx.pay(pos, 2 if kind == "mite" else 5 if kind == "beetle" else 12)
 		if blade and who == "kit" and how != "mark": A.kit.flow()
 	A.sfx.play("pop", .9, 1.3 if kind == "mite" else 1.0 if kind == "beetle" else .7, .08, .02); A.freeze(.05 if kind != "mite" else .03); A.kick(dir * .12); A.killed(self)
@@ -138,9 +138,9 @@ func die(dir: Vector3, how: String, who := "kit") -> void:
 func step(dt: float) -> void:
 	st += dt; stunned -= dt; mark_t -= dt; bump -= dt; tangled = maxf(0, tangled - dt)
 	if mark_t <= 0: marks = 0
-	if burning > 0:
-		burning -= dt; burn_t -= dt
-		if burn_t <= 0: burn_t = .2; hurt(T.v.blaze_burn * .2, "burn", pos - facing, burn_who); if gone: return
+	if gripped > 0:
+		gripped -= dt; grip_t -= dt
+		if grip_t <= 0: grip_t = .2; hurt(T.v.nova_hurt * .2, "after", pos - facing, gripped_by); if gone: return
 	if state == ARRIVE:
 		if st > .6: state = MOVE; st = 0; visible = true; rig.squash(1); A.fx.puff(pos, 4); A.fx.ring(pos, r * 2.2, Fx.VIOLET, .22); A.fx.light(pos, Fx.VIOLET, 2.5, .14)
 		return
@@ -281,10 +281,10 @@ func show_body(dt: float) -> void:
 	elif state == STRIKE and kind != "beetle": c = Fx.PINK * .8
 	elif dazed > 0: c = Fx.CYAN * (.35 + .35 * absf(sin(A.clock * 13 + orbit)))
 	elif tangled > 0: c = Fx.CYAN * .30
-	if burning > 0 and state != WARN: c = (Fx.EMBER if burn_who == "kit" else A.echo.HUE) * (.35 + .20 * sin(A.clock * 21 + orbit))
-	if flame:
-		flame.visible = burning > 0; var h := (r + .45) * minf(1, burning * 3)
-		if flame.visible: flame.global_transform = Transform3D(A.cam.global_basis.scaled(Vector3(h * 1.05, h * 1.25, h)), center() + A.cam.global_basis.y * h * .95 - A.cam.global_basis.z * (r * .5))   # behind it, so you still see who is burning
+	if gripped > 0 and state != WARN: c = A.power.tone(gripped_by) * (.35 + .20 * sin(A.clock * 21 + orbit))
+	if aura:
+		aura.visible = gripped > 0 and A.power.look() != A.power.ICE_; var h := (r + .55) * minf(1, gripped * 3)
+		if aura.visible: aura.global_transform = Transform3D(A.cam.global_basis.scaled(Vector3(h * 1.35, h * 1.35, h)), center() + A.cam.global_basis.z * (r * 1.1))
 	c.a = 1; rig.tell("pulse", c); rig.eye.set_shader_parameter("color", Fx.PINK if attacking() else Color(1, .42, .10) if dazed <= 0 else Color(.2, .3, .4))
 	if dazed > 0:   # its nerves are sparking
 		rig.head.rotation = Vector3(.35, sin(A.clock * 5) * .35, 0); fizz -= dt

@@ -2,12 +2,12 @@ extends Node3D
 ## The feel test. Plain shapes, real timing. Holds the world, the camera, time itself, the waves, and the rules everyone shares.
 
 const T := preload("res://tune.gd"); const Rig := preload("res://rig.gd"); const Fx := preload("res://fx.gd"); const Sfx := preload("res://sfx.gd")
-const Kit := preload("res://kit.gd"); const Echo := preload("res://echo.gd"); const Foe := preload("res://foe.gd"); const Shots := preload("res://shots.gd"); const Hud := preload("res://hud.gd"); const Fire := preload("res://fire.gd")
+const Kit := preload("res://kit.gd"); const Echo := preload("res://echo.gd"); const Foe := preload("res://foe.gd"); const Shots := preload("res://shots.gd"); const Hud := preload("res://hud.gd"); const Power := preload("res://power.gd")
 const GUNS := [["spark", "spark"], ["spark", "clap"], ["clap", "spark"], ["clap", "clap"]]
 const GUN_NAMES := {"spark": "Twin Sparks", "clap": "Thunderclap"}
 
 var islands: Array[PackedVector2Array] = []; var blocks: Array = [[Vector3(-4.6, 0, -4.2), .95], [Vector3(5.4, 0, 3.6), .95], [Vector3(4.2, 0, -5.6), .7]]
-var kit: Node3D; var echo: Node3D; var shots: Node3D; var fx: Node3D; var fire: Node3D; var sfx: Node; var hud: Control; var cam: Camera3D; var sun: DirectionalLight3D; var env: Environment; var ground_mat: ShaderMaterial
+var kit: Node3D; var echo: Node3D; var shots: Node3D; var fx: Node3D; var power: Node3D; var sfx: Node; var hud: Control; var cam: Camera3D; var sun: DirectionalLight3D; var env: Environment; var ground_mat: ShaderMaterial
 var foes: Array[Node3D] = []; var comebacks: Array = []
 var mode := "practice"; var style := "cross"; var guns: Array = GUNS[0]; var gun_set := 0
 var auto := true; var paused := true; var pad := false
@@ -23,7 +23,7 @@ func _ready() -> void:
 	T.load_saved(); process_priority = -1
 	_light(); _land(); cam = Camera3D.new(); cam.fov = 15; cam.near = 5; cam.far = 140; cam.rotation_degrees.x = -30; add_child(cam); cam.current = true
 	sfx = Sfx.new(); add_child(sfx); fx = Fx.new(); fx.cam = cam; fx.isles = outline; add_child(fx); fx.gem_got.connect(func() -> void: sfx.play("gem", .35, 1.0, .1, .04); score(T.v.gem))
-	shots = Shots.new(); shots.A = self; add_child(shots); kit = Kit.new(); add_child(kit); kit.setup(self); echo = Echo.new(); add_child(echo); echo.setup(self); fire = Fire.new(); add_child(fire); fire.setup(self)
+	shots = Shots.new(); shots.A = self; add_child(shots); kit = Kit.new(); add_child(kit); kit.setup(self); echo = Echo.new(); add_child(echo); echo.setup(self); power = Power.new(); add_child(power); power.setup(self)
 	var under := CanvasLayer.new(); add_child(under); post = ColorRect.new(); post.set_anchors_preset(Control.PRESET_FULL_RECT); post.mouse_filter = Control.MOUSE_FILTER_IGNORE; var pm := ShaderMaterial.new(); pm.shader = preload("res://post.gdshader"); post.material = pm; under.add_child(post)
 	var layer := CanvasLayer.new(); layer.layer = 2; add_child(layer); hud = Hud.new(); hud.A = self; layer.add_child(hud)
 	practice(); _camera(0, true)
@@ -34,14 +34,14 @@ func _warm_up() -> void:
 	_warm += 1; hud.cover = true; var at := focus + Vector3(0, 1, 0)
 	if _warm == 2:
 		fx.clear(); for m in range(1, 11): fx._shape(m, Transform3D(Basis(), at), 9, Color.WHITE)
-		for m in 6: fire.put(m, Transform3D(Basis(), at), 9)
+		for m in 8: power.put(m, Transform3D(Basis(), at), 9)
 		fx.slash(at, Vector3.RIGHT, "cut0", 2, Color.WHITE, 9); fx.ghost(kit.rig); fx.burst(at, 9, Color.WHITE); fx.puff(at, 3); fx.chips(at, 9, Color.WHITE); fx._draw_bits()
 		for f in foes: fx.wreck(f.rig, Vector3.RIGHT, Vector3.UP); fx.wreck(f.rig, Vector3.RIGHT)
 		for w: Array in fx.wrecks: for q: Array in w[0]: q[0].global_position = at
 		shots.fire(at, Vector3.RIGHT, 0, "kit", at, true); shots.fire(at, Vector3.RIGHT, 0, "echo", at, false); shots.foe_fire(at, Vector3.RIGHT, true); shots.show_all(); echo.visible = true; echo.wire.visible = true; echo.wire.position = at
-	elif _warm == 5: fx.light(at, Fx.CYAN, 1, 9, 40); fire.lamp.visible = true; fire.lamp.position = at; fx.gush(at, Vector3.RIGHT, 1, 9); fx.stain(at, 1); fx.bleed(at, 3); fx._draw_bits()
+	elif _warm == 5: fx.light(at, Fx.CYAN, 1, 9, 40); power.lamp.visible = true; power.lamp.position = at; fx.gush(at, Vector3.RIGHT, 1, 9); fx.stain(at, 1); fx.bleed(at, 3); fx._draw_bits()
 	elif _warm == 8: env.glow_enabled = false; post.visible = false
-	elif _warm == 11: fire.lamp.visible = false; for l: Array in fx.lamps: l[0].visible = false
+	elif _warm == 11: power.lamp.visible = false; for l: Array in fx.lamps: l[0].visible = false
 	elif _warm == 14: env.glow_enabled = true; post.visible = true; fx.clear(); fx._draw_bits(); shots.clear(); shots.show_all(); echo.reset(); echo.visible = false; echo.wire.visible = false; hud.cover = false
 
 # --- the place
@@ -155,19 +155,19 @@ func closest(p: Vector3, reach: float) -> Node3D:
 func shoot(m: Vector3, d: Vector3, gun: String, who: String, hot: bool) -> void:
 	var from: Vector3 = kit.pos if who == "kit" else echo.pos; var k: float = T.v.load_dmg if hot else 1.0; var sp: float = T.v.shot_speed; m.y = maxf(m.y, .5)
 	if gun == "spark":
-		shots.fire(m, d * sp, T.v.spark_dmg * k, who, from, hot); fire.muzzle(m, d, (1.9 if not hot else 3.0) * randf_range(.85, 1.15), 0.0 if hot else 2.0 if who == "kit" else 1.0); if who == "kit": fx.chips(m - d * .2, 1, Color(1.0, .70, .25), 2.6, d.cross(Vector3.UP) * .5, .075)
+		shots.fire(m, d * sp, T.v.spark_dmg * k, who, from, hot); power.muzzle(m, d, (1.9 if not hot else 3.0) * randf_range(.85, 1.15), 3.0 if hot else 2.0 if who == "kit" else 1.0); if who == "kit": fx.chips(m - d * .2, 1, Color(1.0, .70, .25), 2.6, d.cross(Vector3.UP) * .5, .075)
 		sfx.play("loaded" if hot else "shot" if who == "kit" else "shot2", .55 if who == "kit" else .35); kick(-d * float(T.v.kick) * (1.0 if who == "kit" else .3)); if who == "kit": fx.light(m + d * .6, Fx.CYAN if not hot else Fx.GOLD, 2.2, .06, 4.5)
 	else:
 		for i in 6: shots.fire(m, d.rotated(Vector3.UP, deg_to_rad(randf_range(-13, 13))) * sp * randf_range(.85, 1.1), T.v.clap_dmg * k, who, from, hot); shots.mine[-1][2] = .26
-		fire.muzzle(m, d, 4.2 if not hot else 5.2, 0.0 if hot else 2.0 if who == "kit" else 1.0); fx.puff(m + d * .8, 3, Color(.42, .46, .58), 2.5); if who == "kit": fx.chips(m - d * .2, 2, Color(1.0, .45, .20), 3.2, d.cross(Vector3.UP) * .5, .11)
+		power.muzzle(m, d, 4.2 if not hot else 5.2, 3.0 if hot else 2.0 if who == "kit" else 1.0); fx.puff(m + d * .8, 3, Color(.60, .66, .86), 2.5); if who == "kit": fx.chips(m - d * .2, 2, Color(1.0, .74, .30), 3.2, d.cross(Vector3.UP) * .5, .11)
 		fx.light(m + d, Fx.GOLD if hot else Fx.CYAN, 3, .08); sfx.play("clap", .9 if who == "kit" else .6, 1.2 if hot else 1.0); kick(-d * float(T.v.kick) * (5.0 if who == "kit" else 1.5))
 		if who == "kit" and kit.state == kit.FREE: kit.vel -= d * 4
 
 ## A blast on the floor: slam, meteor, or a spiked enemy landing. Returns how many it hit.
 func shock(p: Vector3, r: float, dmg: float, how: String, pop: float, big: bool, not_me: Node3D = null, who := "kit") -> int:
 	var c := Fx.GOLD if big else Fx.CYAN; cut_plane = Vector3.ZERO
-	fx.ring(p, r * 1.25, Fx.WHITE if not big else c, .30 if not big else .40); fx.cracks(p, r * (.9 if not big else 1.0), c, 1.3); fx.puff(p, 9 if not big else 18, Color(.36, .46, .62), r * 2.6); fx.chips(p, 10 if not big else 24, Color(.32, .42, .56), r * 1.9, Vector3.ZERO, .16 if not big else .26); fx.burst(p + Vector3(0, .1, 0), 14 if not big else 34, c, r * 6, Vector3.ZERO, .07, 5); fx.light(p, c, 5 if not big else 9, .2, 8 if not big else 13)
-	sfx.play("meteor" if big else "slam", 1.0, 1.0, .05, .05); if big: fire.boom(p + Vector3(0, .5, 0), r * .42, 0.0, .5)
+	fx.ring(p, r * 1.25, Fx.WHITE if not big else c, .30 if not big else .40); fx.cracks(p, r * (.9 if not big else 1.0), c, 1.3); fx.puff(p, 9 if not big else 18, Color(.56, .64, .86), r * 2.6); fx.chips(p, 10 if not big else 24, Color(.32, .42, .56), r * 1.9, Vector3.ZERO, .16 if not big else .26); fx.burst(p + Vector3(0, .1, 0), 14 if not big else 34, c, r * 6, Vector3.ZERO, .07, 5); fx.light(p, c, 5 if not big else 9, .2, 8 if not big else 13)
+	sfx.play("meteor" if big else "slam", 1.0, 1.0, .05, .05); if big: power.boom(p + Vector3(0, .5, 0), r * .42, 3.0, .5)
 	kick(Vector3(0, 0, .30 if not big else .55)); freeze(.055 if not big else .09, true); rumble(.7 if not big else 1.0, .15); punch = maxf(punch, .8 if not big else 1.5); shots.clear_near(p, r); var n := 0
 	for f: Node3D in near(p, r):
 		if f == not_me or f.ball.size() or f.spiked: continue
@@ -228,10 +228,13 @@ func slipstream(p: Vector3) -> void:
 
 ## Ready, and somebody is there to be hit, so a full bar is never wasted on nobody.
 func twin_ready() -> bool: return meter >= T.v.twin_need and twin_t < 0 and not echo.dancing and foes.any(func(f: Node3D) -> bool: return not f.gone and not f.waiting() and on_screen(f.pos, 0))
-func blaze_ready() -> bool: return meter >= T.v.twin_need * T.v.blaze_cost - .001 and twin_t < 0 and not echo.dancing
-func pay_blaze() -> void: meter = maxf(0, meter - T.v.twin_need * T.v.blaze_cost)
+func next_super() -> void:
+	T.v.nova_look = (power.look() + 1) % 3; T.save(); sfx.play("tick"); hud.say(power.title())
+	if mode == "practice": meter = T.v.twin_need
+func nova_ready() -> bool: return meter >= T.v.twin_need * T.v.nova_cost - .001 and twin_t < 0 and not echo.dancing
+func pay_nova() -> void: meter = maxf(0, meter - T.v.twin_need * T.v.nova_cost)
 ## How fast time runs for everyone but the twins.
-func foe_time() -> float: return 0.0 if hold else (float(T.v.slip_slow) if slip_t > 0 else 1.0) * (float(T.v.blaze_slow) if kit.state == kit.BLAZE and not kit.thrown else 1.0)
+func foe_time() -> float: return 0.0 if hold else (float(T.v.slip_slow) if slip_t > 0 else 1.0) * (float(T.v.nova_slow) if kit.state == kit.NOVA and not kit.thrown else 1.0)
 
 ## Everything stops. The two of them cross the screen, once for each enemy. A held breath. Then every cut opens at once.
 func twin_strike() -> void:
@@ -287,7 +290,7 @@ func _bury(f: Node3D) -> void: f.gone = true; f.visible = false; graves.append([
 
 func _wipe() -> void:
 	for f in foes: _bury(f)
-	foes.clear(); comebacks.clear(); shots.clear(); fx.clear(); fire.clear(); echo.reset(); hold = false; twin_t = -1; slip_t = 0; slow_t = 0; frozen = 0; stain = 0
+	foes.clear(); comebacks.clear(); shots.clear(); fx.clear(); power.clear(); echo.reset(); hold = false; twin_t = -1; slip_t = 0; slow_t = 0; frozen = 0; stain = 0
 
 func practice() -> void:
 	mode = "practice"; _wipe(); chain = 0; meter = T.v.twin_need   # both supers are there to be tried at once
@@ -350,7 +353,7 @@ func _process(d: float) -> void:
 func run(d: float, it: Dictionary) -> void:
 	var n := maxi(1, ceili(d * 120.0 - .01))
 	for i in n:
-		step(d / n, it); it.fire_p = false; it.blade_p = false; it.dash_p = false; it.swap_p = false; it.twin_p = false; it.blaze_p = false
+		step(d / n, it); it.fire_p = false; it.blade_p = false; it.dash_p = false; it.swap_p = false; it.twin_p = false; it.nova_p = false
 	show_all(d)
 
 func step(rt: float, it: Dictionary) -> void:
@@ -364,7 +367,7 @@ func step(rt: float, it: Dictionary) -> void:
 	clock += dt; kit.step(dt, it); echo.step(dt)
 	if fdt > 0:
 		for f: Node3D in foes.duplicate(): if not f.gone: f.step(fdt)
-	shots.step(dt, fdt); fire.step(dt); fx.step(dt, kit.pos)
+	shots.step(dt, fdt); power.step(dt); fx.step(dt, kit.pos)
 	for i in range(foes.size() - 1, -1, -1): if foes[i].gone: _bury(foes[i]); foes.remove_at(i)
 	while graves.size() and real - float(graves[0][1]) > 4: graves.pop_front()[0].queue_free()
 	if mode == "fight":
@@ -372,7 +375,7 @@ func step(rt: float, it: Dictionary) -> void:
 		if kit.state == kit.DOWN and kit.st > .5 and (it.fire_p or it.dash_p): start_fight()
 		elif kit.state == kit.DOWN: kit.st += dt
 	else:
-		if mode == "practice" and twin_t < 0 and kit.state != kit.BLAZE: meter = minf(T.v.twin_need, meter + dt * T.v.twin_need / 9.0)   # in practice the bar fills by itself
+		if mode == "practice" and twin_t < 0 and kit.state != kit.NOVA: meter = minf(T.v.twin_need, meter + dt * T.v.twin_need / 9.0)   # in practice the bar fills by itself
 		for i in range(comebacks.size() - 1, -1, -1):
 			comebacks[i][3] -= dt
 			if comebacks[i][3] <= 0: var c: Array = comebacks[i]; comebacks.remove_at(i); spawn(c[0], c[1], not c[2], c[2])
@@ -381,7 +384,7 @@ func show_all(d: float) -> void:
 	frame = d if frozen <= 0 else 0.0; var dt := frame if twin_t < 0 else 0.0
 	kit.show_body(dt); echo.show_body(dt); var fdt := dt * foe_time()
 	for f in foes: f.show_body(fdt)
-	shots.show_all(); _camera(d); fire.show_all(); hud.queue_redraw(); var up_there: bool = kit.state == kit.BLAZE and not kit.thrown
+	shots.show_all(); _camera(d); power.show_all(); hud.queue_redraw(); var up_there: bool = kit.state == kit.NOVA and not kit.thrown
 	var want := 1.0 if twin_t >= 0 and not twin_hit else .85 if echo.dancing else .72 if up_there else .40 if slip_t > 0 else 0.0
 	dim = move_toward(dim, want, d * (7.0 if want > dim else 12.0)); sun.light_energy = lerpf(SUN, .06, dim); env.ambient_light_energy = lerpf(SKY, .14, dim); (sky.material_override as ShaderMaterial).set_shader_parameter("dim", dim)
 	post.visible = T.v.fancy == 1 or (T.v.fancy == 2 and not simple); env.glow_enabled = post.visible; var pm := post.material as ShaderMaterial; pm.set_shader_parameter("punch", clampf(punch * .55, 0, 1)); pm.set_shader_parameter("hurt", stain); pm.set_shader_parameter("dim", dim)
@@ -395,7 +398,7 @@ func _camera(d: float, now := false) -> void:
 	var want: Vector3 = Vector3(kit.pos.x, 0, kit.pos.z) + kit.aim * 1.7 + Vector3(kit.vel.x, 0, kit.vel.z) * .07
 	if mode == "practice": want.x -= 1.3
 	focus = want if now else focus.lerp(want, 1.0 - exp(-7.5 * d)); cam.rotation = Vector3(deg_to_rad(-30), 0, roll + kicked.x * .012)
-	_rise = lerpf(_rise, 1.0 if kit.state == kit.BLAZE and not kit.diving and (not kit.thrown or kit.st < .2) else 0.0, 1.0 - exp(-d * 11))   # makes room above while Kit is up there
+	_rise = lerpf(_rise, 1.0 if kit.state == kit.NOVA and not kit.diving and (not kit.thrown or kit.st < .2) else 0.0, 1.0 - exp(-d * 11))   # makes room above while Kit is up there
 	var in_ := punch * 1.7 - _rise * 5.0 + (5.0 * smoothstep(0, .26, twin_t) if twin_t >= 0 and not twin_hit else 0.0) + (2.5 if echo.dancing else 0.0); _in = lerpf(_in, in_, minf(1, d * 26)) if not now else 0.0
 	var back := cam.global_basis.z; cam.position = focus + Vector3(0, .5 + _rise * 2.3, 0) + back * (float(T.v.zoom) - _in) + cam.global_basis.x * kicked.x + cam.global_basis.y * -kicked.z; sky.position = Vector3(cam.position.x * .82, -13, (cam.position.z - 40) * .82 - 14); (sky.material_override as ShaderMaterial).set_shader_parameter("at", Vector2(sky.position.x, sky.position.z))
 var _lag := .016; var _slow := 0.0; var simple := false; var _in := 0.0; var _rise := 0.0; var outline: Array = []
@@ -418,7 +421,7 @@ func _input(e: InputEvent) -> void:
 			JOY_BUTTON_LEFT_SHOULDER:
 				tapped.swap_p = true
 				if Input.is_joy_button_pressed(e.device, JOY_BUTTON_RIGHT_SHOULDER): tapped.twin_p = true
-			JOY_BUTTON_RIGHT_STICK, JOY_BUTTON_Y: tapped.blaze_p = true
+			JOY_BUTTON_RIGHT_STICK, JOY_BUTTON_Y: tapped.nova_p = true
 			JOY_BUTTON_START: hud.toggle_menu()
 			JOY_BUTTON_BACK: hud.toggle_panel()
 			JOY_BUTTON_DPAD_RIGHT: _cycle(1)
@@ -437,9 +440,10 @@ func _tap(k: Key) -> void:
 		KEY_SPACE: tapped.dash_p = true
 		KEY_SHIFT, KEY_Q: tapped.swap_p = true
 		KEY_R: tapped.twin_p = true
-		KEY_E: tapped.blaze_p = true
+		KEY_E: tapped.nova_p = true
 		KEY_ESCAPE, KEY_P: hud.toggle_menu()
 		KEY_TAB: hud.toggle_panel()
+		KEY_V: if not paused: next_super()
 		KEY_G: if not paused: next_guns()
 		KEY_T: if not paused: _switch()
 		KEY_F: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
@@ -450,7 +454,7 @@ func _switch() -> void:
 	if mode == "practice": start_fight()
 	else: practice()
 
-static func nothing() -> Dictionary: return {"move": Vector3.ZERO, "aim": Vector3.ZERO, "aim_at": Vector3.ZERO, "fire": false, "blade": false, "fire_p": false, "blade_p": false, "dash_p": false, "swap_p": false, "twin_p": false, "blaze_p": false}
+static func nothing() -> Dictionary: return {"move": Vector3.ZERO, "aim": Vector3.ZERO, "aim_at": Vector3.ZERO, "fire": false, "blade": false, "fire_p": false, "blade_p": false, "dash_p": false, "swap_p": false, "twin_p": false, "nova_p": false}
 
 func read_input() -> Dictionary:
 	var it := nothing(); var key := func(a: Key, b: Key) -> float: return 1.0 if Input.is_physical_key_pressed(a) or Input.is_physical_key_pressed(b) else 0.0

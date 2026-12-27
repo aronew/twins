@@ -75,13 +75,14 @@ const GROUPS := {
 		["encore_back", "Encore: seconds repeated", 3.0, 1.0, 5.0, 0.5],
 		["rally_dmg", "Relay: damage per cut", 30, 5, 100, 5],
 	],
-	"Foxfire": [
-		["blaze_cost", "Share of the gold bar it costs", 0.5, 0.0, 1.0, 0.05],
-		["blaze_dmg", "Blast damage", 170, 20, 600, 10],
-		["blaze_size", "Blast size", 4.4, 2.0, 9.0, 0.1],
-		["blaze_last", "How long the floor burns", 2.2, 0.0, 6.0, 0.1],
-		["blaze_burn", "Burn damage a second", 28, 0, 120, 2],
-		["blaze_slow", "Speed of the world while Kit is up", 0.12, 0.0, 1.0, 0.02],
+	"Super": [
+		["nova_look", "Which one: 0 Twinstar, 1 Cyclone, 2 Crystalfall", 0, 0, 2, 1],
+		["nova_cost", "Share of the gold bar it costs", 0.5, 0.0, 1.0, 0.05],
+		["nova_dmg", "Blast damage", 170, 20, 600, 10],
+		["nova_size", "Blast size", 4.4, 2.0, 9.0, 0.1],
+		["nova_last", "How long it stays on the floor", 2.2, 0.0, 6.0, 0.1],
+		["nova_hurt", "Damage a second while it stays", 28, 0, 120, 2],
+		["nova_slow", "Speed of the world while Kit is up", 0.12, 0.0, 1.0, 0.02],
 	],
 	"Shared ideas": [
 		["ringouts", "Ring-outs: 1 on, 0 off", 1, 0, 1, 1],
