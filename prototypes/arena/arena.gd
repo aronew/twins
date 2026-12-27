@@ -53,7 +53,7 @@ func _warm_up() -> void:
 # --- the place
 
 func _light() -> void:
-	sun = DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-50, -38, 0); sun.shadow_enabled = true; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL; sun.directional_shadow_max_distance = 100; sun.shadow_opacity = .72; add_child(sun)
+	sun = DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-44, -38, 0); sun.shadow_enabled = true; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL; sun.directional_shadow_max_distance = 100; sun.shadow_opacity = .82; sun.shadow_blur = .9; add_child(sun)
 	var w := WorldEnvironment.new(); env = Environment.new(); env.background_mode = Environment.BG_COLOR; env.background_color = Color(.6, .7, .95); env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.glow_enabled = true; env.glow_intensity = .55; env.glow_strength = .95; env.glow_bloom = .0; env.glow_hdr_threshold = .94; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE; w.environment = env; add_child(w)
 	sky = MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(120, 44); sky.mesh = q; var sm := ShaderMaterial.new(); sm.shader = preload("res://sky.gdshader"); sky.material_override = sm; sky.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; sky.position.z = -160; cam.add_child(sky)
@@ -384,9 +384,13 @@ func _process(d: float) -> void:
 	if _warm < 14: _warm_up(); hud.queue_redraw(); return
 	if paused: tapped.clear(); hud.queue_redraw(); return
 	run(minf(d, .05), read_input())
-	# a slow machine gives up the glow and the lens before it gives up smoothness
+	_ease(d)
+
+## A slow machine gives up looks before it gives up smoothness: first the glow, the lens and the fine work on the floor and the rock, then, if that was not enough, some sharpness. Text stays sharp.
+func _ease(d: float) -> void:
 	_lag = lerpf(_lag, minf(d, .1), .02); _slow = _slow + minf(d, .1) if _lag > 1.0 / 42 else 0.0
-	if _slow > 2: simple = true
+	if _slow > 2 and not simple: simple = true; _slow = 0
+	elif _slow > 3 and T.v.fancy == 2: get_viewport().scaling_3d_scale = .75
 
 func run(d: float, it: Dictionary) -> void:
 	var n := maxi(1, ceili(d * 120.0 - .01))

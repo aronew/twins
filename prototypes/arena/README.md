@@ -46,9 +46,12 @@ Press Tab. The game waits while you drag the sliders, and your numbers are kept.
 | `rig.gd` | Shared body parts, and the enemies' bodies |
 | `fx.gd` | Slashes, shockwaves, sparks, blood, scars on the floor, enemies coming apart |
 | `sfx.gd`, `hud.gd` | Sounds, and screen text |
-| `*.gdshader` | The look: toon light, outlines, slashes, energy, blood, ground, sky, clouds, glass, impact frames |
+| `floor.gdshaderinc`, `ground.gdshader`, `carpet.gdshader` | The floor: where it is grass, bare earth or stone, and the blades that grow on it |
+| `land.gdshader`, `distant.gdshader`, `mist.gdshader` | Rock, trees and stone up close, the cheap version for the cliffs behind, and the mist between them |
+| `canopy.gdshader`, `pool.gdshader` | Branches that only show as a shadow, and the light under each twin |
+| other `*.gdshader` | The rest of the look: toon light, outlines, slashes, energy, blood, sky, clouds, glass, impact frames |
 
-The sounds are made by code as stand-ins. If a computer can't keep up, the glow and lens effects switch themselves off. A slider can force them on or off.
+The sounds are made by code as stand-ins. If a computer can't keep up, the glow, the lens effects, the brush strokes on the rock, the mist and over half of the grass switch themselves off. If that is not enough, the 3D is drawn a little coarser while text stays sharp. A slider can force the glow and lens effects on or off.
 
 ## Check
 

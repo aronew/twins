@@ -42,7 +42,7 @@ func _ready() -> void:
 	var t0 := Time.get_ticks_msec()
 	# parts can run side by side: -- moves, -- moves _air_and_slams _shared, or -- play dance
 	var a := OS.get_cmdline_user_args()
-	if a.is_empty() or a[0] == "moves": for part: String in a.slice(1) if a.size() > 1 else ["_moving", "_guns", "_blade", "_combos", "_flow", "_air_and_slams", "_styles", "_echo", "_nova", "_shared", "_foes", "_cards", "_rides", "_levels", "_stones", "_purse", "_home", "_run", "_guards", "_flask", "_flights", "_pop", "_mole", "_reed", "_bell", "_kite", "_five", "_who", "_tempest", "_enraged"]: await call(part)
+	if a.is_empty() or a[0] == "moves": for part: String in a.slice(1) if a.size() > 1 else ["_moving", "_guns", "_blade", "_combos", "_flow", "_air_and_slams", "_styles", "_echo", "_nova", "_shared", "_foes", "_cards", "_rides", "_levels", "_stones", "_purse", "_home", "_run", "_guards", "_flask", "_slow", "_flights", "_pop", "_mole", "_reed", "_bell", "_kite", "_five", "_who", "_tempest", "_enraged"]: await call(part)
 	if a.is_empty() or a[0] == "play": await _soak([a[1]] if a.size() > 1 else ["cross", "dance", "bounce", "thread", "encore", "tag"])
 	if a.is_empty() or a[0] == "journey": await _journey(int(a[1]) if a.size() > 1 else 1)
 	OS.remove_logger(errors); check("no script errors", errors.n == 0, "%d, first: %s" % [errors.n, errors.first])
@@ -400,6 +400,12 @@ func _guards() -> void:
 		check("  it comes after you", hurt_ > 0 and seen.size() >= 3 and A.ground(f.pos) >= 0, [hurt_, seen.size()]); f.hurt(f.full * .55, "cut", A.kit.pos, "cut"); go(1.0); f.hurt(99999, "nova", f.pos, "bowl"); go(1.0); check("  and it can be beaten", f.gone, f.hp)
 	run_(21, 5); A.run_.jump(A.run_.plan.nodes.size() - 1); await until(to_guards, 30); check("three at once on level 5", A.run_.guards.size() == 3, A.run_.guards.size()); A.spawn("mite", A.home); go(2.0); for f: Node3D in A.run_.guards: f.hurt(99999, "nova", f.pos, "bowl")
 	await until(calm, 4); check("  the small ones go down with the last of them", A.run_.phase == "clear", A.run_.phase)
+
+func _slow() -> void:
+	print("Slow machines"); run_(); var vp: Viewport = A.get_viewport(); var pace := func(fps: float, secs: float) -> void: for i in int(fps * secs): A._ease(1.0 / fps)
+	A.simple = false; A._slow = 0; A._lag = .016; vp.scaling_3d_scale = 1; T.v.fancy = 2; pace.call(60, 20); check("a quick machine keeps every detail", not A.simple and vp.scaling_3d_scale == 1); pace.call(20, .6); pace.call(60, 6); check("  one bad moment changes nothing", not A.simple)
+	pace.call(30, 5); check("a slow one drops the extras first", A.simple and vp.scaling_3d_scale == 1); pace.call(60, 20); check("  and if that was enough, it stays sharp", vp.scaling_3d_scale == 1); A.world.breathe(.016); check("  with thinner grass and plain rock", A.world.thin and A.world.land[0].get_shader_parameter("paint") == 0.0)
+	pace.call(30, 8); check("still slow, it draws the 3D a little coarser", vp.scaling_3d_scale == .75); vp.scaling_3d_scale = 1; T.v.fancy = 1; pace.call(30, 12); check("  but not if you forced the effects on", vp.scaling_3d_scale == 1); T.v = T.fresh(); A.simple = false; A._slow = 0; A._lag = .016
 
 func _flask() -> void:
 	print("Flask"); run_(); A.run_.jump(1); A.foes.clear(); A.kit.hearts = 1; go(.02, {"flask_p": 1}); check("drinking takes a moment", A.kit.hearts == 1 and A.kit.drink > 0); go(.5); check("  and gives two hearts", A.kit.hearts == 3 and A.kit.flasks == 0, [A.kit.hearts, A.kit.flasks]); A.kit.hearts = 1; go(.6, {"flask_p": 1}); check("  once", A.kit.hearts == 1)

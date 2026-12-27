@@ -71,23 +71,31 @@ func pipe(points: Array, radii: Array, c: Color, sides := 7) -> void:
 	for i in points.size() - 1:
 		for k in sides: var m := (k + 1) % sides; var out: Vector3 = rings[i][k] + rings[i][m] - 2 * (points[i] as Vector3); quad(rings[i][k], rings[i][m], rings[i + 1][m], rings[i + 1][k], tone(c, .07), out)
 
-## A ball of leaves: a rough round shape, with leaves standing out of it.
-func leaves(p: Vector3, rad: float, flat: float, c: Color, n := 9) -> void:
-	var rings := 5; var pts: Array = []
-	for j in rings + 1:
-		var v := PI * j / rings; var ring: Array = []
-		for i in n: var a := TAU * (i + .5 * (j % 2)) / n; ring.append(Vector3(sin(v) * cos(a), cos(v) * flat, sin(v) * sin(a)) * rad * r(.86, 1.12))
-		pts.append(ring)
-	for j in rings:
-		for i in n:
-			var a: Vector3 = pts[j][i]; var b: Vector3 = pts[j][(i + 1) % n]; var d: Vector3 = pts[j + 1][i]; var e: Vector3 = pts[j + 1][(i + 1) % n]; var k := lerpf(1.10, .62, float(j) / rings); var col := Color(c.r * k, c.g * k, c.b * k)
-			tri(p + a, p + b, p + d, tone(col, .08), a + d); tri(p + b, p + e, p + d, tone(col, .08), b + e)
-			if j < 4:   # a leaf lying over the join, pointing down and out
-				var o := (a + b + d).normalized(); var side := o.cross(Vector3.UP).normalized() * rad * r(.17, .25); var root := p + (a + b) * .5 + o * rad * .03; var tip := root + (o * .55 + Vector3(0, -.75, 0)).normalized() * rad * r(.42, .62); var mid := root.lerp(tip, .45) + o * rad * .13; var lc := tone(col.lightened(.10), .10)
-				tri(root, mid - side, mid + side, lc, o + Vector3.UP); tri(mid - side, tip, mid, lc.darkened(.06), o); tri(mid + side, tip, mid, lc.lightened(.05), o)
+## A heap of leaves: a dark round middle, and small leaves all over it that take the light as one soft ball. Light and warm on top, dark and cool below.
+## Each colour is grown four times and then copied.
+static var _balls := {}
+var rough := false   # for trees far away or far below: fewer and larger leaves
+func leaves(p: Vector3, rad: float, flat: float, c: Color, _n := 9) -> void:
+	var key := c.to_html(false) + str(rng.randi() % 4) + ("s" if rad < .7 else "r" if rough else ""); if not _balls.has(key): _balls[key] = _ball(c, 0 if rad < .7 else 1 if rough else 2, hash(key))
+	st.append_from(_balls[key], 0, at * Transform3D(Basis(Vector3.UP, r(0, TAU)).scaled(Vector3(rad, rad * flat, rad)), p))
+static func _ball(c: Color, fine: int, seed_: int) -> ArrayMesh:
+	var t := SurfaceTool.new(); t.begin(Mesh.PRIMITIVE_TRIANGLES); var g := RandomNumberGenerator.new(); g.seed = seed_; var warm := c.lerp(Color(1.0, .86, .42), .24).lightened(.12); var cold := c.lerp(Color(.22, .10, .40), .60)
+	var leaf := func(v: Array, col: Color, n: Vector3) -> void:   # one leaf face, lit as if it were part of a ball, with no bright edges
+		var f := ((v[2] as Vector3) - (v[0] as Vector3)).cross((v[1] as Vector3) - (v[0] as Vector3)); var order := [0, 1, 2] if f.dot(n) >= 0 else [0, 2, 1]
+		for i: int in order: t.set_normal(n); t.set_color(col); t.set_uv(Vector2.ONE); t.set_uv2(Vector2(1, 0)); t.add_vertex(v[i])
+	for j in 5:
+		for i in 10:
+			var on := func(v: int, k: int) -> Vector3: return Vector3(sin(PI * v / 5.0) * cos(TAU * k / 10.0), cos(PI * v / 5.0), sin(PI * v / 5.0) * sin(TAU * k / 10.0))
+			for q: Array in [[[j, i], [j, i + 1], [j + 1, i]], [[j, i + 1], [j + 1, i + 1], [j + 1, i]]]: var v: Array = q.map(func(z: Array) -> Vector3: return on.call(z[0], z[1])); var mid_: Vector3 = (v[0] + v[1] + v[2]) / 3.0; leaf.call(v.map(func(z: Vector3) -> Vector3: return z * .88), cold.darkened(.10).lerp(c.darkened(.30), smoothstep(-.5, .7, mid_.y)), (mid_ + Vector3(0, .35, 0)).normalized())
+	var many: int = [80, 100, 200][fine]; var size_: float = [.38, .35, .255][fine]
+	for i in many:
+		var y := 1.0 - 1.80 * (i + .5) / many; var a := i * 2.39996; var k := sqrt(maxf(0, 1 - y * y)); var o := Vector3(cos(a) * k, y, sin(a) * k); var p := o * g.randf_range(.88, 1.02); var side := (o.cross(Vector3.UP) if absf(o.y) < .95 else Vector3.RIGHT).normalized().rotated(o, g.randf_range(-.8, .8)); var down := side.cross(o).normalized(); if down.y > 0: down = -down
+		var tip := p + (down + o * g.randf_range(.10, .55)).normalized() * size_ * g.randf_range(.9, 1.35); var back := p - down * size_ * .42; var w := side * size_ * g.randf_range(.30, .42); var mid := p + o * size_ * .10
+		var col := cold.lerp(c, smoothstep(-.70, .05, y)).lerp(warm, smoothstep(.10, .95, y + g.randf_range(-.22, .22))); var tone_ := g.randf_range(.90, 1.10); col = Color(col.r * tone_, col.g * tone_, col.b * tone_); var n := (o + Vector3.UP * .35).normalized(); leaf.call([back, mid - w, mid + w], col, n); leaf.call([mid - w, tip, mid + w], col.darkened(.04), n)
+	return t.commit()
 
 func tree(p: Vector3, h: float, trunk: Color, c: Color, lean := Vector3.ZERO) -> void:
 	var a := p + Vector3(0, h * .32, 0) + lean * h * .16 + Vector3(r(-.1, .1), 0, 0) * h; var b := p + Vector3(0, h * .60, 0) + lean * h * .42; pipe([p + Vector3(0, -.2, 0), a, b, b + Vector3(0, h * .2, 0) + lean * h * .1], [h * .085, h * .055, h * .040, h * .02], trunk)
 	for i in 4:
-		var q := TAU * (i + r(-.2, .2)) / 4; var o := Vector3(cos(q), 0, sin(q)); var e := b + o * h * r(.24, .34) + Vector3(0, h * r(.10, .20), 0); pipe([b - Vector3(0, h * .1, 0), b.lerp(e, .5) + Vector3(0, -h * .02, 0), e], [h * .035, h * .026, h * .012], trunk, 5); leaves(e + Vector3(0, h * .06, 0), h * r(.20, .27), .60, c)
-	leaves(b + Vector3(0, h * .30, 0), h * .32, .62, c.lightened(.04), 10)
+		var q := TAU * (i + r(-.2, .2)) / 4; var o := Vector3(cos(q), 0, sin(q)); var e := b + o * h * r(.24, .34) + Vector3(0, h * r(.10, .20), 0); pipe([b - Vector3(0, h * .1, 0), b.lerp(e, .5) + Vector3(0, -h * .02, 0), e], [h * .035, h * .026, h * .012], trunk, 5); leaves(e + Vector3(0, h * .06, 0), h * r(.21, .28), .74, c)
+	leaves(b + Vector3(0, h * .30, 0), h * .33, .74, c.lightened(.04), 10)

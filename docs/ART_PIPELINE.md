@@ -85,12 +85,25 @@ In order of how much each one matters. Numbers 1 to 5 now apply mainly to charac
 | 4 | **Coloured ink outlines** | A slightly larger dark copy of each model behind it, thinner with distance, tinted by the object | Working |
 | 5 | **Soft, clumped leaves** | Leaves borrow their lighting from a smooth dome, so a bush shades as one shape | Working |
 | 6 | **Glow only on what matters** | Only bullets, magic, and gems are bright enough to glow | Working |
-| 7 | **Layered depth** | Crisp play area, then hazy islands, then clouds, each lighter and more lilac | Working |
-| 8 | **Calm centre, lush edges** | Detail lives at the island's rim. The fighting space stays plain so bullets read | Working |
+| 7 | **Layered depth** | Crisp play area, then trees and broken stone just below it, then three rows of cliffs with mist between them, each paler and larger, then clouds | Working |
+| 8 | **One carpet, no clutter** | Grass covers the whole floor, but short, even, and in the colours of the paint under it. Tall plants stay at the rim, so bullets read | Working |
 | 9 | **Painted surfaces** | Real paint, projected from the game camera | Working |
 | 10 | **Hand-drawn effects** | Slashes, smoke, and impacts painted frame by frame, played at 12 fps | **To do** |
 
-**Colour correction stays off.** The "filmic" setting common in 3D games turns this palette grey. We use Godot's Linear tonemapper.
+**Colour correction stays off.** The "filmic" setting common in 3D games turns this palette grey. We use Godot's Linear tonemapper, and one light grade of our own at the very end: a little more contrast, warm haze from the sunny corner, violet in the others.
+
+### The floor and the light on it
+
+The playable arena got this after you compared it with Windblown. The parts, in the order they changed the picture most:
+
+| Part | How | Rule |
+|---|---|---|
+| **Grass carpet** | About 500 short blades on every 4 by 4 m, each coloured by the paint it grows from. Gusts you can follow run over it, and it bends away from the twins | Danger marks, blood and cracks always lie on top of it |
+| **Worn patches** | Bare earth where feet have been, old flagstones near the edges, broken rings of paving in the ruins | Most of the middle stays grass |
+| **Big shadows** | Branches high above that you never see. Only their shadow falls on the floor, and it stirs in the wind. In the ruins one of them is a broken wheel | They come in from the sides. Enemies are lit a little even in the shade, so nobody gets lost there |
+| **Pools of light** | A soft round light under each twin, blue for Kit and violet for Echo | Your eye finds both twins at once |
+| **Painted rock** | Brush strokes down the walls and across the tops, a few cracks, darker just under the lip | |
+| **Deeper colours** | Floors are darker than before, so slashes, bullets and the twins stand out | Enemies stay a different colour from the floor, not only a different brightness |
 
 ---
 

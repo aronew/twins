@@ -599,10 +599,11 @@ Simple shapes, finished motion: [`prototypes/arena`](../prototypes/arena/README.
 - Blood, explosions, big muzzle blasts, and impact frames were added after the first round of play notes.
 - Fire came out after the second round. Every blast, kill and flash was redrawn.
 - The three supers were meant to be cut down to one. All three stay, as cards you find on a run.
-- The grey floor became floating islands, built from your two newer mockups: rock, grass, crystals, waterfalls and sky are real lit 3D made in code, about 57,000 triangles in view.
+- The grey floor became floating islands, built from your two newer mockups: rock, grass, crystals, waterfalls and sky are real lit 3D made in code.
 - One flight between islands became a choice of three rides, and then of stepping stones too.
 - The endless string of islands became a run with levels and a home to come back to.
 - Three kinds of enemies became eight. Each new one is beaten by a move you already have.
+- The levels got a second pass after you compared them with Windblown: a real carpet of grass, big shadows sweeping over it, light at the twins' feet, painted rock, and cliffs and trees in the haze below.
 - The first boss was going to be a stag with a shadow of its own. You wanted something large, so it became Tempest.
 
 **What stands in for something better:** one of the three bosses is real: Tempest, at the end of level 3. Huge versions of the first three enemies, called the Leaper, the Lantern and the Ram, guard the other levels with moves of their own, and three come at once where the second and the final boss will be.

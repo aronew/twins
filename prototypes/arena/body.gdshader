@@ -1,4 +1,4 @@
-// Every body: two-step light, a coloured rim, a hit flash, a clean slice, and burning away.
+// Every body: two-step light (never as dark in the shade as the floor, so nobody gets lost there), a coloured rim, a hit flash, a clean slice, and burning away.
 shader_type spatial;
 render_mode cull_disabled, specular_disabled;
 uniform vec3 color : source_color = vec3(0.5);
@@ -26,5 +26,5 @@ void fragment() {
 }
 void light() {
 	float d = dot(NORMAL, LIGHT); float s = smoothstep(-0.02, 0.10, d) * 0.80 + smoothstep(0.55, 0.62, d) * 0.20;
-	DIFFUSE_LIGHT += s * ATTENUATION * LIGHT_COLOR / PI;
+	DIFFUSE_LIGHT += s * mix(0.42, 1.0, ATTENUATION) * LIGHT_COLOR / PI;
 }
