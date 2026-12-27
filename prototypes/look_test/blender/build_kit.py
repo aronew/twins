@@ -7,7 +7,7 @@ from mathutils import Vector, Matrix, Euler, noise
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "kit", "coral_kit.glb")
 bpy.ops.wm.read_factory_settings(use_empty=True)
-MATS = ["toon", "leaf", "crystal", "cloud", "water", "glow_pink", "glow_cyan", "glow_gold"]
+MATS = ["toon", "flat", "leaf", "crystal", "cloud", "water", "glow_pink", "glow_cyan", "glow_gold"]
 for m in MATS:
     bpy.data.materials.new(m)
 M = {m: i for i, m in enumerate(MATS)}
@@ -53,7 +53,7 @@ class Mesh:
         return ob
 
 # ---------- primitives ----------
-def stone(center, size, rot=(0,0,0), base='#ecca9f', seed=0, bevel=.05, jit=.035, mat='toon'):
+def stone(center, size, rot=(0,0,0), base='#ecca9f', seed=0, bevel=.05, jit=.035, mat='toon', wear='#fff3dc', wear_k=.55, floor_k=.34):
     """Chunky block: jittered cube, single-segment bevel painted LIGHTER = hand-painted edge wear."""
     r = random.Random(seed); m = Mesh(); b = lin(base)
     bmesh.ops.create_cube(m.bm, size=1); m.xf(scale=size)
@@ -65,8 +65,8 @@ def stone(center, size, rot=(0,0,0), base='#ecca9f', seed=0, bevel=.05, jit=.035
     def fn(p, f):
         k = p.z/size[2] + .5
         c = b*tone[f] + Vector((hue*.5, 0, -hue*.6))*.35
-        if f in edge: c = mix(c, lin('#fff3dc'), .55)
-        return mix(c, lin('#a5688f'), .34*max(0,1-k)**1.5)
+        if f in edge: c = mix(c, lin(wear), wear_k)
+        return mix(c, lin('#a5688f'), floor_k*max(0,1-k)**1.5)
     m.paint(fn, mat)
     return m.xf(center, rot)
 
@@ -94,12 +94,12 @@ def tube(pts, radii, col, col2=None, seg=10, mat='toon', smooth=True, cap=True):
         for l in f.loops: l[m.col] = c4(mix(a, b, owner[l.vert]/(len(pts)-1)))
     return m
 
-def crystal(h, r, seed, cols=('#0c93b8', '#35d3e6', '#b8fbff'), mat='crystal'):
+def crystal(h, r, seed, cols=('#0c93b8', '#35d3e6', '#b8fbff'), mat='crystal', shoulder=.66):
     R = random.Random(seed); m = Mesh(); n = 6; bot = []; mid = []
     for k in range(n):
         t = 2*math.pi*k/n + R.uniform(-.18, .18); q = r*R.uniform(.82, 1.12)
         bot.append(m.bm.verts.new((math.cos(t)*q*.72, math.sin(t)*q*.72, 0)))
-        mid.append(m.bm.verts.new((math.cos(t)*q, math.sin(t)*q, h*R.uniform(.6, .72))))
+        mid.append(m.bm.verts.new((math.cos(t)*q, math.sin(t)*q, h*R.uniform(shoulder-.06, shoulder+.06))))
     tip = m.bm.verts.new((r*R.uniform(-.3, .3), r*R.uniform(-.3, .3), h))
     for k in range(n):
         j = (k+1) % n
@@ -347,88 +347,100 @@ def remesh(m, voxel, smooth=6):
     return o
 
 def ear(side):
-    m = Mesh(); n = 12; H = .74; rows = []
+    """Wide leaf-shaped fennec ear, pink dish on the outward/front side."""
+    m = Mesh(); n = 14; H = .66; rows = []
     for j in range(n+1):
-        t = j/n; w = .185*math.sin(math.pi*min(1,(t*.80+.20)))**.85*(1-t*.25)+.004; z = t*H
-        rows.append([m.bm.verts.new((.075*math.cos(a)*(1-t*.6) - (.055*(1-t) if math.cos(a) > .3 else 0), w*math.sin(a), z)) for a in [2*math.pi*k/16 for k in range(16)]])
-    fr = set()
-    for a, b in zip(rows, rows[1:]):
-        for k in range(16):
-            f = m.bm.faces.new((a[k],a[(k+1)%16],b[(k+1)%16],b[k]))
-            if k in (0,1,2,13,14,15): fr.add(f)
+        t = j/n; w = .240*math.sin(math.pi*min(1, t*.78+.22))**.9*(1-t*.12)+.004
+        rows.append([m.bm.verts.new((.07*math.cos(a)*(1-t*.6) - (.06*(1-t) if math.cos(a) > .3 else 0), w*math.sin(a), t*H)) for a in [2*math.pi*k/18 for k in range(18)]])
+    dish = set()
+    for j, (a, b) in enumerate(zip(rows, rows[1:])):
+        for k in range(18):
+            f = m.bm.faces.new((a[k], a[(k+1)%18], b[(k+1)%18], b[k]))
+            if k in (0,1,2,15,16,17) and 0 < j < 11: dish.add(f)
     m.bm.faces.new(rows[-1]); m.bm.faces.new(rows[0][::-1]); bmesh.ops.recalc_face_normals(m.bm, faces=m.bm.faces[:])
-    cream, pink, pd, tip = lin('#f8dcae'), lin('#ff9fa0'), lin('#c9566f'), lin('#5a2f33')
-    m.paint(lambda p, f: tip if p.z > H*.84 else (mix(pd, pink, p.z/H*1.5) if f in fr and p.z < H*.8 else cream), 'toon', True)
-    return m.xf((-.05, side*.17, 1.16), (side*-.33, -.30, side*.35))
+    cream, pink, pd, tip = lin('#f7e6ba'), lin('#ff9d8a'), lin('#e8635f'), lin('#6b3a30')
+    m.paint(lambda p, f: tip if p.z > H*.88 else (mix(pd, pink, p.z/H*1.6) if f in dish else cream), 'toon', True)
+    z, x = (Vector((-.74,-.16,.66)), Vector((.12,-.97,.20))) if side < 0 else (Vector((-.16,.14,.97)), Vector((.15,.96,-.10)))   # growth direction, dish direction
+    z.normalize(); y = z.cross(x).normalized(); x = y.cross(z); r = Matrix((x, y, z)).transposed().to_4x4()
+    m.bm.transform(Matrix.Translation((-.07 if side < 0 else .0, side*.11, .20 if side < 0 else .27)) @ r); return m
 
 def pistol():
-    m = Mesh(); s = lambda c, z, col, r=(0,0,0): m.add(stone(c, z, r, col, 1, .014, .004))
-    s((.20,0,.05),(.44,.085,.10),'#bcd8ea'); s((.16,0,.0),(.34,.07,.05),'#5d7f9f'); s((.0,0,-.09),(.09,.075,.18),'#8a4a35',(0,.25,0))
-    m.add(tube([(.38,0,.055),(.46,0,.055)],[.045,.05],'#41597a','#41597a',10))
-    m.add(ball((.465,0,.055),(.03,.034,.034),'#ffffff',seg=10,mat='glow_cyan')); s((.2,0,.105),(.3,.03,.02),'#5ff0ff')
+    m = Mesh(); s = lambda c, z, col, r=(0,0,0), sd=1: m.add(stone(c, z, r, col, sd, .018, .004, wear='#c5e6f5', wear_k=.35, floor_k=.1))
+    s((.17,0,.06),(.40,.12,.13),'#46658f'); s((.17,0,.128),(.36,.085,.035),'#8cc4e0'); s((.15,-.062,.055),(.22,.012,.045),'#d8415e'); s((.15,.062,.055),(.22,.012,.045),'#d8415e')
+    s((-.03,0,-.10),(.10,.09,.20),'#8a5236',(0,.28,0)); s((.08,0,-.045),(.09,.03,.05),'#e0a24a')
+    m.add(tube([(.36,0,.06),(.44,0,.06)],[.062,.068],'#33476b','#33476b',12)); m.add(ball((.445,0,.06),(.02,.045,.045),'#ffffff',seg=10,mat='glow_cyan'))
     return m
 
 def fennec():
-    m = Mesh('fennec'); cream, white = '#fbe2b8', '#fff6e6'
-    h = Mesh()
-    for c, s in (((.10,0,1.0),(.30,.31,.265)),((.30,0,.93),(.17,.15,.115)),((.43,0,.925),(.085,.07,.065)),((.14,.19,.92),(.16,.13,.14)),((.14,-.19,.92),(.16,.13,.14))): h.add(ball(c, s, cream, seg=24))
-    for sd in (1,-1): h.add(tube([(.12,sd*.27,.9),(.02,sd*.42,.80)],[.09,.012],cream,seg=10))  # cheek fluff
-    h = remesh(h, .02, 7); cw, cc, cs = lin(white), lin(cream), lin('#f3b98d')
-    h.paint(lambda p, f: cw if (p.z < .905+.06*max(0,p.x-.2) and p.x > .0) else mix(cc, cs, (p.z-1.1)*2.2), 'toon', True); m.add(h)
-    m.add(ear(1)); m.add(ear(-1))
+    """Exported in parts so the game can swing the legs and stream the scarf."""
+    cream, white = '#f8e8bf', '#fff6e2'
+    # head, origin at the neck
+    m = Mesh('kit_head'); h = Mesh()
+    for c, s in (((.02,0,.17),(.275,.27,.225)),((.17,0,.12),(.17,.165,.125)),((.28,0,.105),(.095,.075,.062)),((.02,.15,.08),(.18,.12,.13)),((.02,-.15,.08),(.18,.12,.13))): h.add(ball(c, s, cream, seg=26))
+    for sd in (1,-1): h.add(tube([(.02,sd*.20,.08),(-.14,sd*.27,-.01)],[.10,.012],cream,seg=10))
+    h = remesh(h, .018, 9); cw, cc, cs = lin(white), lin(cream), lin('#eccb94')
+    h.paint(lambda p, f: cw if p.z < .07 + .10*max(0,p.x) and p.x > -.05 else mix(cc, cs, (p.z-.30)*2.5), 'toon', True); m.add(h); m.add(ear(1)); m.add(ear(-1))
     for sd in (1,-1):
-        m.add(ball((.345,sd*.165,1.035),(.035,.050,.078),'#1c0f24',seg=16,rot=(0,-.25,sd*.62))); m.add(ball((.375,sd*.150,1.068),(.014,.018,.024),'#ffffff',seg=10,mat='toon'))
-        m.add(tube([(.36,sd*.10,1.125),(.325,sd*.22,1.155)],[.017,.010],'#4a2430',seg=6)); m.add(ball((.30,sd*.235,.955),(.02,.04,.022),'#ff8f8f',seg=10,rot=(0,0,sd*.6)))
-    m.add(ball((.515,0,.95),(.032,.036,.027),'#2a1522',seg=12))
-    # body, poncho
-    p = Mesh(); n = 28; prof = [(.13,.80),(.22,.72),(.30,.58),(.365,.44),(.385,.37)]
-    rg = [[p.bm.verts.new((math.cos(a)*r*.95-.05+(.80-z)*-.18, math.sin(a)*r*(1+.0*z), z+(.035*math.cos(a*7) if z < .4 else 0))) for a in [2*math.pi*k/n for k in range(n)]] for r, z in prof]
+        out = Vector((.60, sd*.80, .08)).normalized(); fw = Vector((out.y*sd, -out.x*sd, 0)); up = Vector((0,0,1)); e = Vector((.175, sd*.212, .165)); q = out.to_track_quat('X','Z').to_euler()
+        el = lambda f, u, o, sz, col: m.add(ball(e+fw*f+up*u+out*o, sz, col, seg=18, rot=q, mat='flat'))
+        el(0, 0, 0, (.020,.062,.056), '#fffaf0'); el(-.018, -.004, .008, (.016,.034,.046), '#c4504a'); el(.020, .002, .013, (.016,.030,.050), '#1c0f1a'); el(.028, .020, .026, (.006,.010,.012), '#ffffff')
+        m.add(tube([e+fw*-.068+up*.020+out*.010, e+fw*-.02+up*.056+out*.020, e+fw*.045+up*.048+out*.020, e+fw*.072+up*.022+out*.010], [.008,.015,.014,.007], '#24121f', seg=6, mat='flat'))   # lash
+        m.add(tube([e+fw*-.045+up*.112+out*-.004, e+fw*.045+up*.088+out*.010], [.006,.010], '#c07a4c', seg=6, mat='flat'))                                                   # brow, tilted: determined
+        m.add(ball(Vector((.175,sd*.215,.075)), (.012,.055,.030), '#ff9187', seg=14, rot=q, mat='flat'))
+    m.add(ball((.372,0,.125),(.030,.032,.024),'#3a1c22',seg=12)); m.finish()
+    # body, origin on the floor between the feet
+    m = Mesh('kit_body'); m.add(ball((-.02,0,.50),(.20,.19,.20),cream,seg=20)); m.add(ball((-.05,0,.38),(.20,.20,.13),'#6b3f33',seg=18))
+    p = Mesh(); n = 32; prof = [(.13,.82),(.24,.73),(.31,.61),(.36,.52),(.415,.42)]
+    rg = [[p.bm.verts.new((math.cos(a)*r*1.02-.03-(.80-z)*.30, math.sin(a)*r, z - (.10*max(0, math.cos(a*2+.6)) if z < .53 else 0))) for a in [2*math.pi*k/n for k in range(n)]] for r, z in prof]
     for a, b in zip(rg, rg[1:]):
         for k in range(n): p.bm.faces.new((a[k],b[k],b[(k+1)%n],a[(k+1)%n]))
-    p.bm.faces.new(rg[-1]); teal, td, trim = lin('#1f9f9c'), lin('#0f6a7c'), lin('#ffe9bf'); fl = {f: i for i, f in enumerate(p.bm.faces)}
-    p.paint(lambda q, f: trim if fl[f]//n == 3 and fl[f] % 2 == 0 else (td if fl[f]//n == 3 else mix(td, teal, (q.z-.4)*3)), 'toon', True); m.add(p)
-    # scarf
-    t = Mesh(); q = [Vector((math.cos(a)*.215+.05, math.sin(a)*.215, .775+.02*math.cos(a*2))) for a in [2*math.pi*k/22 for k in range(23)]]
-    t.add(tube(q,[.082]*23,'#f0384f','#ff6a66',10)); m.add(t)
-    for sd, L in ((.07,1.05),(-.06,.78)):
-        rb = Mesh(); N = 14; R0 = []
-        for i in range(N+1):
-            u = i/N; w = .085+.055*u; c = Vector((-.16-L*u, sd*(1+2.4*u)+.07*math.sin(u*7), .80+.20*u+.10*math.sin(u*6.5+sd*9)))
-            R0.append([rb.bm.verts.new(c+Vector((0,y,z))) for y, z in ((-.018,w),(.018,w),(.018,-w),(-.018,-w))])
-        for a, b in zip(R0, R0[1:]):
-            for k in range(4): rb.bm.faces.new((a[k],a[(k+1)%4],b[(k+1)%4],b[k]))
-        rb.bm.faces.new(R0[-1]); rb.bm.faces.new(R0[0][::-1]); bmesh.ops.recalc_face_normals(rb.bm, faces=rb.bm.faces[:])
-        rb.paint(lambda v, f: mix(lin('#e0304c'), lin('#ff7a70'), -v.x*.9), 'toon', False); m.add(rb)
-    # backpack + bedroll
-    m.add(stone((-.36,0,.60),(.27,.44,.42),(0,-.18,0),'#ee8426',7,.06,.01)); m.add(stone((-.40,0,.76),(.30,.47,.15),(0,-.18,0),'#ffa63d',8,.05,.01))
-    m.add(stone((-.52,0,.53),(.10,.26,.20),(0,-.18,0),'#d9661f',9,.03,.01)); m.add(stone((-.545,0,.665),(.03,.07,.08),(0,-.18,0),'#ffe08a',9,.012,.0))
-    m.add(tube([(-.33,-.27,.90),(-.33,.27,.90)],[.085,.085],'#3a6fb0','#3a6fb0',12))
-    # legs: mid-run pose
-    for pts in (((-.04,.12,.40),(.16,.14,.27),(.24,.14,.12),(.36,.14,.07)), ((-.12,-.12,.40),(-.30,-.13,.30),(-.47,-.13,.32),(-.55,-.13,.22))):
-        m.add(tube(pts[:2],[.105,.085],'#7b4433','#8d5038',10)); m.add(tube(pts[1:],[.072,.062,.068],cream,white,10)); m.add(ball(pts[-1],(.095,.068,.055),white,cream,seg=14))
-    # tail
-    m.add(tube([(-.28,.02,.42),(-.48,.06,.36),(-.68,.10,.42),(-.86,.12,.56),(-.97,.12,.70)],[.05,.12,.15,.11,.02],cream,'#8a4a3a',12))
-    # arms + guns
-    for sd, z in ((.19,.70),(-.19,.62)):
-        m.add(tube([(.02,sd,.66),(.26,sd*1.12,z-.06),(.47,sd,z)],[.066,.058,.055],'#177f86',cream,10)); m.add(ball((.50,sd,z),(.066,.062,.06),'#5b3040',seg=12)); m.add(pistol().xf((.52,sd,z+.05)))
-    return m.finish()
+    inner = p.bm.faces.new(rg[-1]); fl = {f: i for i, f in enumerate(p.bm.faces)}; teal, td, trim, gl = lin('#1f8f8b'), lin('#14646f'), lin('#fbe9c4'), lin('#2a9a94')
+    p.paint(lambda q, f: td*.5 if f is inner else trim if fl[f]//n == 3 and fl[f]%4 else gl if fl[f]//n == 3 else mix(td, teal, (q.z-.42)*3.5), 'toon', True); m.add(p)
+    q = [Vector((math.cos(a)*.20+.01, math.sin(a)*.20, .80+.03*math.cos(a))) for a in [2*math.pi*k/22 for k in range(23)]]; m.add(tube(q,[.088]*23,'#ea3f5a','#f2536a',10))
+    pk = lambda c, z, col, sd, bv=.05: m.add(stone(c, z, (0,-.10,0), col, sd, bv, .012, wear='#ffbe5c', wear_k=.5, floor_k=.18))
+    pk((-.42,-.05,.60),(.36,.50,.44),'#e8892a',7,.07); pk((-.43,-.05,.78),(.39,.53,.18),'#f3a03c',8,.055); pk((-.42,-.32,.51),(.27,.10,.21),'#dd7a24',9,.035); pk((-.58,-.02,.50),(.09,.28,.20),'#dd7a24',10,.035); pk((-.42,-.335,.66),(.05,.035,.12),'#8a4a2a',11,.01)
+    m.add(ball((-.50,-.318,.79),(.056,.014,.052),'#2aa7a6',seg=16)); m.add(ball((-.50,-.328,.79),(.032,.012,.030),'#a6f5e6',seg=12)); m.add(stone((-.29,-.312,.76),(.07,.02,.09),(0,.3,0),'#7fdcd4',3,.012,.0))
+    for sd, z in ((.17,.86),(-.20,.66)):
+        m.add(tube([(.02,sd*1.1,.72),(.22,sd*1.12,z-.03),(.40,sd,z)],[.075,.064,.058],'#1a7f80','#f8e8bf',10)); m.add(ball((.44,sd,z-.01),(.075,.068,.066),'#7a4a34',seg=12)); m.add(pistol().xf((.47,sd,z+.06),(0,-.10,0)))
+    m.add(tube([(-.22,.03,.42),(-.42,.05,.34),(-.60,.06,.36),(-.76,.07,.46)],[.05,.115,.12,.015],white,'#ead0a0',12)); m.finish()
+    # one leg, origin at the hip, pointing down
+    m = Mesh('kit_leg'); m.add(tube([(0,0,.03),(.02,0,-.14)],[.115,.100],'#7a4838','#6b3f33',12)); m.add(tube([(.02,0,-.10),(.05,0,-.25),(-.01,0,-.38)],[.072,.058,.052],cream,white,12)); m.add(ball((.045,0,-.395),(.110,.066,.052),white,cream,seg=16)); m.finish()
+    # scarf tail, flat strip along -X; the shader waves it
+    m = Mesh('kit_scarf'); N = 22; R0 = []
+    for i in range(N+1):
+        u = i/N; w = .055+.075*u - (.0 if u < .82 else (u-.82)*.05); R0.append([m.bm.verts.new((-u*.95, y, z)) for y, z in ((-.016,w),(.016,w),(.016,-w),(-.016,-w))])
+    for a, b in zip(R0, R0[1:]):
+        for k in range(4): m.bm.faces.new((a[k],a[(k+1)%4],b[(k+1)%4],b[k]))
+    m.bm.faces.new(R0[-1]); m.bm.faces.new(R0[0][::-1]); bmesh.ops.recalc_face_normals(m.bm, faces=m.bm.faces[:])
+    m.paint(lambda v, f: mix(lin('#e23a55'), lin('#ff7a80'), -v.x*.9), 'toon', False)
+    for s in (1,-1):   # forked end
+        t = Mesh(); v = [t.bm.verts.new(q) for q in ((-.93,-.016,s*.125),(-.93,-.016,0),(-1.16,-.016,s*.13),(-.93,.016,s*.125),(-.93,.016,0),(-1.16,.016,s*.13))]
+        for f in ((0,1,2),(5,4,3),(0,2,5,3),(1,4,5,2)): t.bm.faces.new([v[i] for i in f])
+        bmesh.ops.recalc_face_normals(t.bm, faces=t.bm.faces[:]); t.paint(lambda v, f: lin('#ff7a80')); m.add(t)
+    m.finish()
 
 def beetle(name='beetle'):
-    m = Mesh(name); a, b = '#9c2f7c', '#4e1a55'
-    body = Mesh(); body.add(ball((-.10,0,.86),(.80,.60,.54),a,b,seg=28)); hue = lin('#c04a96')
-    def fn(p, f):
-        band = abs(((p.x+.10)/.36) % 1 - .5) > .44
-        return lin('#3a1444') if band and p.z > .45 else mix(mix(lin(b), lin(a), (p.z-.4)*1.5), hue, (p.z-1.05)*2.2)
-    body.paint(fn,'toon',True); m.add(body)
-    m.add(ball((.50,0,.84),(.40,.45,.43),'#84286c','#421549',seg=24))
-    d = Vector((.88,0,.90)); m.add(tube([d-Vector((.12,0,0)),d],[.235,.225],'#3a1444','#3a1444',22)); m.add(tube([d-Vector((.06,0,0)),d+Vector((.025,0,0))],[.20,.185],'#ffd98a','#ffe9b0',22))
-    m.add(tube([d,d+Vector((.04,0,0))],[.10,.09],'#4a1a50','#6a2560',16)); m.add(ball((.82,0,.55),(.10,.10,.09),'#3a1444',seg=12)); m.add(ball((.90,0,.55),(.05,.06,.055),'#ff4fa8',seg=12,mat='glow_pink'))
-    pc = ('#c21f7e','#ff62b5','#ffd3ee')
-    for i,(x,y,h,r,rx,ry) in enumerate(((-.05,.05,.80,.17,0,-.35),(-.35,-.18,.62,.13,.35,-.55),(-.42,.24,.52,.12,-.4,-.6),(-.66,0,.42,.10,0,-.95))): m.add(crystal(h,r,i+40,pc).xf((x,y,1.25-abs(x)*.22),(rx,ry,0)))
+    m = Mesh(name); hi, md, lo, dk = lin('#d9689f'), lin('#a63c7e'), lin('#5c2454'), lin('#33152f')
+    def shell(p, f): return mix(mix(lo, md, (p.z-.28)*2.4), hi, (p.z-.70)*2.0 + .10*math.sin(math.atan2(p.y, p.z-.6)*9))
+    b = Mesh(); b.add(ball((0,0,0),(1,1,1),'#ffffff',seg=36)); b.xf((-.30,0,.62),scale=(.52,.44,.42)); b.paint(shell,'toon',True); m.add(b)
+    f = Mesh(); f.add(ball((0,0,0),(1,1,1),'#ffffff',seg=36)); f.xf((.12,0,.60),scale=(.44,.455,.43)); f.paint(shell,'toon',True); m.add(f)
+    bandp = []
+    for x, r in ((-.10,.462),): m.add(tube([(x-.05,0,.61),(x+.05,0,.61)],[r,r],'#3a1a30','#3a1a30',34))
+    d = Vector((.70,.62,.14)).normalized(); c = Vector((.12,0,.60)); e = c + Vector((d.x*.44, d.y*.455, d.z*.43))
+    m.add(tube([e-d*.05,e+d*.012],[.150,.146],'#f2c878','#ffdf9a',26)); m.add(tube([e,e+d*.022],[.092,.088],'#5a2450','#5a2450',22)); m.add(tube([e+d*.01,e+d*.030],[.045,.040],'#33152f','#33152f',16))
+    d2 = Vector((.84,.36,-.46)).normalized(); q = c + Vector((d2.x*.44, d2.y*.455, d2.z*.43)); m.add(ball(q-d2*.02,(.13,.13,.11),'#33152f',seg=16)); m.add(ball(q+d2*.055,(.075,.075,.07),'#ff4fb0',seg=14,mat='glow_pink'))
+    pc = ('#e0218f','#ff62bd','#ffb3dd')
+    for i, (x, y, h, r, rx, ry) in enumerate(((-.16,.06,.72,.20,-.10,-.42),(-.52,.04,.60,.155,-.08,-.88))): m.add(crystal(h,r,i+40,pc,shoulder=.36).xf((x,y,.92-abs(x)*.22),(rx,ry,0)))
+    for y, z in ((-.12,.66),(.14,.52)): m.add(tube([(-.74,y,z),(-.96,y*1.2,z+.05)],[.15,.012],'#7a2c68','#4c2050',6,smooth=False))
     for sd in (1,-1):
-        for k, x in enumerate((.36,-.12,-.60)):
-            fw = (.32,.0,-.30)[k]; hip = Vector((x,sd*.46,.70)); kn = Vector((x+fw*.7,sd*.92,.88)); ft = Vector((x+fw*1.25,sd*1.14,.0))
-            m.add(tube([hip,kn],[.075,.10],'#5a1f4e','#8f3f55',7,smooth=False)); m.add(ball(kn,(.115,.115,.115),'#e08a5a','#8f3f55',seg=10)); m.add(tube([kn,kn.lerp(ft,.45),ft],[.095,.11,.018],'#9b3f62','#3a1444',6,smooth=False))
+        for x, fw in ((.10,.20) if sd > 0 else (.30,.26), (-.62,-.26)):
+            hip = Vector((x,sd*.32,.44)); kn = Vector((x+fw*.55,sd*.62,.52)); ft = Vector((x+fw*1.15,sd*.80,0)); mid = kn.lerp(ft,.40)+Vector((fw*.12,sd*.05,0))
+            m.add(tube([hip,kn],[.06,.07],'#33152f','#5a2450',7,smooth=False)); m.add(tube([kn+Vector((0,0,.09)),kn,mid],[.030,.100,.085],'#f5a07e','#a84a78',5,smooth=False)); m.add(tube([mid+Vector((0,0,.03)),mid.lerp(ft,.25),ft],[.090,.075,.004],'#8d3f70','#3a1836',5,smooth=False))
+    return m.finish()
+
+def puff():
+    m = Mesh('puff')
+    for x, y, r in ((0,0,1),(-1.15,.1,.72),(.95,-.1,.55),(-.45,-.35,.62)): m.add(ball((x,y,r*.8),(r,r,r*.92),'#ffffff',seg=20,mat='cloud'))
     return m.finish()
 
 def gem():
@@ -448,7 +460,7 @@ for nm, sd, cols, r, n, s in (('bush_red',1,RED,.72,120,.34),('bush_orange',2,OR
     b.finish()
 tuft('grass_a',1,('#ea5763','#ff7f5e','#ff925c')); tuft('grass_b',2,('#e24f66','#f7646c','#ff7a72')); tuft('grass_c',3,('#ee6a5c','#ffa055','#ffb765'))
 tree('tree',4); island('island_main',12.5,8.6,3,6.5); island('island_far',3.2,2.4,8,3.6,4,34)
-cloud('cloud_a',1); cloud('cloud_b',5); waterfall(); fennec(); beetle(); gem()
+cloud('cloud_a',1); cloud('cloud_b',5); waterfall(); fennec(); beetle(); puff(); gem()
 tris = sum(len(p.vertices)-2 for o in bpy.data.objects for p in o.data.polygons)
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_yup=True, export_normals=True, export_vertex_color='NAME', export_vertex_color_name='Col', export_all_vertex_colors=False, export_materials='EXPORT', export_apply=False)
 print('objects', len(bpy.data.objects), 'tris', tris)

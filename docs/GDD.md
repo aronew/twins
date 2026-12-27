@@ -13,13 +13,13 @@
 | Platform | PC and Steam Deck first, consoles later |
 | Engine | Godot 4, Forward+ renderer |
 | Run length | 25 to 35 minutes |
-| Look | Cel-shaded 3D that reads like a painted anime panel. See [ART_PIPELINE.md](ART_PIPELINE.md) |
+| Look | Painted worlds with cel-shaded 3D characters, like a moving anime panel. See [ART_PIPELINE.md](ART_PIPELINE.md) |
 
 All numbers in this document are starting values to tune by playing. They are here so the first prototype has something concrete to be wrong about.
 
-![Coral Canopy look test, rendered in Godot](images/look_test_coral_canopy.webp)
+![Coral Canopy, running in Godot](images/paint_test_coral_canopy.webp)
 
-*Rendered in Godot from Blender models. It is a first test, not final art.*
+*Running in Godot: your mockup's painting as the world, with live 3D characters, shadows, and bullets. A test, not final art.*
 
 ---
 
@@ -150,7 +150,7 @@ I measured your mockups against it and found a problem to design around. A contr
 | Neon Monsoon | 8.3 | 2.4 | 6.1 |
 | Sunforge | 3.6 | **1.0** | 2.6 |
 
-On two of the three floors the pink ring vanishes for anyone who relies on brightness, which includes many colour-blind players. So every hostile bullet has **a white core, a pink ring, and a thin dark rim**, plus a small shadow on the floor. The look test above already uses this.
+On two of the three floors the pink ring vanishes for anyone who relies on brightness, which includes many colour-blind players. So every hostile bullet has **a white core, a pink ring, and a thin dark rim**, plus a small shadow on the floor. The scene above already uses this.
 
 Shape carries meaning too:
 
@@ -183,7 +183,7 @@ Each biome is six to eight islands, then a boss. After each island, two or three
 | Shrine | A bargain: something strong at a cost |
 | Boss | A big reward and the next biome |
 
-**Building islands.** Each fight island is hand-made, then varied: enemy groups, cover, and open edges change between visits. Fully random layouts would cost us the composed look of the mockups. Target for release is 12 fight islands per biome.
+**Building islands.** Each fight island is hand-made, then varied: enemy groups, cover, and open edges change between visits. Fully random layouts would cost us the composed look of the mockups. Islands are assembled from a painted kit for each biome, so one set of paintings covers many layouts. Target for release is 12 fight islands per biome.
 
 **Fights** come in two or three waves, 40 to 70 seconds in total. The next wave arrives when the current one is about 80% cleared, so there is no hunting for the last beetle.
 
@@ -341,7 +341,7 @@ Each milestone ends with a test. We don't move on until it passes.
 
 ### Milestone 0: Prove the look. *Done, first pass*
 
-One Coral Canopy scene built in Blender and rendered in Godot. It works. [ART_PIPELINE.md](ART_PIPELINE.md) lists what still separates it from the mockups.
+Two Coral Canopy scenes in Godot: one all 3D, one painted. The painted one matches the mockup's environment, so that is the direction. [ART_PIPELINE.md](ART_PIPELINE.md) lists what is still open.
 
 ### Milestone 1: Prove the feel
 
@@ -379,7 +379,7 @@ Balance, performance on Steam Deck, accessibility, and a lot of small fixes. Thi
 | Risk | What we do |
 |---|---|
 | Two bodies are confusing | Milestone 1 tests exactly this, with a simpler fallback ready |
-| The art takes too long | Build a small reusable kit per biome, and finish one before starting the next |
+| The art takes too long | Paint a kit of about 40 reusable pieces per biome, and finish one before starting the next |
 | People say "it's just Windblown" | Lead every trailer with guns and Crossfire, not dashing |
 | Pretty but unreadable | Bullet contrast is checked on every floor before a biome is approved |
 | Scope grows | Anything new has to replace something on this list |

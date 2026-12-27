@@ -2,6 +2,7 @@
 // Shadows are never black: they multiply albedo by a violet tint (hue shift).
 global uniform vec3 toon_shadow_tint : source_color;
 global uniform vec3 toon_light_tint : source_color;
+global uniform float game_time;
 
 float hash13(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 float vnoise(vec3 p) {

@@ -13,6 +13,10 @@ anti_aliasing/quality/screen_space_aa=2
 lights_and_shadows/directional_shadow/size=4096
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
 [shader_globals]
+game_time={
+"type": "float",
+"value": 0.0
+}
 toon_shadow_tint={
 "type": "color",
 "value": Color(0.68, 0.60, 0.87, 1)

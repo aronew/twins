@@ -10,10 +10,18 @@ const CAM_PITCH := 30.0
 const CAM_FOV := 15.0
 const CAM_DIST := 47.0
 const CAM_FOCUS := Vector3(0.6, 0.0, -0.4)
+## Characters use their own fixed key light and a lifted shadow, so faces read from every angle.
+const CHAR := {"edge_wobble": 0.03, "brush_strength": 0.04, "rim": 0.25, "shade_lift": 0.45, "halftone": 0.55, "key_dir": Vector3(0.35, 0.80, 0.60)}
+const CHAR_INK := {"width_px": 2.6, "tint": 0.12, "ink": Color("2a1220")}
+var clock := 0.0
 var kit := {}
 var mats := {}
+var host: Node = self          # where spawned nodes go; clips swap this out every frame
 var rng := RandomNumberGenerator.new()
 var noise := FastNoiseLite.new()
+
+func _process(delta: float) -> void:
+	clock += delta; RenderingServer.global_shader_parameter_set("game_time", clock)
 
 func _ready() -> void:
 	rng.seed = 7
@@ -38,7 +46,9 @@ func _materials() -> void:
 		"toon": _sm("toon", {}, ink), "crystal": _sm("crystal", {}, ink),
 		"leaf": _sm("leaf"), "cloud": _sm("cloud"), "water": _sm("water"),
 		"ground": _sm("toon", {"ground_mix": 1.0, "rim": 0.0, "brush_strength": 0.07, "ground_a": Color("e65568"), "ground_b": Color("f26d62"), "ground_c": Color("cf4169")}, ink),
-		"hero": _sm("toon", {"edge_wobble": 0.03, "brush_strength": 0.05, "rim": 0.55}, _sm("outline", {"width_px": 2.9})),
+		"hero": _sm("toon", CHAR, _sm("outline", CHAR_INK)),
+		"flat": _sm("toon", CHAR.merged({"rim": 0.0, "shade_lift": 0.8}, true)),
+		"scarf": _sm("toon", CHAR.merged({"wave": 1.0}), _sm("outline", CHAR_INK.merged({"wave": 1.0}))),
 		"glow_pink": _sm("fx", {"color": Color(1, 0.16, 0.6), "core": 0.72}), "glow_cyan": _sm("fx", {"color": Color(0.1, 0.85, 1), "core": 0.5}),
 		"glow_gold": _sm("crystal", {"glow": 0.75}, ink),
 	}
@@ -63,12 +73,32 @@ func _load_kit() -> void:
 	root.free()
 
 func put(id: String, pos: Vector3, yaw := 0.0, sc := 1.0, over := {}) -> MeshInstance3D:
-	var m := MeshInstance3D.new(); m.mesh = kit[id]; add_child(m)
+	var m := MeshInstance3D.new(); m.mesh = kit[id]; host.add_child(m)
 	m.position = pos; m.rotation.y = deg_to_rad(yaw); m.scale = Vector3.ONE * sc
 	for i in m.mesh.get_surface_count():
 		for k in over:
 			if m.mesh.surface_get_material(i) == mats[k]: m.set_surface_override_material(i, mats[over[k]] if over[k] is String else over[k])
 	return m
+
+## The fennec is exported in parts so code can pose the run. Returns {root, legs, scarf, head}.
+func hero_rig(pos: Vector3, yaw: float, sc: float, mat: Material = null) -> Dictionary:
+	var root := Node3D.new(); host.add_child(root); root.position = pos; root.rotation.y = deg_to_rad(yaw); root.scale = Vector3.ONE * sc
+	var out := {"root": root, "legs": []}
+	for d in [["kit_body", Vector3.ZERO], ["kit_head", Vector3(.06, .91, 0)], ["kit_scarf", Vector3(-.14, .88, .04)], ["kit_leg", Vector3(.0, .45, .11)], ["kit_leg", Vector3(.0, .45, -.11)]]:
+		var m := MeshInstance3D.new(); m.mesh = kit[d[0]]; root.add_child(m); m.position = d[1]
+		for i in m.mesh.get_surface_count():
+			if mat: m.set_surface_override_material(i, mat); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			elif m.mesh.surface_get_material(i) == mats.toon or m.mesh.surface_get_material(i) == mats.crystal: m.set_surface_override_material(i, mats.scarf if d[0] == "kit_scarf" else mats.hero)
+		if d[0] == "kit_scarf": m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if d[0] == "kit_leg": out.legs.append(m)
+		else: out[str(d[0]).trim_prefix("kit_")] = m
+	return out
+
+## phase in turns; one stride per turn.
+func run_pose(h: Dictionary, phase: float, amount := 1.0) -> void:
+	for i in 2:
+		var a := sin((phase + i * .5) * TAU); h.legs[i].rotation.z = a * 1.05 * amount; h.legs[i].position.y = .45 + maxf(0, cos((phase + i * .5) * TAU)) * .07 * amount
+	h.body.position.y = .04 + absf(sin(phase * TAU)) * .05 * amount; h.head.position.y = .91 + absf(sin(phase * TAU - .5)) * .06 * amount; h.root.rotation.z = -.10 * amount
 
 func _environment() -> void:
 	var cam := Camera3D.new(); add_child(cam); cam.fov = CAM_FOV; cam.near = 5.0; cam.far = 220
@@ -134,35 +164,32 @@ func _grass() -> void:
 		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
 
 func orb(p: Vector3, r: float, mat: Material) -> void:
-	var m := MeshInstance3D.new(); var s := SphereMesh.new(); s.radius = r; s.height = r * 2; m.mesh = s; m.material_override = mat; m.position = p; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m)
+	var m := MeshInstance3D.new(); var s := SphereMesh.new(); s.radius = r; s.height = r * 2; m.mesh = s; m.material_override = mat; m.position = p; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; host.add_child(m)
 
 ## Camera-facing-ish ribbon from a to b; bright end at b.
-func streak(a: Vector3, b: Vector3, w: float, col: Color, energy := 1.6, alpha := 1.0) -> void:
+func streak(a: Vector3, b: Vector3, w: float, col: Color, energy := 1.6, alpha := 1.0, hot := 1.0) -> void:
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var side := (b - a).cross(Vector3(0, .5, .866)).normalized() * w * .5; var n := 10
 	for i in n:
 		var u0 := float(i) / n; var u1 := float(i + 1) / n; var w0: float = pow(u0, .6); var w1: float = pow(u1, .6); var p0 := a.lerp(b, u0); var p1 := a.lerp(b, u1)
 		for q in [[p0 - side * w0, u0, 0], [p1 - side * w1, u1, 0], [p1 + side * w1, u1, 1], [p0 - side * w0, u0, 0], [p1 + side * w1, u1, 1], [p0 + side * w0, u0, 1]]:
 			st.set_uv(Vector2(q[1], q[2])); st.set_normal(Vector3.UP); st.add_vertex(q[0])
-	var m := MeshInstance3D.new(); m.mesh = st.commit(); m.material_override = _sm("fx", {"mode": 1, "color": col, "energy": energy, "alpha": alpha}); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m)
+	var m := MeshInstance3D.new(); m.mesh = st.commit(); m.material_override = _sm("fx", {"mode": 1, "color": col, "energy": energy, "alpha": alpha, "hot": hot}); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; host.add_child(m)
 
 func glow(p: Vector3, col: Color, e: float, r: float) -> void:
-	var l := OmniLight3D.new(); l.position = p; l.light_color = col; l.light_energy = e * .45; l.omni_range = r; add_child(l)
+	var l := OmniLight3D.new(); l.position = p; l.light_color = col; l.light_energy = e * .45; l.omni_range = r; host.add_child(l)
 
 func _action() -> void:
 	var cy := Color(.10, .85, 1); var pk := Color(1, .14, .58)
-	var hero := Vector3(-3.0, 0, 1.1); put("fennec", hero, -20, 1.42, {"toon": "hero"})
+	var hero := Vector3(-3.0, 0, 1.1); run_pose(hero_rig(hero, -14, 1.42), .27)
 	# dash echo
 	for i in 2:
-		var g := put("fennec", hero + Vector3(-1.75 - i * 1.0, 0, .12 + i * .12), -20, 1.36)
-		for s in g.mesh.get_surface_count(): 
-			var body := _sm("fx", {"mode": 2, "color": Color(.05, .78, .80), "energy": 1.15, "alpha": 1.0 - i * .4}); body.render_priority = 1 + i
-			g.set_surface_override_material(s, _sm("depth_only", {}, body))
-		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var body := _sm("fx", {"mode": 2, "color": Color(.05, .78, .80), "energy": 1.15, "alpha": 1.0 - i * .4}); body.render_priority = 1 + i
+		run_pose(hero_rig(hero + Vector3(-1.75 - i * 1.0, 0, .12 + i * .12), -14, 1.36, _sm("depth_only", {}, body)), .1 + i * .3)
 	for i in 5: streak(hero + Vector3(-4.2 - i * .25, .25 + i * .24, .35 - i * .12), hero + Vector3(-.75, .28 + i * .20, .2 - i * .08), .16, Color(.2, .9, .9), 1.0, .55)
 	var aim := Vector3(1, 0, -.28).normalized()
-	var body_xf := Transform3D(Basis(Vector3.UP, deg_to_rad(-20)).scaled(Vector3.ONE * 1.42), hero)
-	for k in [[-.19, .805], [.19, .725]]:
-		var mz: Vector3 = body_xf * Vector3(1.03, k[1], k[0]); orb(mz, .11, mats.glow_cyan)
+	var body_xf := Transform3D(Basis(Vector3.UP, deg_to_rad(-14)).scaled(Vector3.ONE * 1.42), hero)
+	for k in [[-.17, .92], [.20, .72]]:
+		var mz: Vector3 = body_xf * Vector3(.95, k[1], k[0]); orb(mz, .11, mats.glow_cyan)
 		for j in 5: streak(mz, mz + Vector3(1, 0, 0).rotated(Vector3(0, .6, .7).normalized(), (j - 2) * .5) * (.55 if j == 2 else .36), .12, cy, 2.0)
 	for s in [[1.5, .1], [3.1, -.05], [4.4, .1]]:
 		var p: Vector3 = hero + Vector3(1.25, 1.02, .3) + aim * s[0]; streak(p, p + aim * 1.0, .26, cy, 1.9); orb(p + aim * .94, .10, mats.glow_cyan)
