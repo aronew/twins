@@ -12,7 +12,7 @@
 | Players | Solo first. Local two-player is a planned stretch goal (see [Open decisions](#13-open-decisions)) |
 | Platform | PC and Steam Deck first, consoles later |
 | Engine | Godot 4, Forward+ renderer |
-| Run length | 25 to 35 minutes |
+| Run length | About 45 minutes for a win |
 | Look | Painted worlds with cel-shaded 3D characters, like a moving anime panel. See [ART_PIPELINE.md](ART_PIPELINE.md) |
 
 All numbers in this document are starting values to tune by playing. They are here so the first prototype has something concrete to be wrong about.
@@ -106,7 +106,8 @@ Four ideas would be shared by every style. All are in the arena, none is decided
 | Blade | Right bumper | Right mouse |
 | Swap with Echo | Left bumper | Q or Left Shift |
 | Super | Click the right stick | E |
-| Interact | A / Cross | F |
+| Healing flask | X / Square | F |
+| Buy, at home | A / Cross | E |
 
 - Both thumbs stay on the sticks, so every combat action is on a trigger, a bumper, or a stick click.
 - Gun and blade share one hand, trigger and bumper, so switching between them is a flick of a finger.
@@ -144,7 +145,7 @@ This is the first thing we build and the last thing we stop tuning.
 There is no jump button. Movement itself carries you across, at three scales:
 
 1. **Leap.** Dash over an edge and the dash becomes an arc of up to 9 m. You land with a burst that pushes small enemies back. Arenas made of several small islets are built around this.
-2. **Ride.** Clear an island, pick a card, and two ways on open at its edge. They are always two different kinds, each has gems to catch, and each lands you on a new island. All three are in the arena.
+2. **Travel.** Clear an island, pick a card, and the ways on open at its edge. One is on foot, over [stepping stones](#a-level). The others are the rides below. Each has something to catch on the way.
 3. **Fall.** Missing a leap is a slip, not a death. You pop back at the edge half a second later. It costs one heart in a fight and nothing outside one. Walking stops at an edge, so only a dash can take you over it.
 
 | Ride | How it starts | What you do on it | Takes |
@@ -153,7 +154,7 @@ There is no jump button. Movement itself carries you across, at three scales:
 | **Zipline** | Walk into the post | Two cables side by side, faster and faster, with Echo on the other one. Dash hops across to follow the gems, and you can shoot | 3 s |
 | **Sky ray** | It circles past the edge. Dash onto its back when it comes close | You both walk about on a living thing as it flies. Fall off and you are put back on it. Step off when it reaches the far side | 8 s |
 
-Next in line: a chain of falling stones to run across, and a wind tunnel between two crystal rings, like the one in your Coral Canopy mockup.
+Next in line: a wind tunnel between two crystal rings, like the one in your Coral Canopy mockup.
 
 Rules for every ride: nothing can hurt you, you always have something to do, the camera pulls right back so you see both islands, and the sky changes colour on the way. It is the breath between two fights, so none may be longer than about 10 seconds.
 
@@ -276,28 +277,82 @@ Player shots can be any colour except pink or red.
 
 ## 6. The run
 
-**A run is one night in the sky.** The sun has gone out. You start in late afternoon, cross the storm at night, and relight the dawn. That gives your three mockups a natural order.
+**A run is one night in the sky.** The sun has gone out. You start in late afternoon, cross the storm at night, and relight the dawn.
 
-| | Biome | Time | What it asks of you |
+**The shape of a run: 3 levels, boss, 2 levels, boss, 1 level, final boss.** You come home between levels. Go down, and the run starts over. A winning run should take about 45 minutes.
+
+| | Levels | Boss | What it asks of you |
 |---|---|---|---|
-| 1 | **Coral Canopy** | Golden afternoon | Learn to dash *through* enemies |
-| 2 | **Neon Monsoon** | Rainy night | Handle curved shots, water, and tight walkways |
-| 3 | **Sunforge** | Sunrise | Everything at once, in open arenas |
+| Act 1 | 1, 2, 3 | First boss | Learn to dash *through* enemies |
+| Act 2 | 4, 5 | Second boss | Everything from act 1, mixed and faster |
+| Act 3 | 6 | The Sunkeeper | Everything at once |
 
-Each biome is six to eight islands, then a boss. **The loop: fight, pick one of three cards, choose a ride.** Two ways on open after each island, and a sign over each says what kind of card is waiting on the other side. So the route is your choice twice: how you travel, and what you get.
+**Harder means different, not only tougher.** Later levels send bigger and meaner mixes, and enemies learn new tricks: beetles fire wider fans, mites bite twice, shells come back for a second charge. Each act should also bring new enemies, because more health alone only makes fights longer.
 
-| Island | What you get |
+### A level
+
+![Stepping stones over the clouds](images/stepping_stones.jpg)
+
+About four fights, then a guard. **The loop: fight, open the chest, pick a card, choose a way on.**
+
+Levels are drawn new every time, by rules that keep the look of the mockups:
+
+- **Different every run:** where the islands are, their shapes, cover and plants, the ways across, which rewards you are offered, and who is waiting.
+- **Always the same:** the colours, plants, rocks and light of that world, so it still feels like one place.
+- **Each island has a taste:** a swarm, gunners, heavies, or a mix.
+- **Always fair:** every jump can be made, and the two ways out of an island are never the same kind.
+
+**On foot** is the newest way across. Stones rise out of the clouds one after another and you dash from one to the next. Some crack and fall under you, some slide, and bigger ones hold enemies. Off to the side there is often a chest over a longer jump. Falling costs a few gems, never a heart.
+
+**At the end of a level** the compass rises out of the ground. Stand on it and it throws you so high that the whole level shrinks away. The clouds close over you, and you come down at home.
+
+**Fights** come in two or three waves, 40 to 70 seconds in total.
+
+**Later:** special islands to break up the fights, such as a movement challenge, a shrine with a bargain, or the noodle stall from your Monsoon mockup.
+
+### Home
+
+![The home island](images/home_island.jpg)
+
+A round island with a compass in the middle and four smaller ones on rope bridges, after your mockup. A visit should take under a minute.
+
+| Place | Who | What for |
+|---|---|---|
+| **Workshop** | A rabbit mechanic | Upgrades you keep for good |
+| **Glass garden** | A red panda in a white coat | More healing flasks, for good |
+| **Market** | A badger with a very full pack | Things for this run only |
+| **Balloon dock** | A blue bird in a flying cap | The practice ground |
+| **Compass** | | Throws you up to the next level |
+
+Coming home fills your hearts and your flasks.
+
+### Healing
+
+You start with **one flask**. It gives back two hearts, and fills up again only at home. A second and a third can be bought for good.
+
+### Two kinds of money
+
+| | **Gems** | **Light** |
+|---|---|---|
+| How much | Plenty, from every fight and chest | Rare, about 10 a level at first |
+| Buys | Things for this run | Things you keep for good |
+| When you go down | Gone | What you carry is gone. What you paid in is safe |
+
+**Paying in part.** Anything sold for Light can be paid for a bit at a time. With 15 Light and a flask that costs 50, put in 15 and 35 are left to pay, on this run or any later one. Pay the rest, and it is yours on every run.
+
+| For good | Light | For one run | Gems, rising each time |
+|---|---|---|---|
+| Start with a card | 40 | A card | 140 |
+| Second flask | 50 | Blade hits 20% harder | 90 |
+| Four cards to choose from | 60 | Guns hit 20% harder | 90 |
+| Fourth heart | 90 | Run 8% faster | 70 |
+| Third flask | 120 | One more heart | 120 |
+
+### What you keep
+
+| Lost when you go down | Kept for good |
 |---|---|
-| Fight | A card, gems, or a gun, as shown on the sign |
-| Elite | One tough enemy, a better reward |
-| Trial | A 30-second movement challenge, no combat |
-| Night Market | The noodle stall from your Monsoon mockup: buy, heal, hear gossip |
-| Shrine | A bargain: something strong at a cost |
-| Boss | A big reward and the next biome |
-
-**Building islands.** Each fight island is hand-made, then varied: enemy groups, cover, and open edges change between visits. Fully random layouts would cost us the composed look of the mockups. Islands are assembled from a painted kit for each biome, so one set of paintings covers many layouts. Target for release is 12 fight islands per biome.
-
-**Fights** come in two or three waves, 40 to 70 seconds in total. The next wave arrives when the current one is about 80% cleared, so there is no hunting for the last beetle.
+| Cards, supers, gems, anything from the market, Light you were carrying | Everything from the workshop and the garden, and every bit of Light you paid in |
 
 ---
 
@@ -360,9 +415,10 @@ Six families, each with a card for Kit's gun, Echo's gun, Dash, and the super, g
 
 ### Between runs
 
-- **Unlock variety first**: new guns and cards join the pool.
-- **Raw power stays small**: permanent upgrades add 25% strength at most, so wins feel earned.
-- **The Roost**, your home island, visibly grows as you rescue people from the storm.
+- **What you can buy for good** is in [section 6](#home).
+- **Unlock variety next**: new guns and cards should join the pool, so there is always something to save for.
+- **Raw power stays small**: permanent upgrades should help you last longer and choose better, not win for you.
+- **Home** should visibly grow as you rescue people from the storm.
 - **Storm Levels** add difficulty in layers for experts.
 
 ---
@@ -480,9 +536,9 @@ Two Coral Canopy scenes in Godot: one all 3D, one painted. The painted one match
 
 ### Milestone 1: Prove the feel. *Built, waiting for players*
 
-Simple shapes, finished motion: [`prototypes/arena`](../prototypes/arena/README.md). It has running, dashing, leaping, Echo, two guns, the blade, every combo in section 5, all six fighting styles, three supers, 15 cards, Twin Strike, three enemies, four floating islands in two looks, three rides between them, a practice ground, and live sliders for the numbers in sections 4 and 5.
+Simple shapes, finished motion: [`prototypes/arena`](../prototypes/arena/README.md). It has running, dashing, leaping, Echo, two guns, the blade, every combo in section 5, all six fighting styles, three supers, 15 cards, Twin Strike, three enemies, a practice ground, and live sliders for the numbers in sections 4 and 5. **It now has a whole run too:** levels drawn new each time in two looks, stepping stones and three rides, chests, the giant pad, the home island with its shops, healing flasks, both kinds of money, and saving.
 
-[Watch the 37-second clip](images/arena_clip.mp4), with sound. A bot plays the fights and the rides. It shows the pace, not how it feels in your hands.
+[Watch the clip](images/arena_clip.mp4), with sound. A bot plays it. It shows the pace, not how it feels in your hands.
 
 **What building it changed:**
 - The slam also pops standard enemies, only lower than small ones, so it always has a visible result.
@@ -497,7 +553,10 @@ Simple shapes, finished motion: [`prototypes/arena`](../prototypes/arena/README.
 - Fire came out after the second round. Every blast, kill and flash was redrawn.
 - The three supers were meant to be cut down to one. All three stay, as cards you find on a run.
 - The grey floor became floating islands, built from your two newer mockups: rock, grass, crystals, waterfalls and sky are real lit 3D made in code, about 57,000 triangles in view.
-- One flight between islands became a choice of three rides.
+- One flight between islands became a choice of three rides, and then of stepping stones too.
+- The endless string of islands became a run with levels and a home to come back to.
+
+**What stands in for something better:** there are no real bosses yet. Huge versions of the three enemies, called the Leaper, the Lantern and the Ram, guard the end of each level with moves of their own, and two or three come at once where a boss will be. The same three enemies also appear all the way through. They learn a few new tricks in later levels, but a run needs more kinds.
 
 **Still to decide by playing:** which styles to keep. Six was right for trying, and probably too many to finish.
 
@@ -550,7 +609,7 @@ These are yours. My suggestion comes first.
 
 1. **Is Echo the hook?** I'd say yes, and let Milestone 1 prove it. Everything else here can survive changing it, but the name and the builds would shift.
 2. **Solo or co-op?** Solo first. Then local two-player where player two *is* Echo, which fits the title perfectly. Online play is a major cost at every stage, so it should be a deliberate choice made after the slice.
-3. **How hard?** Three hearts, as in your mockups, with a gentle first biome and Storm Levels for experts.
+3. **How hard?** Three hearts and one flask, with a gentle first level and Storm Levels for experts.
 4. **Which three looks?** Your newer mockups added two: a yellow-green meadow on purple rock, and crimson ruins in a pink sky. Both now run in the arena as real, lit 3D. The plan pays for three biomes. I'd start with these two and keep Neon Monsoon as the third, because rain at night is the strongest contrast.
 5. **What pays for melee and styles?** Each needs its own animation and balancing. I'd cut to about six guns and add two more blades later: a hammer built for slams, and a fast pair of daggers.
 6. **Names.** TWINS, Kit, and Echo are placeholders. The title needs a trademark and store search before anything goes public.

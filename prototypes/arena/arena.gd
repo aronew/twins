@@ -47,7 +47,7 @@ func _warm_up() -> void:
 	elif _warm == 8: env.glow_enabled = false; post.visible = false
 	elif _warm == 11: power.lamp.visible = false; for l: Array in fx.lamps: l[0].visible = false
 	elif _warm == 14: flight.warm(false); for f: Node3D in foes: if f.has_meta("warm"): _bury(f)
-	if _warm == 14: foes = foes.filter(func(f: Node3D) -> bool: return not f.gone); rides.warm(at, false); env.glow_enabled = true; post.visible = true; fx.clear(); fx._draw_bits(); shots.clear(); shots.show_all(); echo.reset(); echo.visible = false; echo.wire.visible = false; hud.cover = false
+	if _warm == 14: foes = foes.filter(func(f: Node3D) -> bool: return not f.gone); rides.warm(at, false); env.glow_enabled = true; post.visible = true; fx.clear(); fx._draw_bits(); shots.clear(); shots.show_all(); echo.reset(); echo.visible = false; echo.wire.visible = false; hud.cover = false; if hud.early: hud.toggle_menu()
 
 # --- the place
 

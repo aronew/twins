@@ -13,11 +13,11 @@ const GOODS := {
 }
 ## For this run only, paid in gems: name, what it does, price, how much the price goes up each time, how many times
 const WARES := {
-	"card": ["A card", "Three to choose from, right now.", 110, 60, 3],
-	"blade": ["Whetstone", "Your blade hits 20% harder.", 70, 50, 3],
-	"guns": ["Bright powder", "Your guns hit 20% harder.", 70, 50, 3],
-	"speed": ["Quick feet", "You run 8% faster.", 50, 50, 2],
-	"heart": ["Spare heart", "One more heart.", 90, 60, 2],
+	"card": ["A card", "Three to choose from, right now.", 140, 70, 3],
+	"blade": ["Whetstone", "Your blade hits 20% harder.", 90, 60, 3],
+	"guns": ["Bright powder", "Your guns hit 20% harder.", 90, 60, 3],
+	"speed": ["Quick feet", "You run 8% faster.", 70, 60, 2],
+	"heart": ["Spare heart", "One more heart.", 120, 70, 2],
 }
 var gems := 0; var light := 0; var paid := {}; var owned := {}; var bought := {}; var runs := 0; var wins := 0; var best := 0; var keep := true
 signal changed

@@ -4,7 +4,14 @@ Milestone 1 of the [design document](../../docs/GDD.md): simple shapes, finished
 
 ## Play
 
-Open this folder in Godot 4.7 and press F5. It starts on a practice ground where nothing can hurt you. **Press T to start a run:** choose a super, clear the island, pick a card, then take a jump pad, a zipline or a sky ray to the next one. Press C to try the rides straight away, V to change the super, and Esc for all the controls and moves.
+Open this folder in Godot 4.7 and press F5. You start at home. **Stand on the compass to begin a run.** Choose a super, clear the island, open the chest, pick a card, and choose a way on: stepping stones, a jump pad, a zipline or a sky ray. After the guard at the end of a level, a giant pad takes you home to spend what you found.
+
+- **F** drinks your healing flask. You have one, and it fills up at home.
+- **E** buys things at home. Gems are for this run. Light is for good, and you can pay in a bit at a time.
+- **T**, or the balloon, takes you to the practice ground, where nothing can hurt you. There, C tries the rides and V changes the super.
+- **Esc** shows all the controls and moves.
+
+What you own is saved, both here and in the browser version.
 
 ## Tune
 
@@ -16,7 +23,13 @@ Press Tab. The game waits while you drag the sliders, and your numbers are kept.
 |---|---|
 | `tune.gd` | Every number, with its slider range |
 | `arena.gd` | Camera, light, time freezes, waves, input |
-| `world.gd` | The four islands: their shapes, colours, plants and rocks |
+| `level.gd` | Draws a new level every time: islands, ways across, who waits where. The same seed gives the same level |
+| `run.gd` | One run: six levels with home in between |
+| `world.gd` | Builds the islands from the plan: shapes, colours, plants and rocks |
+| `path.gd`, `loot.gd` | Stepping stones, and chests |
+| `flight.gd` | The giant pad and the flight through the clouds |
+| `roost.gd`, `village.gd`, `npc.gd` | Home: how it works, what stands there, and who lives there |
+| `purse.gd` | Gems, Light, prices, and saving |
 | `craft.gd` | Builds low-poly shapes: rock, crystals, trees, arches |
 | `rides.gd` | The ways between islands: jump pad, zipline, sky ray |
 | `deck.gd` | Every card and what it does |
@@ -31,7 +44,7 @@ Press Tab. The game waits while you drag the sliders, and your numbers are kept.
 | `rig.gd` | Shared body parts, and the enemies' bodies |
 | `fx.gd` | Slashes, shockwaves, sparks, blood, scars on the floor, enemies coming apart |
 | `sfx.gd`, `hud.gd` | Sounds, and screen text |
-| `*.gdshader` | The look: toon light, outlines, slashes, energy, blood, ground, sky, impact frames |
+| `*.gdshader` | The look: toon light, outlines, slashes, energy, blood, ground, sky, clouds, glass, impact frames |
 
 The sounds are made by code as stand-ins. If a computer can't keep up, the glow and lens effects switch themselves off. A slider can force them on or off.
 
@@ -41,7 +54,7 @@ The sounds are made by code as stand-ins. If a computer can't keep up, the glow 
 godot --headless --path . res://tests.tscn
 ```
 
-An automated player performs every move and checks the result. To run parts side by side, add one after `--`, such as `-- moves _air_and_slams` or `-- play dance`. `demo.tscn` plays the scripted showreel, and ends with a bot playing a real fight.
+An automated player performs every move and checks the result. To run parts side by side, add one after `--`, such as `-- moves _air_and_slams`, `-- play dance`, or `-- journey 1`, where a bot plays from home through a level and back. `demo.tscn` plays the scripted showreel, and ends with a bot playing a real fight.
 
 ## Browser version
 

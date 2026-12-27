@@ -6,7 +6,7 @@ const INK := Color(.02, .04, .10); const PAPER := Color(1, .98, .95); const HEAR
 const MOVES := [["daze", "Daze", "Shoot one enemy until it sparks"], ["launch", "Launch", "Blade, Blade, Blade"], ["air", "Air combo", "Launch, then keep pressing Blade"], ["juggle", "Juggle", "Launch, then hold Fire on it"], ["spike", "Spike", "Launch, then Dash and Blade"], ["guncut", "Gun-cut", "Blade, Blade, then tap Fire"], ["slash", "Dash slash", "Dash, and Blade during it"], ["slam", "Slam", "Hold Blade"], ["pinball", "Pinball", "Slam, then Fire at what flew up"], ["meteor", "Meteor", "Dash off an edge to another island, Blade in the air"], ["return", "Bullet cut", "Blade a pink diamond as it arrives"], ["cross", "Crossfire", "Dash past an enemy and keep firing"], ["slip", "Slipstream", "Dash through a bullet at the last moment"], ["ring", "Ring-out", "Knock one off the edge"], ["nova", "Super", "Half a gold bar, then E or click the right stick"], ["dive", "Super dive", "Blade, right after you throw it"], ["style", "", ""], ["ride", "Ride", "Clear an island, then pick a way on"], ["twin", "Twin Strike", "A full gold bar, then R or both bumpers"]]
 var A
 var font: FontVariation; var slant: FontVariation; var says: Array = []; var shown := 0; var bump := 0.0; var ticks := {}
-var menu := true; var cover := false; var plain := false; var caption := ""; var panel: PanelContainer; var note: Label; var sliders := {}
+var menu := true; var early := false; var cover := false; var plain := false; var caption := ""; var panel: PanelContainer; var note: Label; var sliders := {}
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -218,7 +218,7 @@ func _menu(z: Vector2) -> void:
 	var b := x - 60; y = top + 186; text(Vector2(b, y), "Moves", 26, Fx.GOLD)
 	for m: Array in MOVES: y += 27; var q := _move(m); var done: bool = ticks.has(m[0]); text(Vector2(b, y), q[0], 20, Color(.45, 1, .8) if done else PAPER); text(Vector2(b + 190, y), q[1], 18, soft, font, 4)
 	var d: Dictionary = A.dealt; var sum: float = d.gun + d.blade + d.echo + d.other; y = top + 778
-	text(Vector2(x, y), "Getting ready" if cover else "Click to play" if not A.pad else "Press A to play", 42, Color.WHITE if fmod(Time.get_ticks_msec() * .001, 1.0) < .6 else Fx.CYAN, slant, 10, 1)
+	text(Vector2(x, y), "Starting" if cover and early else "Getting ready" if cover else "Click to play" if not A.pad else "Press A to play", 42, Color.WHITE if fmod(Time.get_ticks_msec() * .001, 1.0) < .6 else Fx.CYAN, slant, 10, 1)
 	if sum > 500: text(Vector2(x, y + 44), "Your damage: guns %d%%, blade %d%%, Echo %d%%.   Dashes toward an enemy: %d%%" % [roundi(d.gun / sum * 100), roundi(d.blade / sum * 100), roundi(d.echo / sum * 100), roundi(100.0 * A.dashes_in / maxi(A.dashes, 1))], 20, PAPER, font, 5, 1)
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -227,7 +227,7 @@ func _unhandled_input(e: InputEvent) -> void:
 
 func toggle_menu() -> void:
 	if panel.visible: toggle_panel(); return
-	if A.auto and A._warm < 14: return   # still drawing one of everything behind it
+	if A.auto and A._warm < 14: early = true; return   # still drawing one of everything behind it. It starts by itself when that is done
 	menu = not menu; A.paused = menu; A.tapped.clear()
 
 func toggle_panel() -> void:
