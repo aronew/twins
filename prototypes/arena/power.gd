@@ -104,7 +104,7 @@ func blast(at: Vector3, size: float, who: String, l: int, strong := 1.0) -> void
 		if f.gone: continue
 		f.grip(T.v.nova_last + .6, who, l); f.stun(.4); f.popped = l == STAR
 		if l == ICE_: f.stun(T.v.nova_last * .6)
-		else: f.push(d * (8 if l == STAR else 0)); f.launch(7.0 if f.kind == "mite" else 5.6)
+		else: f.push(d * (8 if l == STAR else 0)); f.launch(7.0 if f.small() else 5.6)
 
 ## The twister leaves for the nearest one it has not caught, and never leaves the island.
 func _hunt(q: Array, dt: float) -> void:
@@ -121,7 +121,7 @@ func _shatter(at: Vector3, r: float, who: String) -> void:
 	A.fx.chips(at + Vector3(0, .6, 0), 34, Color(.50, .90, 1.0), r * 4.0, Vector3.ZERO, .34); A.fx.burst(at + Vector3(0, .6, 0), 40, ICE, r * 6, Vector3.ZERO, .09, 8); A.fx.light(at + Vector3(0, 1, 0), ICE, 7, .25, r * 4); A.sfx.play("crack", 1.1, .8); A.sfx.play("boom", .9, 1.2); A.freeze(.07, true); A.kick(Vector3(0, 0, .4)); A.punch = maxf(A.punch, 1.3); A.cut_plane = Vector3.ZERO
 	for f: Node3D in A.near(at, r * 1.2):
 		var d: Vector3 = f.pos - at; d.y = 0; d = d.normalized() if d.length() > .1 else Vector3.RIGHT; f.hurt(T.v.nova_dmg * .7, "nova", f.pos - d, who)
-		if not f.gone: f.push(d * 7); f.stun(.4); f.launch(6.5 if f.kind == "mite" else 5.0); f.popped = true
+		if not f.gone: f.push(d * 7); f.stun(.4); f.launch(6.5 if f.small() else 5.0); f.popped = true
 
 ## Crystals break out of the floor from the middle outwards, leaning away from it.
 func _burst_ice(at: Vector3, r: float, size: float) -> void:

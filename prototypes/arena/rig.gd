@@ -6,6 +6,7 @@ const BODY := preload("res://body.gdshader"); const LINE := preload("res://outli
 static var _mesh := {}
 var mats := {}; var parts: Array[MeshInstance3D] = []; var rim := Color(.55, .75, 1.0); var rim_power := .55
 var body: Node3D; var head: Node3D; var plate: Node3D; var legs: Array[Node3D] = []; var eye: ShaderMaterial; var size_ := 1.0
+var drift := 0.0; var wings: Array = []; var tails: Array = []; var _beat := randf() * 6.0   # floats this high; [wing, side, rest angle, how far, how fast]; ribbons and roots that sway
 var _walk := 0.0; var _squash := 0.0; var _lean := Vector3.ZERO; var _lean_v := Vector3.ZERO; var _flash := 0.0; var _flash_c := Color.WHITE; var _was := {}
 
 # --- shapes
@@ -58,6 +59,11 @@ func build(kind: String) -> void:
 		"mite": _mite()
 		"beetle": _beetle()
 		"shell": _shell()
+		"pop": _pop()
+		"mole": _mole()
+		"reed": _reed()
+		"bell": _bell()
+		"kite": _kite()
 
 func _leg(at: Vector3, turn: float, side: float, out: float, high: float, m: ShaderMaterial, thick: float) -> void:
 	var j := joint(body, at); j.rotation.y = turn; j.set_meta("turn", turn); j.set_meta("side", side)
@@ -94,6 +100,62 @@ func _shell() -> void:
 	plate = joint(body, Vector3(0, .95, -1.12)); add(plate, box(1.10, 1.45, .16), metal); add(plate, box(.10, 1.30, .20), eye); add(plate, spike(.30, .60, 4), metal, Vector3(0, .62, 0), Vector3.ZERO, Vector3(1.5, 1, .35))
 	for s: float in [-1.0, 1.0]: add(plate, box(.70, 1.25, .14), mat(Color(.55, .59, .74)), Vector3(.82 * s, -.02, .20), Vector3(0, -36 * s, 0)); add(plate, box(.62, .07, .20), eye, Vector3(.82 * s, .30, .19), Vector3(0, -36 * s, 0))
 
+## A bulb of crystal thorns with a face, two leaves on top and roots hanging down.
+func _pop() -> void:
+	size_ = .5; drift = .62; var c := mat(Color(.24, .52, .50)); var dark := mat(Color(.11, .22, .28)); var pale := mat(Color(.84, .78, .98)); eye = mat(Color(1, .42, .10), 1.3)
+	add(body, lathe([[0, -.44], [.24, -.38], [.44, -.12], [.45, .12], [.28, .36], [0, .44]], 9, true), c)
+	for i in 7: var a := TAU * (i + .5) / 7 + PI * .5; add(body, spike(.105, .40, 4), pale, Vector3(cos(a) * .36, .04, sin(a) * .36), Vector3(rad_to_deg(sin(a)) * 1.45, 0, -rad_to_deg(cos(a)) * 1.45))
+	for i in 5: var a := TAU * i / 5 + .3; add(body, spike(.095, .36, 4), pale, Vector3(cos(a) * .22, .28, sin(a) * .22), Vector3(rad_to_deg(sin(a)) * .62, 0, -rad_to_deg(cos(a)) * .62))
+	head = joint(body, Vector3(0, .02, -.42)); for s: float in [-1.0, 1.0]: add(head, box(.13, .06, .06), eye, Vector3(.13 * s, .06, -.02), Vector3(0, -20 * s, -22 * s))
+	for s: float in [-1.0, 1.0]: var w := joint(body, Vector3(.04 * s, .42, .02)); add(w, lathe([[0, 0], [.10, .16], [.08, .32], [0, .50]], 4, true), mat(Color(.52, .76, .40)), Vector3.ZERO, Vector3(0, 0, -62 * s), Vector3(1, 1, .34)); wings.append([w, s, .12, .16, 7.0])
+	for i in 3: var a := TAU * i / 3; var t := joint(body, Vector3(cos(a) * .14, -.36, sin(a) * .14)); add(t, spike(.055, .42, 4), dark, Vector3.ZERO, Vector3(180, 0, 0)); tails.append(t)
+
+## A stout digger: a drill for a nose, two great claws, plates down its back.
+func _mole() -> void:
+	size_ = .65; var c := mat(Color(.62, .40, .24)); var dark := mat(Color(.25, .16, .20)); var pale := mat(Color(.90, .86, .78)); var steel := mat(Color(.62, .66, .76)); eye = mat(Color(1, .42, .10), 1.3)
+	for s: float in [-1.0, 1.0]: _leg(Vector3(.30 * s, .34, .34), -.5 * s, s, .46, .18, dark, .11)
+	add(body, lathe([[0, -.62], [.34, -.52], [.56, -.10], [.52, .26], [.30, .58], [0, .66]], 9, true), c, Vector3(0, .58, .08), Vector3(-74, 0, 0), Vector3(1, 1, .92))
+	for i in 4: add(body, lathe([[0, -.06], [.42 - i * .05, -.05], [.36 - i * .05, .08], [0, .12]], 7, true), dark, Vector3(0, .98 - i * .10, -.18 + i * .24), Vector3(-8 + i * 16, 0, 0), Vector3(1, 1, .62))
+	head = joint(body, Vector3(0, .58, -.58)); add(head, lathe([[0, -.10], [.30, -.06], [.26, .14], [0, .20]], 8, true), dark, Vector3(0, 0, .05), Vector3(-90, 0, 0))
+	for i in 4: add(head, lathe([[0, 0], [.25 - i * .058, 0], [.17 - i * .045, .16], [0, .17]], 6, true), steel, Vector3(0, 0, -.12 - i * .135), Vector3(-90, 0, i * 24))
+	for s: float in [-1.0, 1.0]: add(head, box(.12, .06, .06), eye, Vector3(.19 * s, .16, -.07), Vector3(0, -24 * s, -18 * s))
+	for s: float in [-1.0, 1.0]:
+		var w := joint(body, Vector3(.50 * s, .60, -.26)); add(w, lathe([[0, -.16], [.18, -.10], [.20, .12], [0, .24]], 7, true), c, Vector3(.10 * s, -.02, -.04), Vector3(-60, 0, 0))
+		for k in 3: add(w, spike(.085, .52, 4), pale, Vector3((.02 + k * .10) * s, -.06 + k * .03, -.18), Vector3(-104, (18 - k * 13) * s, 0))
+		wings.append([w, s, .0, .10, 5.0])
+
+## All legs and barrel: tall, thin, and hard to hit from far away.
+func _reed() -> void:
+	size_ = .6; var c := mat(Color(.14, .42, .46)); var dark := mat(Color(.08, .18, .26)); var pale := mat(Color(.92, .90, .72)); eye = mat(Color(1, .42, .10), 1.3)
+	for s: float in [-1.0, 1.0]: _leg(Vector3(.10 * s, .98, -.10), .75 * s, s, .56, .30, dark, .045); _leg(Vector3(.10 * s, .98, .12), -.75 * s, s, .56, .30, dark, .045)
+	add(body, lathe([[0, -.44], [.13, -.34], [.24, -.02], [.18, .24], [0, .50]], 7, true), c, Vector3(0, 1.12, .04), Vector3(-68, 0, 0))
+	for i in 3: add(body, spike(.075, .62 - i * .10, 4), pale if i == 0 else c, Vector3((i - 1) * .10 if i else 0.0, 1.30, .22 + i * .05), Vector3(38 + i * 14, 0, (0 if i == 0 else 16 if i == 1 else -16)), Vector3(.5, 1, 1))
+	head = joint(body, Vector3(0, 1.24, -.26)); add(head, lathe([[0, -.18], [.15, -.12], [.17, .10], [0, .22]], 7, true), c, Vector3.ZERO, Vector3(-90, 0, 0))
+	add(head, lathe([[0, 0], [.075, 0], [.055, .70], [.095, .74], [.095, .90], [.04, .92], [0, .86]], 7, true), pale, Vector3(0, -.03, -.12), Vector3(-90, 0, 0)); add(head, lathe([[0, 0], [.085, 0], [.085, .07], [0, .07]], 7, true), eye, Vector3(0, -.03, -.62), Vector3(-90, 0, 0))
+	add(head, ball(.085, 8), eye, Vector3(0, .13, -.13))
+	for s: float in [-1.0, 1.0]: var w := joint(body, Vector3(.12 * s, 1.20, .10)); add(w, lathe([[0, 0], [.11, .20], [.06, .60], [0, .86]], 4, true), c, Vector3.ZERO, Vector3(50, 0, -40 * s), Vector3(1, 1, .22)); wings.append([w, s, .0, .10, 3.0])
+
+## A robe like a bell, a dark hood, a ring of light over it, and a hand bell on each side. It floats.
+func _bell() -> void:
+	size_ = .75; drift = .34; var c := mat(Color(.72, .64, .54)); var dark := mat(Color(.13, .10, .22)); var trim := mat(Color(.30, .24, .52)); var brass := mat(Color(.86, .56, .20)); eye = mat(Color(1, .42, .10), 1.3)
+	add(body, lathe([[0, .10], [.40, .06], [.60, 0], [.56, .12], [.36, .44], [.30, .74], [.36, .96], [.18, 1.12], [0, 1.14]], 10, true), c); add(body, lathe([[.63, -.03], [.67, .05], [.58, .13], [.55, .05], [.63, -.03]], 10, true), trim); add(body, lathe([[.33, .60], [.37, .66], [.35, .76], [.29, .70], [.33, .60]], 10, true), trim)
+	for s: float in [-1.0, 1.0]: add(body, box(.26, .62, .05), trim, Vector3(0, .34, .43 * s), Vector3(-24 * s, 0, 0)); add(body, box(.10, .10, .06), brass, Vector3(0, .22, .50 * s), Vector3(-24 * s, 0, 45))
+	head = joint(body, Vector3(0, 1.16, -.04)); add(head, lathe([[0, -.12], [.22, -.06], [.27, .10], [.20, .30], [0, .56]], 8, true), trim, Vector3(0, 0, .04), Vector3(12, 0, 0)); add(head, ball(.17, 8), dark, Vector3(0, .08, -.13), Vector3.ZERO, Vector3(1, 1.05, .7)); for s: float in [-1.0, 1.0]: add(head, box(.075, .05, .04), eye, Vector3(.075 * s, .09, -.245), Vector3(0, -10 * s, 10 * s))
+	add(body, lathe([[.42, -.028], [.47, 0], [.42, .028], [.37, 0], [.42, -.028]], 18), eye, Vector3(0, 1.62, .20), Vector3(64, 0, 0))
+	for s: float in [-1.0, 1.0]: var w := joint(body, Vector3(.32 * s, .92, -.08)); add(w, lathe([[0, 0], [.12, .04], [.21, .46], [0, .42]], 7, true), c, Vector3.ZERO, Vector3(180, 0, 48 * s)); add(w, lathe([[0, .03], [.24, 0], [.15, .12], [.12, .30], [.05, .38], [0, .40]], 9, true), brass, Vector3(.40 * s, -.72, 0)); add(w, ball(.08, 6), eye, Vector3(.40 * s, -.72, 0)); wings.append([w, s, .10, .14, 2.6])
+
+## A paper diamond with a beak, folded wings and long ribbons.
+func _kite() -> void:
+	size_ = .7; var c := mat(Color(.76, .69, .56)); var dark := mat(Color(.13, .16, .36)); var teal := mat(Color(.08, .50, .56)); eye = mat(Color(1, .42, .10), 1.3); var fold := [[0, -.05], [.62, 0], [0, .16]]
+	add(body, lathe(fold, 4, true), c, Vector3(0, .10, 0), Vector3.ZERO, Vector3(.80, 1, 1.45)); add(body, box(.05, .05, 1.6), dark, Vector3(0, .20, 0)); add(body, lathe([[0, 0], [.20, .02], [0, .08]], 4, true), teal, Vector3(0, .22, .12), Vector3.ZERO, Vector3(.9, 1, 1.3))
+	for s: float in [-1.0, 1.0]:
+		var w := joint(body, Vector3(.10 * s, .12, 0)); add(w, lathe([[0, -.03], [.56, 0], [0, .06]], 4, true), c, Vector3(.58 * s, 0, .10), Vector3(0, 14 * s, 0), Vector3(1.40, 1, 1.0)); add(w, lathe([[0, -.02], [.30, 0], [0, .08]], 4, true), dark, Vector3(.72 * s, .03, .12), Vector3(0, 14 * s, 0), Vector3(1.25, 1, .80)); add(w, box(1.2, .05, .05), dark, Vector3(.62 * s, .04, -.08), Vector3(0, 10 * s, 0)); wings.append([w, s, .16, .30, 6.0])
+	head = joint(body, Vector3(0, .12, -.74)); add(head, spike(.13, .40, 4), dark, Vector3(0, 0, .06), Vector3(-96, 0, 0)); for s: float in [-1.0, 1.0]: add(head, box(.10, .05, .12), eye, Vector3(.13 * s, .07, .16), Vector3(0, -30 * s, 0))
+	var at := body
+	for i in 5:
+		var t := joint(at, Vector3(0, .10 if i == 0 else 0.0, .78 if i == 0 else .34)); add(t, box(.05, .03, .36), dark, Vector3(0, 0, .17)); tails.append(t); at = t
+		for s: float in [-1.0, 1.0]: add(t, lathe([[0, 0], [.09, .10], [0, .24]], 4, true), teal, Vector3(0, 0, .30), Vector3(0, 0, -90 * s), Vector3(1, 1, .4))
+
 # --- reacting and moving
 
 func flash(k: float, c := Color.WHITE) -> void: _flash = maxf(_flash, k); _flash_c = c
@@ -109,7 +171,10 @@ func pose(dt: float, vel: Vector3, coil := 0.0, tumble := 0.0) -> void:
 	for i in legs.size():
 		var a := _walk + (PI if (i + int(i / 2.0)) % 2 else 0.0); var l := legs[i]; var s: float = l.get_meta("side"); l.rotation.y = float(l.get_meta("turn")) + sin(a) * .42 * go * s; l.rotation.z = maxf(0, cos(a)) * .38 * go * s + coil * .25 * s
 	_spring(dt); var q := _squash * .35
-	body.scale = Vector3(1 + q, 1 - q, 1 + q); body.position = Vector3(0, absf(sin(_walk)) * .04 * go - coil * size_ * .22, coil * size_ * .35); body.rotation = _lean + Vector3(tumble + coil * .22, 0, sin(_walk) * .05 * go)
+	body.scale = Vector3(1 + q, 1 - q, 1 + q); body.position = Vector3(0, absf(sin(_walk)) * .04 * go - coil * size_ * .22, coil * size_ * .35); body.rotation = _lean + Vector3(tumble + coil * .22, 0, sin(_walk) * .05 * go); _beat += dt
+	if drift > 0: body.position.y += drift + sin(_beat * 2.6) * .07
+	for w: Array in wings: (w[0] as Node3D).rotation.z = float(w[1]) * (float(w[2]) + sin(_beat * float(w[4]) * (1.0 + go * .6)) * float(w[3]) + coil * .55)
+	for i in tails.size(): var t: Node3D = tails[i]; t.rotation = Vector3(sin(_beat * 5.0 - i * .8) * .20 + go * .10, cos(_beat * 3.7 - i * .7) * (.16 + .12 * go), 0)
 
 func _spring(dt: float) -> void:
 	for i in 2: _lean_v += (-_lean * 520.0 - _lean_v * 17.0) * dt * .5; _lean = (_lean + _lean_v * dt * .5).limit_length(1.0)

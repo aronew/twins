@@ -16,7 +16,8 @@ func _ready() -> void:
 
 func tick(id: String) -> void: ticks[id] = A.real
 ## One quiet line at the top, for things you must know. Never for moves.
-func say(words: String) -> void: says = [[words, A.real]]
+func say(words: String, under := "") -> void: says = [[words, A.real, under]]
+func quiet() -> bool: return says.is_empty() or A.real - says[0][1] > 1.2 and says[0][2] == ""
 
 func text(p: Vector2, s: String, size_: int, c := PAPER, f: Font = null, line := 4, align := 0) -> void:
 	if not f: f = font
@@ -88,8 +89,9 @@ func _draw() -> void:
 
 func _say(z: Vector2) -> void:
 	if says.is_empty(): return
-	var t: float = A.real - says[0][1]; if t > 1.8: says.clear(); return
-	text(Vector2(z.x * .5, 84 if A.run_.guards.is_empty() or A.mode != "fight" else 122), says[0][0], 36, Color(PAPER, minf(1, t * 8) * (1 - smoothstep(1.3, 1.8, t))), slant, 6, 1)
+	var long_: float = 1.8 if says[0][2] == "" else 3.6; var t: float = A.real - says[0][1]; if t > long_: says.clear(); return
+	var p := Vector2(z.x * .5, 84 if A.run_.guards.is_empty() or A.mode != "fight" else 122); var a := minf(1, t * 8) * (1 - smoothstep(long_ - .5, long_, t)); text(p, says[0][0], 36, Color(PAPER, a), slant, 6, 1)
+	if says[0][2] != "": text(p + Vector2(0, 33), says[0][2], 24, Color(1, 1, 1, a), font, 8, 1)
 
 const SOFT := Color(.78, .85, .95); const LIGHT := Color(.62, .95, 1.0); const MINT := Color(.30, .95, .62)
 const TINTS := {"Super": Fx.CYAN, "Echo": Fx.VIOLET, "Blade": Fx.GOLD, "Moves": Color(.62, .90, 1.0), "Body": HEART, "Gems": Fx.GOLD, "Light": LIGHT, "Heal": MINT, "Gate": Color(1.0, .62, .30)}
@@ -193,7 +195,7 @@ func _back(x: float, y: float, w: float, h: float) -> void: draw_colored_polygon
 func _to_try() -> int: var fresh_ := MOVES.filter(func(m: Array) -> bool: return ticks.has(m[0]) and A.real - ticks[m[0]] < 1.6).size(); return maxi(0, mini(4, MOVES.size() - ticks.size())) + fresh_
 
 func _keys() -> String:
-	return "D-pad: left and right change style, up changes guns, down goes home.  Start: help.  Back: sliders" if A.pad else "1 to 6: style     G: guns     " + "V: super     C: rides     T: go home" + "     Tab: sliders     Esc: help"
+	return "D-pad: left and right change style, up changes guns, down goes home.  X: next enemy.  Start: help.  Back: sliders" if A.pad else "1 to 6: style     G: guns     " + "V: super     C: rides     B: next enemy     T: go home" + "     Tab: sliders     Esc: help"
 
 ## Practice shows the next few moves to learn. The whole list is on the help screen.
 func _moves(_z: Vector2) -> void:
@@ -215,7 +217,7 @@ func _menu(z: Vector2) -> void:
 	if cover: draw_line(Vector2(2, 2), Vector2(9, 9), INK, 5, true); draw_colored_polygon(PackedVector2Array([Vector2(9, 2), Vector2(16, 2), Vector2(9, 9)]), INK)   # part of the warm-up
 	draw_rect(Rect2(Vector2.ZERO, z), Color(.03, .05, .12, 1.0 if cover else .86)); var x := z.x * .5; var top := z.y * .5 - 430; var soft := Color(.86, .84, .97)
 	text(Vector2(x, top + 84), "TWINS", 92, PAPER, slant, 16, 1); text(Vector2(x, top + 124), "Feel test", 25, Fx.CYAN, font, 6, 1)
-	var rows := [["Move", "W A S D", "Left stick"], ["Aim", "Mouse", "Right stick"], ["Fire", "Left mouse", "Right trigger"], ["Blade", "Right mouse", "Right bumper"], ["Dash", "Space", "Left trigger"], ["Swap", "Q or Left Shift", "Left bumper"], ["Drink the flask", "F", "X"], ["Buy, at home", "E", "A"], ["Super", "E", "Click right stick"], ["Twin Strike", "R", "Both bumpers"], ["Fighting style", "1 to 6", "D-pad left, right"], ["Guns", "G", "D-pad up"], ["Home or practice", "T", "D-pad down"], ["Try another super", "V, in practice", ""], ["Try the rides", "C, in practice", ""], ["Sliders", "Tab", "Back"], ["Fullscreen", "F11 or O", ""]]
+	var rows := [["Move", "W A S D", "Left stick"], ["Aim", "Mouse", "Right stick"], ["Fire", "Left mouse", "Right trigger"], ["Blade", "Right mouse", "Right bumper"], ["Dash", "Space", "Left trigger"], ["Swap", "Q or Left Shift", "Left bumper"], ["Drink the flask", "F", "X"], ["Buy, at home", "E", "A"], ["Super", "E", "Click right stick"], ["Twin Strike", "R", "Both bumpers"], ["Fighting style", "1 to 6", "D-pad left, right"], ["Guns", "G", "D-pad up"], ["Home or practice", "T", "D-pad down"], ["Try another super", "V, in practice", ""], ["Try the rides", "C, in practice", ""], ["Next enemy", "B, in practice", "X"], ["Sliders", "Tab", "Back"], ["Fullscreen", "F11 or O", ""]]
 	var a := x - 700; var y := top + 186; text(Vector2(a, y), "Controls", 26, Fx.GOLD); text(Vector2(a + 190, y), "Keyboard", 19, soft, font, 4); text(Vector2(a + 370, y), "Gamepad", 19, soft, font, 4)
 	for r: Array in rows: y += 30; text(Vector2(a, y), r[0], 21); text(Vector2(a + 190, y), r[1], 19, soft, font, 4); text(Vector2(a + 370, y), r[2], 19, soft, font, 4)
 	var b := x - 60; y = top + 186; text(Vector2(b, y), "Moves", 26, Fx.GOLD)

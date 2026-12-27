@@ -87,7 +87,10 @@ func think(dt: float) -> Dictionary:
 	if A.mode == "home": return _shop(w)
 	if A.kit.hearts <= 2 and A.kit.flasks > 0 and A.kit.drink <= 0 and A.mode == "fight" and (not f or f.pos.distance_to(A.kit.pos) > 2.6): w.flask_p = 1
 	if A.kit.drink > 0: w.move = Vector3.ZERO if not f else (A.kit.pos - f.pos).normalized(); return w
+	var deep: Array = A.foes.filter(func(o: Node3D) -> bool: return o.kind == "mole" and o.under and not o.gone)
+	if not f and deep.size(): w.move = (A.home - A.kit.pos).normalized().rotated(Vector3.UP, 1.2 * way); w.move.y = 0; return w   # nobody to hit: keep moving
 	if not f or A.between and f.pos.distance_to(A.kit.pos) > 6.0: return _travel(w)
+	for o: Node3D in A.foes: if o.kind == "bell" and not o.gone and not o.waiting() and f.warded(): f = o; break   # the one who holds the thread first
 	var d: Vector3 = f.pos - A.kit.pos; d.y = 0; w.at = f.pos; var marks := 0
 	for o: Node3D in A.foes: if o.marks > 0 and not o.gone: marks += 1
 	w.move = (d.normalized() + d.normalized().cross(Vector3.UP) * way * (.4 if d.length() > 4 else 1.4)).normalized() * (1.0 if d.length() > 1.5 else .3)
@@ -95,6 +98,7 @@ func think(dt: float) -> Dictionary:
 	elif not save and A.nova_ready() and A.near(f.pos, 4).size() >= 3: w.nova_p = 1; save = true   # one super, then save up for a Twin Strike
 	elif A.kit.state == A.kit.NOVA and A.kit.thrown and way > 0: w.blade_p = 1
 	elif marks >= mini(4, A.foes.size()) and not A.echo.dancing: w.swap_p = 1
+	elif deep.any(func(o: Node3D) -> bool: return o.attacking() and o.pos.distance_to(A.kit.pos) < 2.4): w.move = (A.kit.pos - deep[0].pos) * Vector3(1, 0, 1); w.move = w.move.normalized()
 	elif next <= 0 and (d.length() > 3.5 or f.attacking()): next = randf_range(.45, .8); way = -way; w.dash_p = 1; w.blade_p = 1; w.move = d.normalized()
 	elif d.length() < 4.6 and press <= 0: press = .15; w.blade_p = 1
 	elif d.length() >= 4.0: w.fire = true

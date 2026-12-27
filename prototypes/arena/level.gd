@@ -4,7 +4,10 @@ extends RefCounted
 
 const LAST := 6                                   # levels in a run
 const BIG := [3, 5, 6]                            # after these comes a big fight: 3 levels, then 2, then 1
-const COST := {"mite": 1.0, "beetle": 2.5, "shell": 5.0}
+const COST := {"mite": 1.0, "beetle": 2.5, "shell": 5.0, "pop": 1.5, "mole": 3.0, "reed": 3.0, "bell": 4.0, "kite": 3.0}
+## Who you meet when: the level, and the row of islands in it. From then on they can be anywhere.
+const FIRST := {"pop": [1, 1], "mole": [1, 2], "reed": [2, 1], "bell": [3, 1], "kite": [4, 1]}
+static func most(kind: String, n: int) -> int: return {"mite": 99, "beetle": 5 + n / 2, "shell": 1 + n / 2, "pop": 4 + n / 2, "mole": 1 + n / 2, "reed": 1 + n / 3, "bell": 1 + n / 5, "kite": 1 + n / 3}[kind]   # at once, in one wave
 ## Stepping stones: half width, half depth, turn. The last three are big enough for a chest or a few enemies.
 const STONES := [[1.85, 1.65, .2], [2.05, 1.75, .9], [1.70, 1.80, 1.6], [2.30, 1.90, .5], [2.00, 2.05, 2.1], [4.3, 3.7, .3], [3.8, 4.1, 1.2], [4.7, 3.6, 2.0]]
 const NEAR := 2.4; const FAR := 6.4               # the shortest and longest jump on a path, edge to edge
@@ -116,16 +119,21 @@ static func _r(q: Array, d: Vector2) -> float: return .95 / sqrt(pow(d.x / float
 # --- who is there
 
 ## Waves are bought with points. Each island has a taste: swarms, gunners, heavies, or a bit of each. Later levels have more points.
+## On top of that, each island has a few guests from the five you meet later. A new one comes in the second wave, so there is room to look at it.
 static func _waves(g: RandomNumberGenerator, n: int, row: int, gate: bool) -> Array:
 	var points := (20.0 if gate else 21.0 + 5.0 * row) + 8.0 * (n - 1); var taste: Array = [[8, 2, 0], [3, 5, 0], [3, 2, 2], [4, 3, 1]][g.randi() % (2 if n == 1 and row == 1 else 4)]; var many := 2 if gate or row == 1 and n == 1 else 3; var out: Array = []
+	var able: Array = FIRST.keys().filter(func(k: String) -> bool: return FIRST[k][0] < n or FIRST[k][0] == n and FIRST[k][1] <= row); var new_: Array = able.filter(func(k: String) -> bool: return FIRST[k][0] == n and FIRST[k][1] == row); var guests: Array = new_.duplicate()
+	while guests.size() < mini(able.size(), 2 + n / 4): var k: String = able[g.randi() % able.size()]; if not guests.has(k): guests.append(k)
 	for w in many:
 		var left: float = points * float([[.45, .55], [.26, .34, .40]][many - 2][w]); var list: Array = []
+		if w == 1: for k: String in new_: for i in mini(2, most(k, n)): list.append(k); left -= COST[k]
 		while left >= 1.0 and list.size() < 15:
 			var k: float = g.randf() * float(taste[0] + taste[1] + taste[2]); var kind := "mite" if k < taste[0] else "beetle" if k < taste[0] + taste[1] else "shell"
-			if w == 0 and kind == "shell": kind = "beetle"
-			if kind == "beetle" and list.count("beetle") >= 5 + n / 2: kind = "mite"
-			if COST[kind] > left or kind == "shell" and list.count("shell") >= 1 + n / 2: kind = "mite"
+			if guests.size() and g.randf() < .32: kind = guests[g.randi() % guests.size()]; if w == 0 and new_.has(kind): kind = "mite"
+			if w == 0 and kind in ["shell", "bell"]: kind = "beetle"
+			if COST[kind] > left or list.count(kind) >= most(kind, n): kind = "mite"
 			list.append(kind); left -= COST[kind]
+		if list.size() < 4 and list.has("bell"): list[list.find("bell")] = "beetle"   # it is nothing without friends
 		out.append(list)
 	return out
 
@@ -176,7 +184,7 @@ static func _row(g: RandomNumberGenerator, e: Dictionary, nodes: Array, n: int) 
 		loose = kind != "still" or i == 0
 		if i > 0 and i < list.size() - 1 and v < 5: p += s * g.randf_range(-.6, .6)
 		var o := {"at": p, "v": v, "kind": kind, "who": [], "loot": "", "side": false}; if kind == "move": o.axis = s * g.randf_range(1.6, 2.3); o.speed = g.randf_range(1.0, 1.3) + .05 * n; o.phase = g.randf() * TAU
-		if v >= 5: o.who = [["mite", "mite", "mite"], ["beetle", "mite"], ["mite", "mite"], ["beetle", "beetle"]][g.randi() % (3 if n < 3 else 4)]
+		if v >= 5: o.who = [["mite", "mite", "mite"], ["beetle", "mite"], ["pop", "mite", "mite"], ["pop", "pop", "mite"], ["beetle", "beetle"], ["reed", "mite"]][g.randi() % (3 if n < 2 else 4 if n < 3 else 6)]
 		stones.append(o)
 	# a detour: further out, and worth it
 	if g.randf() < .75:

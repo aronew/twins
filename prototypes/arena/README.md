@@ -8,7 +8,7 @@ Open this folder in Godot 4.7 and press F5. You start at home. **Stand on the co
 
 - **F** drinks your healing flask. You have one, and it fills up at home.
 - **E** buys things at home. Gems are for this run. Light is for good, and you can pay in a bit at a time.
-- **T**, or the balloon, takes you to the practice ground, where nothing can hurt you. There, C tries the rides and V changes the super.
+- **T**, or the balloon, takes you to the practice ground, where nothing can hurt you. There, **B brings out the next enemy**, and that one fights back. C tries the rides and V changes the super.
 - **Esc** shows all the controls and moves.
 
 What you own is saved, both here and in the browser version.
@@ -38,7 +38,8 @@ Press Tab. The game waits while you drag the sliders, and your numbers are kept.
 | `echo.gd` | The twin: how Echo picks fights, and the six fighting styles |
 | `power.gd` | The three supers, kill bursts, muzzle flashes |
 | `bot.gd` | A computer player, for the showreel and the long-play checks |
-| `foe.gd` | The three enemies: daze, launch, knockback, attacks |
+| `foe.gd` | What all enemies share: daze, launch, knockback. Also the Mite, Bristle Beetle and Shellback |
+| `foe_pop.gd`, `foe_mole.gd`, `foe_reed.gd`, `foe_bell.gd`, `foe_kite.gd` | The five you meet later: Pop Spore, Burrower, Reed Sniper, Bell Monk, Paper Kite |
 | `shots.gd` | All bullets |
 | `hero.gd` | Kit and Echo's body: every pose and swing, worked out in code |
 | `rig.gd` | Shared body parts, and the enemies' bodies |

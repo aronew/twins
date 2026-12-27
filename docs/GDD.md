@@ -283,11 +283,11 @@ Player shots can be any colour except pink or red.
 
 | | Levels | Boss | What it asks of you |
 |---|---|---|---|
-| Act 1 | 1, 2, 3 | First boss | Learn to dash *through* enemies |
+| Act 1 | 1, 2, 3 | First boss: the Hollow Stag *(proposed, section 10)* | Learn to be on both sides at once |
 | Act 2 | 4, 5 | Second boss | Everything from act 1, mixed and faster |
 | Act 3 | 6 | The Sunkeeper | Everything at once |
 
-**Harder means different, not only tougher.** Later levels send bigger and meaner mixes, and enemies learn new tricks: beetles fire wider fans, mites bite twice, shells come back for a second charge. Each act should also bring new enemies, because more health alone only makes fights longer.
+**Harder means different, not only tougher.** Later levels send bigger and meaner mixes, and enemies learn new tricks: beetles fire wider fans, mites bite twice, shells come back for a second charge. New kinds of enemies also join as you go: two in level 1, one each in levels 2, 3 and 4 (section 9). More health alone would only make fights longer.
 
 ### A level
 
@@ -429,6 +429,24 @@ Six families, each with a card for Kit's gun, Echo's gun, Dash, and the super, g
 
 Each enemy teaches one thing. A fight becomes interesting when two lessons conflict.
 
+**In the arena now: eight kinds.** Mites, Bristle Beetles and Shellbacks from the start, and five that join later:
+
+| Enemy | You meet it in | What it does | How you turn it around |
+|---|---|---|---|
+| **Pop Spore** | Level 1 | Drifts in, swells up and bursts | Cut it and it flies into its friends |
+| **Burrower** | Level 1 | Digs under the ground, then erupts where you stand | Keep moving, or slam to dig it out dazed |
+| **Reed Sniper** | Level 2 | A long line that follows you, then one fast shot | Cut the shot back at it |
+| **Bell Monk** | Level 3 | Ties a thread to a friend, who can't be hurt | Dash through the thread. Slams, supers and a Crossfire break it too |
+| **Paper Kite** | Level 4 | Circles above, then swoops along a marked lane | Shoot it down, or spike it into its friends |
+
+![The five new enemies, and a fight in level 4 with several at once](images/new_enemies.jpg)
+
+The first time you meet one, its name and a short hint appear at the top. It always comes in the second wave, so there is room to look at it. From then on it can turn up anywhere.
+
+**Two rules for every new enemy.** You must be able to name it from its outline alone, and its best answer must be a move you already have, never only more shooting.
+
+The tables below are the full plan for each world.
+
 ### Coral Canopy
 
 | Enemy | Attack | What it teaches |
@@ -481,7 +499,41 @@ The blade does about 145 up close. Mixing is best: against a beetle, guns alone 
 
 ---
 
-## 10. The Sunkeeper
+## 10. Bosses
+
+### First boss: the Hollow Stag *(a proposal, not built)*
+
+A stag the size of a house. White bone mask, crystal antlers, a body like dark smoke. It guards the way out of level 3, and **it has an echo of its own.** You have spent three levels learning your trick. Now something uses it on you.
+
+**The one rule:** every attack happens twice. The Stag strikes, and a beat later its shadow repeats the same strike from where the Stag stood. So a dodge is never one dash. It is one dash, and knowing where not to land.
+
+| Attack | You see | Then the shadow | Your way in |
+|---|---|---|---|
+| **Charge** | A lane fills up, antlers down | Runs the same lane again | Dash through it, then cut its side |
+| **Antler sweep** | A half circle in front | Sweeps from the old spot | Stand between the two |
+| **Crystal rain** | Circles on the floor | New circles, in the gaps you ran to | Step back into the ones that just went off |
+| **Stomp** | A ring runs outwards | A second ring | Leap over both |
+
+**How you hurt it.** The mask turns shots away from the front. Get Echo behind it and shoot from both sides: a Crossfire cracks the mask. Three cracks and it falls over, open to everything you have for a few seconds. This is the one thing the fight teaches, and every fighting style must be able to do it.
+
+**Three parts**
+
+1. **The meadow (100 to 65%).** One attack at a time. Its shadow is slow and easy to see.
+2. **The ground breaks (65 to 30%).** It stamps and the island cracks into four pieces that drift apart. You now fight across the gaps, dashing and leaping between them, while it jumps from piece to piece.
+3. **Both at once (30 to 0%).** The mask is gone and the shadow stops copying. It fights by itself: two stags, one health bar. When they charge at each other, dash out of the middle. **They hit each other and both fall over.** That is your opening.
+
+The last hit is a Crossfire with everything stopped for a moment. The antlers burst into Light, and the pieces of the island drift back together.
+
+**Colours:** its shadow is dark blue with a pink edge. Violet stays Echo's alone, so you never confuse the two.
+
+**Size:** about 9,000 health. A fight of around two minutes, and losing should take less than ten seconds to understand.
+
+**Two other ideas**, if the Stag doesn't speak to you:
+
+- **The Lantern Crab.** An island that turns out to be a crab's back. You climb legs, break crystals, and it tries to shake you off. Biggest spectacle, but it teaches less, and it is the most work.
+- **The Conductor.** A masked musician floating in the middle who calls the enemies you already know in rhythm, tied to it with Bell Monk threads. Least work, because the enemies exist, but closer to a hard fight than to a boss.
+
+### Final boss: the Sunkeeper
 
 The boss of the Sunforge, built directly from your mockup. It is a guardian that drank the sun and has been burning up ever since.
 
@@ -538,7 +590,7 @@ Two Coral Canopy scenes in Godot: one all 3D, one painted. The painted one match
 
 ### Milestone 1: Prove the feel. *Built, waiting for players*
 
-Simple shapes, finished motion: [`prototypes/arena`](../prototypes/arena/README.md). It has running, dashing, leaping, Echo, two guns, the blade, every combo in section 5, all six fighting styles, three supers, 15 cards, Twin Strike, three enemies, a practice ground, and live sliders for the numbers in sections 4 and 5. **It now has a whole run too:** levels drawn new each time in two looks, stepping stones and three rides, chests, the giant pad, the home island with its shops, healing flasks, both kinds of money, and saving.
+Simple shapes, finished motion: [`prototypes/arena`](../prototypes/arena/README.md). It has running, dashing, leaping, Echo, two guns, the blade, every combo in section 5, all six fighting styles, three supers, 15 cards, Twin Strike, eight kinds of enemies, a practice ground, and live sliders for the numbers in sections 4 and 5. **It now has a whole run too:** levels drawn new each time in two looks, stepping stones and three rides, chests, the giant pad, the home island with its shops, healing flasks, both kinds of money, and saving.
 
 [Watch the clip](images/arena_clip.mp4), with sound. A bot plays it. It shows the pace, not how it feels in your hands.
 
@@ -557,8 +609,9 @@ Simple shapes, finished motion: [`prototypes/arena`](../prototypes/arena/README.
 - The grey floor became floating islands, built from your two newer mockups: rock, grass, crystals, waterfalls and sky are real lit 3D made in code, about 57,000 triangles in view.
 - One flight between islands became a choice of three rides, and then of stepping stones too.
 - The endless string of islands became a run with levels and a home to come back to.
+- Three kinds of enemies became eight. Each new one is beaten by a move you already have.
 
-**What stands in for something better:** there are no real bosses yet. Huge versions of the three enemies, called the Leaper, the Lantern and the Ram, guard the end of each level with moves of their own, and two or three come at once where a boss will be. The same three enemies also appear all the way through. They learn a few new tricks in later levels, but a run needs more kinds.
+**What stands in for something better:** there are no real bosses yet. Huge versions of the first three enemies, called the Leaper, the Lantern and the Ram, guard the end of each level with moves of their own, and two or three come at once where a boss will be. Section 10 has a proposal for the first real one.
 
 **Still to decide by playing:** which styles to keep. Six was right for trying, and probably too many to finish.
 

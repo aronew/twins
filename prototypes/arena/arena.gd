@@ -35,9 +35,9 @@ var _warm := 0
 func _warm_up() -> void:
 	_warm += 1; hud.cover = true; var at := focus + Vector3(0, 1, 0)
 	if _warm == 2:
-		if foes.is_empty(): for k: String in ["mite", "beetle", "shell"]: spawn(k, at, true).set_meta("warm", true)
+		if foes.is_empty(): for k: String in Foe.KINDS: spawn(k, at, true).set_meta("warm", true)
 		flight.warm(true)
-		fx.clear(); for m in range(1, 11): fx._shape(m, Transform3D(Basis(), at), 9, Color.WHITE)
+		fx.clear(); for m in range(1, 14): fx._shape(m, Transform3D(Basis(), at), 9, Color.WHITE)
 		for m in 10: power.put(m, Transform3D(Basis(), at), 9)
 		fx.slash(at, Vector3.RIGHT, "cut0", 2, Color.WHITE, 9); fx.ghost(kit.rig); fx.burst(at, 9, Color.WHITE); fx.puff(at, 3); fx.chips(at, 9, Color.WHITE); fx._draw_bits()
 		for f in foes: fx.wreck(f.rig, Vector3.RIGHT, Vector3.UP); fx.wreck(f.rig, Vector3.RIGHT)
@@ -157,6 +157,7 @@ func shock(p: Vector3, r: float, dmg: float, how: String, pop: float, big: bool,
 	fx.ring(p, r * 1.25, Fx.WHITE if not big else c, .30 if not big else .40); fx.cracks(p, r * (.9 if not big else 1.0), c, 1.3); fx.puff(p, 9 if not big else 18, Color(.56, .64, .86), r * 2.6); fx.chips(p, 10 if not big else 24, Color(.32, .42, .56), r * 1.9, Vector3.ZERO, .16 if not big else .26); fx.burst(p + Vector3(0, .1, 0), 14 if not big else 34, c, r * 6, Vector3.ZERO, .07, 5); fx.light(p, c, 5 if not big else 9, .2, 8 if not big else 13)
 	sfx.play("meteor" if big else "slam", 1.0, 1.0, .05, .05); if big: power.boom(p + Vector3(0, .5, 0), r * .42, 3.0, .5)
 	kick(Vector3(0, 0, .30 if not big else .55)); freeze(.055 if not big else .09, true); rumble(.7 if not big else 1.0, .15); punch = maxf(punch, .8 if not big else 1.5); shots.clear_near(p, r); var n := 0
+	for f: Node3D in foes: if not f.gone: f.tremor(p, r)
 	for f: Node3D in near(p, r):
 		if f == not_me or f.ball.size() or f.spiked: continue
 		var d: Vector3 = f.pos - p; d.y = 0; d = d.normalized() if d.length() > .1 else Vector3.RIGHT
@@ -164,7 +165,7 @@ func shock(p: Vector3, r: float, dmg: float, how: String, pop: float, big: bool,
 		if f.gone: continue
 		f.push(d * 3.5); f.stun(.3)
 		f.popped = true
-		if f.kind == "mite": f.launch(pop)
+		if f.small(): f.launch(pop)
 		elif f.light(): f.launch(pop * .78)
 	if how == "slam" and who == "kit" and not_me == null: deck.slammed(p, r, dmg, pop, big)
 	return n
@@ -263,20 +264,30 @@ func on_screen(p: Vector3, margin := 30.0) -> bool:
 	var q := cam.unproject_position(p); var s := Vector2(get_viewport().get_visible_rect().size); return q.x > margin and q.y > margin and q.x < s.x - margin and q.y < s.y - margin
 
 func may_attack(f: Node3D) -> bool:
-	if mode == "practice" and not f.turret or kit.state == kit.DOWN or flight.busy(): return false
+	if mode == "practice" and not (f.turret or f.live) or kit.state == kit.DOWN or flight.busy(): return false
 	var n := 0
 	for o in foes: if not o.gone and o.attacking(): n += 1
 	return n < 3 + run_.hard() / 2 and on_screen(f.pos)
 
 func killed(f: Node3D) -> void:
 	kills += 1
-	if mode == "practice": comebacks.append([f.kind, f.home, f.turret, 1.8])
+	if mode == "practice": comebacks.append([f.kind, f.home, f.turret, 1.8, f.live])
 	elif mode == "fight" and f.guard <= 0 and run_.last_one(): slow_t = .35; punch = 1.2
 
 # --- practice and fights
 
+const KINDS_ := {"pop": preload("res://foe_pop.gd"), "mole": preload("res://foe_mole.gd"), "reed": preload("res://foe_reed.gd"), "bell": preload("res://foe_bell.gd"), "kite": preload("res://foe_kite.gd")}
 func spawn(kind: String, at: Vector3, idle := false, turret := false, guard := 0.0) -> Node3D:
-	var f := Foe.new(); add_child(f); f.setup(self, kind, at, guard); f.idle = idle; f.turret = turret; foes.append(f); return f
+	var f: Node3D = KINDS_.get(kind, Foe).new(); add_child(f); f.setup(self, kind, at, guard); f.idle = idle; f.turret = turret; foes.append(f)
+	if mode == "fight" and guard <= 0 and Foe.HINTS.has(kind) and not met.has(kind) and hud.quiet(): met[kind] = true; hud.say(Foe.NAMES[kind], Foe.HINTS[kind])   # the first time you see one
+	return f
+var met := {}; var rival := -1
+## Practice: brings out one enemy that fights back, and each time a different kind.
+func next_foe() -> void:
+	if mode != "practice" or rides.busy(): return
+	for f in foes: if f.live: _bury(f)
+	comebacks = comebacks.filter(func(c: Array) -> bool: return not c[4]); rival = (rival + 1) % Foe.KINDS.size(); var kind: String = ["pop", "mole", "reed", "bell", "kite", "mite", "beetle", "shell"][rival]
+	var at: Vector3 = home + Vector3(6.5, 0, -1.5) if kit.pos.distance_to(home + Vector3(6.5, 0, -1.5)) > 5 else home + Vector3(-6.5, 0, 1.5); spawn(kind, back_on(push_out(at, 1.2), 1.0)).live = true; hud.say(Foe.NAMES[kind], Foe.HINTS.get(kind, ""))
 
 ## The dead stay on record for a few seconds, so a move that was already aimed at one can see it is gone and carry on.
 var graves: Array = []
@@ -392,7 +403,7 @@ func step(rt: float, it: Dictionary) -> void:
 		if mode == "practice" and twin_t < 0 and kit.state != kit.NOVA: meter = minf(T.v.twin_need, meter + dt * T.v.twin_need / 9.0)   # in practice the bar fills by itself
 		for i in range(comebacks.size() - 1, -1, -1):
 			comebacks[i][3] -= dt
-			if comebacks[i][3] <= 0: var c: Array = comebacks[i]; comebacks.remove_at(i); spawn(c[0], c[1], not c[2], c[2])
+			if comebacks[i][3] <= 0: var c: Array = comebacks[i]; comebacks.remove_at(i); spawn(c[0], c[1], not c[2] and not c[4], c[2]).live = c[4]
 
 func show_all(d: float) -> void:
 	if not auto: cards.tick(d)
@@ -451,7 +462,9 @@ func _input(e: InputEvent) -> void:
 				if hud.menu: hud.toggle_menu()
 				elif cards.open: cards.pick(cards.sel)
 				else: tapped.use_p = true
-			JOY_BUTTON_X: tapped.flask_p = true
+			JOY_BUTTON_X:
+				if mode == "practice": next_foe()
+				else: tapped.flask_p = true
 	elif e is InputEventJoypadMotion:
 		var i := 0 if e.axis == JOY_AXIS_TRIGGER_LEFT else 1 if e.axis == JOY_AXIS_TRIGGER_RIGHT else -1
 		if i >= 0:
@@ -469,6 +482,7 @@ func _tap(k: Key) -> void:
 		KEY_V: if not paused: next_super()
 		KEY_G: if not paused: next_guns()
 		KEY_C: if not paused: try_rides()
+		KEY_B: if not paused: next_foe()
 		KEY_T: if not paused: _switch()
 		KEY_F: tapped.flask_p = true
 		KEY_O, KEY_F11: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)

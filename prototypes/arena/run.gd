@@ -71,7 +71,7 @@ func step(dt: float) -> void:
 		if A.wave_wait <= 0: _next(waves)
 	elif A.wave >= waves.size() and (guards.size() or node().kind != "gate"):
 		if many == 0: _clear()
-		elif guards.size() and guards.all(func(g: Variant) -> bool: return not is_instance_valid(g) or g.gone): for f in A.foes: if not f.gone: f.hurt(9999, "nova", f.pos, "bowl")   # the small ones go with the last guard
+		elif guards.size() and guards.all(func(g: Variant) -> bool: return not is_instance_valid(g) or g.gone): for f in A.foes: if not f.gone: f.waiting_no_more(); f.hurt(9999, "nova", f.pos, "bowl")   # the small ones go with the last guard
 	elif A.wave < waves.size() and many <= maxi(1, int(A._wave_size * .2)) or A.wave >= waves.size() and many == 0: A.wave_wait = .5 if A.wave < waves.size() else 1.1
 
 func _next(waves: Array) -> void:
@@ -86,7 +86,7 @@ func _spot(kind: String, room := .8) -> Vector3:
 	for tries in 60:
 		var i := 0 if randf() < .86 or kind == "shell" or A.wave <= 1 else randi_range(0, A.islands.size() - 1); var b: Rect2 = A.boxes[i]; var p := Vector2(randf_range(b.position.x, b.end.x), randf_range(b.position.y, b.end.y))
 		if not Level.inside(A.islands[i], p, room): continue
-		var v := Vector3(p.x, 0, p.y); if v.distance_to(A.kit.pos) < 5.0 or A.push_out(v, 1.2).distance_to(v) > .01: continue
+		var v := Vector3(p.x, 0, p.y); if v.distance_to(A.kit.pos) < (5.0 if kind != "reed" else 8.5 - tries * .08) or A.push_out(v, 1.2).distance_to(v) > .01: continue
 		out = v; break
 	return out
 

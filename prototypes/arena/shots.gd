@@ -1,5 +1,5 @@
 extends Node3D
-## Every bullet in the air. Yours: [pos, vel, life, kind, damage, who, from, charged, bounced]. Theirs: [pos, vel, life, kind, health, passed close].
+## Every bullet in the air. Yours: [pos, vel, life, kind, damage, who, from, charged, bounced]. Theirs: [pos, vel, life, kind, health, passed close, who fired, a bolt].
 
 const T := preload("res://tune.gd"); const Fx := preload("res://fx.gd")
 var A
@@ -19,8 +19,8 @@ func _ready() -> void:
 func fire(p: Vector3, v: Vector3, dmg: float, who: String, from: Vector3, hot: bool) -> void:
 	mine.append([p, v, .62, 3 if hot else 2, dmg, who, from, hot, false, false])   # the last two: sent on by Echo, and jumped to a second enemy
 
-func foe_fire(p: Vector3, d: Vector3, diamond: bool) -> void:
-	if theirs.size() < 600: theirs.append([Vector3(p.x, .6, p.z), d * T.v.bullet * (1.2 if diamond else 1.0), 7.0, 1 if diamond else 0, 2, false])
+func foe_fire(p: Vector3, d: Vector3, diamond: bool, fast := 1.0, who: Node3D = null) -> void:
+	if theirs.size() < 600: theirs.append([Vector3(p.x, .6, p.z), d * T.v.bullet * (1.2 if diamond else 1.0) * fast, 7.0, 1 if diamond else 0, 2, false, who, fast > 1.5])
 
 func step(dt: float, foe_dt: float) -> void:
 	var kit = A.kit; var echo = A.echo
@@ -66,7 +66,7 @@ func step(dt: float, foe_dt: float) -> void:
 			if Vector2(e[0].x - w[0].x, e[0].z - w[0].z).length() < w[1] + .08: dead = true; A.fx.burst(e[0], 3, Fx.PINK, 3)
 		if e[3] == 4:
 			for f: Node3D in A.foes:
-				if not f.gone and not f.waiting() and Vector2(e[0].x - f.pos.x, e[0].z - f.pos.z).length() < f.r + .3: dead = true; f.hurt(70, "slam", e[0] - e[1], "kit"); f.push(e[1].normalized() * 8); A.fx.star(e[0], 1.4, Fx.WHITE); A.fx.burst(e[0], 14, Fx.CYAN, 17, e[1].normalized()); A.sfx.play("cut", .8, 1.3); break
+				if not f.gone and not f.waiting() and Vector2(e[0].x - f.pos.x, e[0].z - f.pos.z).length() < f.r + .3: dead = true; f.hurt(70 if not e[7] else 160, "slam", e[0] - e[1], "kit"); f.push(e[1].normalized() * 8); A.fx.star(e[0], 1.4, Fx.WHITE); A.fx.burst(e[0], 14, Fx.CYAN, 17, e[1].normalized()); A.sfx.play("cut", .8, 1.3); break
 		elif not dead:
 			var d := Vector2(e[0].x - kit.pos.x, e[0].z - kit.pos.z).length()
 			if echo.on and A.style == "bounce" and e[3] == 1 and Vector2(e[0].x - echo.pos.x, e[0].z - echo.pos.z).length() < 1.0: _send_back(e, echo.pos); echo.ping(e[1].normalized())
@@ -74,11 +74,13 @@ func step(dt: float, foe_dt: float) -> void:
 				if kit.can_be_hit(): dead = true; kit.hurt(e[0])
 				elif kit.state == kit.DASH and not kit.slip_done: kit.slip_done = true; A.slipstream(e[0])
 			elif d < 1.0 and not e[5] and kit.state != kit.DASH: e[5] = true; A.sfx.play("near", .5)
+		if i >= theirs.size(): break   # the last guard fell to this one, and every bullet went with it
 		if dead: theirs[i] = theirs[-1]; theirs.pop_back()
 		i -= 1
 
 func _send_back(e: Array, from: Vector3) -> void:
-	var f: Node3D = A.closest(from, 20.0); var d: Vector3 = f.pos - e[0] if f else -e[1]; d.y = 0; e[1] = d.normalized() * 20.0; e[3] = 4; e[2] = 1.4
+	var f: Node3D = A.closest(from, 20.0); if e[7] and is_instance_valid(e[6]) and not e[6].gone: f = e[6]   # a bolt goes back to the one who fired it
+	var d: Vector3 = f.pos - e[0] if f else -e[1]; d.y = 0; e[1] = d.normalized() * (20.0 if not e[7] else 34.0); e[3] = 4; e[2] = 1.4
 
 ## A blade meets a diamond: back it goes. Round ones ignore the blade.
 func cut_back(p: Vector3, dir: Vector3, reach: float) -> bool:
@@ -100,7 +102,8 @@ func clear_near(p: Vector3, r: float) -> void:
 func show_all() -> void:
 	var cam: Camera3D = A.cam; var b := cam.global_basis; var n := 0; var mm := _mm.multimesh; var sm := _sh.multimesh; var s := 0
 	for e: Array in theirs:
-		var r := .56 if e[3] == 0 else .70
+		var r := .56 if e[3] == 0 else .70 if not e[7] else .84
+		if e[7]: for j in 5: mm.set_instance_transform(n, Transform3D(b.scaled_local(Vector3.ONE * r * (.80 - j * .13)), e[0] - e[1] * (.012 + .011 * j))); mm.set_instance_custom_data(n, Color(e[3], 0, 0, 0)); n += 1   # a bolt has a tail
 		mm.set_instance_transform(n, Transform3D(b.scaled_local(Vector3.ONE * r), e[0])); mm.set_instance_custom_data(n, Color(e[3], 0, 0, 0)); n += 1
 		if A.ground(e[0]) >= 0: sm.set_instance_transform(s, Transform3D(Basis().scaled(Vector3(.24, 1, .24)), Vector3(e[0].x, .03, e[0].z))); s += 1
 	for m: Array in mine:
