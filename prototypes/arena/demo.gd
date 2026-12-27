@@ -12,8 +12,8 @@ func _ready() -> void:
 		if a[i] == "--part": only = a[i + 1]
 		if a[i] == "--only": first = int(a[i + 1]); last = int(a[i + 2])   # stills from this frame to that one
 	T.v = T.fresh(); A = Arena.new(); A.auto = false; add_child(A); T.v = T.fresh(); A.paused = false; A.hud.menu = false; A.hud.plain = true; A.sfx.volume = .8
-	for p: String in ["combos", "slam", "meteor", "dance", "bounce", "thread", "tag", "twin", "fight"]:
-		if only == "" or only == p: seed(5); A.hud.caption = {"combos": "Gun and blade", "slam": "Slam and gun-cut", "meteor": "Meteor", "dance": "Blade Dance", "bounce": "Ricochet", "thread": "Thread", "tag": "Relay", "twin": "Twin Strike", "fight": "A real fight, played by a bot"}[p]; await call("_" + p)
+	for p: String in ["echo", "blaze", "combos", "slam", "meteor", "dance", "bounce", "thread", "tag", "twin", "fight"]:
+		if only == "" or only == p: seed(5); A.hud.caption = {"echo": "Echo fights", "blaze": "Foxfire", "combos": "Gun and blade", "slam": "Slam and gun-cut", "meteor": "Meteor", "dance": "Blade Dance", "bounce": "Ricochet", "thread": "Thread", "tag": "Relay", "twin": "Twin Strike", "fight": "A real fight, played by a bot"}[p]; await call("_" + p)
 	get_tree().quit()
 
 func stage(style: String, at := Vector3.ZERO) -> void:
@@ -29,7 +29,7 @@ func go(sec: float, what := {}) -> void:
 		elif t is Vector3: at = t
 		it.aim_at = Vector3(at.x, .6, at.z); var a: Vector3 = at - A.kit.pos; a.y = 0; it.aim = a.normalized() if a.length() > .3 else A.kit.aim
 		it.move = what.get("move", Vector3.ZERO); it.fire = what.get("fire", false); it.blade = what.get("blade", false)
-		if i == 0: for k: String in ["fire_p", "blade_p", "dash_p", "swap_p", "twin_p"]: it[k] = what.has(k)
+		if i == 0: for k: String in ["fire_p", "blade_p", "dash_p", "swap_p", "twin_p", "blaze_p"]: it[k] = what.has(k)
 		if folder != "": RenderingServer.render_loop_enabled = n % every == 0 and n >= first and n <= last   # stills: draw only the frames that are kept. Needs --fixed-fps; remove it if the game ever uses GPU particles
 		A.run(1.0 / 60, it); await get_tree().process_frame
 		if folder != "" and n % every == 0 and n >= first and n <= last: await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("%s/%04d.jpg" % [folder, n], .9)
@@ -37,6 +37,17 @@ func go(sec: float, what := {}) -> void:
 
 func cut(at: Variant, k := 1, gap := .165) -> void:
 	for i in k: await go(gap * .5, {"blade_p": 1, "blade": true, "at": at}); await go(gap * .5, {"at": at})
+
+## One dash each, then hands off, so you can see what Echo does alone.
+func _echo() -> void:
+	stage("dance", Vector3(-6.5, 0, 1.8)); for q: Array in [["mite", -3.4, .4], ["mite", -2.4, -1.4], ["beetle", .2, .6], ["mite", 1.4, -1.8], ["mite", 2.8, .9], ["beetle", 4.4, -1.0]]: foe(q[0], q[1], q[2])
+	await go(.15, {"dash_p": 1, "move": Vector3(.3, 0, 1)}); await go(1.7, {"at": Vector3(0, 0, 0)})
+	stage("cross", Vector3(-6, 0, 1.0)); var f := foe("beetle", 1.4, 0, 3); foe("mite", 2.4, 1.8); foe("mite", 3.0, -1.6)
+	await go(.2, {"fire": true, "at": f}); await go(.15, {"dash_p": 1, "move": Vector3(.5, 0, 1), "fire": true, "at": f}); await go(1.5, {"fire": true, "at": f, "move": Vector3(.5, 0, -.6)})
+
+func _blaze() -> void:
+	stage("dance", Vector3(-4, 0, 1.4)); for q: Array in [["beetle", 1.4, -.8], ["mite", .4, .9], ["mite", 2.6, .8], ["mite", 3.2, -1.2], ["beetle", 3.4, .4], ["mite", 1.6, -2.6], ["mite", 2.2, 2.0], ["shell", 4.8, -.8]]: foe(q[0], q[1], q[2])
+	A.meter = T.v.twin_need * .5; await go(.25, {"move": Vector3(1, 0, -.2), "at": Vector3(2, 0, 0)}); await go(1.0, {"blaze_p": 1, "at": Vector3(2.2, 0, -.2)}); await go(1.1, {"at": Vector3(3, 0, 0)})
 
 ## Shoot on the run, dash in, three cuts, follow it up, three cuts in the air, smash it into its friends, keep going.
 func _combos() -> void:

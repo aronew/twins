@@ -3,19 +3,21 @@ extends Node3D
 ## The one rule: a dash cancels anything, and no press is ever lost.
 
 const T := preload("res://tune.gd"); const Hero := preload("res://hero.gd"); const Fx := preload("res://fx.gd")
-enum {FREE, DASH, LEAP, SLAM, SPIKE, FALL, DOWN, AIR}
+enum {FREE, DASH, LEAP, SLAM, SPIKE, FALL, DOWN, AIR, BLAZE}
+const RISE := .17; const HURL := .50; const TOP := 3.2   # Foxfire: seconds up, seconds until the throw, metres high
 const CUTS := ["cut0", "cut1", "cut2"]
 var A   # the arena
 var rig: Node3D
 var pos := Vector3.ZERO; var vel := Vector3.ZERO; var aim := Vector3.RIGHT; var aim_at := Vector3(5, .6, 0)
 var state := FREE; var st := 0.0; var hearts := 3; var safe := 0.0; var charges := 2.0; var loaded := 0
-var b_dash := 0.0; var b_blade := 0.0; var b_swap := 0.0; var b_fire := 0.0; var b_twin := 0.0   # presses still waiting to be used
+var b_dash := 0.0; var b_blade := 0.0; var b_swap := 0.0; var b_fire := 0.0; var b_twin := 0.0; var b_blaze := 0.0   # presses still waiting to be used
 var held := 0.0; var held_used := false; var firing := false
 var from := Vector3.ZERO; var to := Vector3.ZERO; var dir := Vector3.RIGHT; var dur := .16; var high := 0.0; var missed := false; var meteor := false; var span := 0.0
 var since_dash := 9.0; var boost := 0.0; var slashing := false; var slash_hit: Array = []; var slid := 0.0; var slip_done := false
 var cut_i := -1; var cut_t := -1.0; var cut_done := false; var cut_next := false; var cut_dir := Vector3.RIGHT; var combo := 0.0; var cuts_hit := 0; var cutting: Node3D; var slide := Vector3.ZERO; var slide_left := 0.0
 var gun_wait: Array[float] = [0.0, .1]; var target: Node3D; var air_n := 0; var air_t := 0.0; var air_side := Vector3.LEFT; var air_hit := false; var launched: Node3D; var land_t := 0.0; var ghost_t := 0.0; var look := Vector3.RIGHT; var look_t := 0.0; var through: Node3D
 var history: Array = []; var events: Array = []; var clock := 0.0; var last_safe := Vector3.ZERO
+var thrown := false; var diving := false; var mark_at := Vector3.ZERO; var aim_ring: Array = []
 
 func setup(arena) -> void:
 	A = arena; rig = Hero.new(); add_child(rig); rig.build("kit")
@@ -25,11 +27,13 @@ func reset(p: Vector3) -> void:
 
 ## Presses are remembered for a moment, even while the world is frozen.
 func listen(it: Dictionary, rt: float, frozen: bool) -> void:
-	if not frozen: b_dash -= rt; b_blade -= rt; b_swap -= rt; b_fire -= rt; b_twin -= rt
+	if not frozen: b_dash -= rt; b_blade -= rt; b_swap -= rt; b_fire -= rt; b_twin -= rt; b_blaze -= rt
+	if state == BLAZE: b_dash = maxf(b_dash, .05 if b_dash > 0 else 0.0)   # a dash pressed up there waits for the ground
 	if it.dash_p: b_dash = .14
 	if it.swap_p: b_swap = .12
 	if it.fire_p: b_fire = .12
 	if it.twin_p: b_twin = .2
+	if it.blaze_p: b_blaze = .35
 	if it.blade_p:
 		b_blade = .16; held = 0; held_used = false
 		if cut_t >= 0: cut_next = true
@@ -41,7 +45,7 @@ func listen(it: Dictionary, rt: float, frozen: bool) -> void:
 
 func busy_cutting() -> bool: return cut_t >= 0 and cut_t < .13 or state == AIR and air_t < .12
 func up() -> bool: return pos.y > .7
-func can_be_hit() -> bool: return safe <= 0 and state != FALL and state != DOWN and state != AIR and not up()
+func can_be_hit() -> bool: return safe <= 0 and state != FALL and state != DOWN and state != AIR and state != BLAZE and not up()
 
 func step(dt: float, it: Dictionary) -> void:
 	st += dt; clock += dt; since_dash += dt; safe = maxf(0, safe - dt); boost = maxf(0, boost - dt); combo = maxf(0, combo - dt); land_t = maxf(0, land_t - dt)
@@ -55,11 +59,13 @@ func step(dt: float, it: Dictionary) -> void:
 		SPIKE: _spike(dt)
 		FALL: _fall(dt)
 		AIR: _air(dt, it)
+		BLAZE: _blaze(dt)
 	if state == FREE and A.ground(pos) >= 0: last_safe = Vector3(pos.x, 0, pos.z)
 	if state != FALL and state != DOWN:
 		_guns(dt)
 		if b_swap > 0 and A.echo.swap(): b_swap = 0
-		if b_twin > 0 and A.twin_ready(): b_twin = 0; A.twin_strike()
+		if b_twin > 0 and A.twin_ready() and state != BLAZE: b_twin = 0; A.twin_strike()
+		if b_blaze > 0 and A.blaze_ready() and state in [FREE, DASH, AIR]: _start_blaze()
 	history.append([clock, pos, aim, events]); events = []
 	while history.size() and history[0][0] < clock - 5.0: history.pop_front()
 
@@ -136,6 +142,7 @@ func _land_cut() -> void:
 	var third := cut_i == 2; var reach: float = T.v.cut_reach * (1.15 if third else 1.0); var arc := deg_to_rad(T.v.cut_arc); var name_: String = CUTS[cut_i]
 	A.fx.slash(pos if not is_instance_valid(through) else Vector3(through.pos.x, .2, through.pos.z) - cut_dir * .7, cut_dir, name_, reach + (.55 if third else .35), Fx.GOLD if third else Fx.CYAN, .27 if third else .20, 1.15 if third else 1.0)
 	events.append(["cut", cut_i, cut_dir])
+	if third: A.fx.scar(pos + cut_dir * .5, pos + cut_dir * (reach + 1.6), .34); A.fx.slash(pos, cut_dir, name_, reach + 1.3, Fx.GOLD, .20, .45)
 	var hits: Array = A.in_arc(pos, cut_dir, reach, arc); var landed := 0
 	if is_instance_valid(through) and not through.gone and not hits.has(through): hits.append(through)
 	for f: Node3D in hits:
@@ -152,6 +159,7 @@ func _land_cut() -> void:
 ## What a blade does where it meets a body: a thin cut of light, sparks thrown along the swing, and a flash on the floor.
 func contact(f: Node3D, d: Vector3, name_: String, c := Fx.CYAN) -> void:
 	var q: Array = Hero.SWINGS[name_]; var along: Vector3 = Basis.looking_at(d, Vector3.UP) * Hero.plane(name_, d) * Vector3(signf(q[2] - q[1]), 0, 0)
+	var out := (along + d * .7).normalized(); var big := 1.0 if c != A.echo.HUE else .62; A.fx.gush(f.center() - out * f.r * .3, out, (.95 + f.r * .8) * big); A.fx.bleed(f.center(), (5 + f.r * 5) * big * big, out, 9, .062 + f.r * .025); A.sfx.play("splat", .5, 1.25 - f.r * .3, .12, .05)
 	A.fx.slit(f.center(), along, 1.3 + f.r * 1.2, Fx.WHITE if c == Fx.CYAN else c); A.fx.burst(f.center(), 9, c, 15, (along + d * .5).normalized(), .06, 3); A.fx.light(f.pos, c, 2.6, .10)
 
 func load_up(n: int) -> void: loaded = mini(int(T.v.load_max), loaded + n)
@@ -163,9 +171,9 @@ func _gun_cut() -> void:
 	for f: Node3D in A.in_arc(pos, d, 4.6, 1.3):
 		if f.hurt(60.0 * (T.v.load_dmg if strong else 1.0), "loaded", pos, "kit"): hit = true
 		f.push(d * 17); f.stun(.1)
-	var m := pos + d * .9 + Vector3(0, 1.0, 0); A.fx.star(m, 1.9, Fx.GOLD, .12); A.fx.burst(m, 34, Fx.GOLD, 26, d, .08, 2); A.fx.puff(pos + d * 1.6, 5, Color(.5, .45, .45), 4); A.fx.light(pos + d * 2, Fx.GOLD, 6, .16, 9); A.sfx.play("clap", 1.2); A.sfx.play("loaded")
+	var m := pos + d * .9 + Vector3(0, 1.0, 0); A.fire.muzzle(m - d * .3, d, 6.4, 0.0); A.fire.boom(pos + d * 2.8 + Vector3(0, .7, 0), 1.5, 0.0, .6); A.fx.scar(pos + d * 1.0, pos + d * 4.6, .55, Fx.GOLD, 1.6); A.fx.burst(m, 34, Fx.GOLD, 26, d, .08, 2); A.fx.puff(pos + d * 1.6, 5, Color(.5, .45, .45), 4); A.fx.light(pos + d * 2, Fx.GOLD, 6, .16, 9); A.sfx.play("clap", 1.2); A.sfx.play("loaded")
 	vel = -d * 13; slid = .16; safe = maxf(safe, .18); gun_wait = [.12, .2]; A.kick(d * .40); A.rumble(.8, .12); rig.kick(0); rig.kick(1)
-	if hit: A.freeze(.06); A.did("guncut", pos)
+	if hit: A.impact(pos + d * 2.4 + Vector3(0, .8, 0), Color(1.0, .42, .04)); A.freeze(.07, true); A.did("guncut", pos)
 
 ## Up after an enemy you launched. Each press cuts through it to the other side, and the last one drives it into the floor.
 func _start_air() -> void:
@@ -225,7 +233,9 @@ func _slash_now() -> void:
 
 func _slash_show() -> void:
 	A.fx.line(from - dir * .8 + Vector3(0, .9, 0), pos + dir * 1.8 + Vector3(0, .9, 0), .85, Fx.CYAN, .30, 1, 1.2); A.fx.slash(pos - dir * .3, dir, "dash", 2.5, Fx.CYAN, .24); events.append(["slash", 0, dir, from, pos])
-	A.shots.cut_line(from, pos)
+	A.fx.scar(from + dir * .6, pos + dir * 1.4, .26, Fx.CYAN); A.shots.cut_line(from, pos)
+	for f: Node3D in slash_hit:   # the cuts you did not see open a moment later
+		for i in 3: A.fx.later(.05 + i * .035, func() -> void: if is_instance_valid(f) and not f.gone: var a := randf() * PI; A.fx.slit(f.center(), Vector3(cos(a), sin(a) * .8, -sin(a) * .5), 1.0 + f.r, Fx.CYAN, .12); A.fx.bleed(f.center(), 2, Vector3(cos(a), 0, -sin(a)), 8))
 	if slash_hit.size(): load_up(1); A.kick(dir * .28); A.freeze(.045); A.rumble(.5, .08); A.did("slash", pos)
 
 func _leap(dt: float) -> void:
@@ -253,6 +263,46 @@ func _aim_meteor() -> void:
 	if not best: return
 	var at: Vector3 = A.push_out(best.pos - dir * (best.r + .7), .4); if A.ground(at) != A.ground(to): return
 	var here := Vector3(pos.x, 0, pos.z); to = at; from = (here - at * k) / (1.0 - k)
+
+# --- Foxfire: up, a ball of fire grows overhead while the world crawls, and down it goes
+
+func palms() -> Vector3: return (rig.limbs[1].global_transform * Vector3(0, .26, 0) + rig.limbs[3].global_transform * Vector3(0, .26, 0)) * .5
+
+func _start_blaze() -> void:
+	b_blaze = 0; A.pay_blaze(); state = BLAZE; st = 0; from = A.back_on(A.push_out(Vector3(pos.x, 0, pos.z), .4)); thrown = false; diving = false; slashing = false; missed = false; meteor = false; launched = null; safe = maxf(safe, 1.2)
+	cut_t = -1; cut_i = -1; combo = 0; slide_left = 0; slid = 0; vel = Vector3.ZERO; b_blade = 0; rig.swing = ""; mark_at = _best_spot(); aim_ring = A.fx._shape(4, Transform3D(Basis().scaled(Vector3(.1, 1, .1)), mark_at + Vector3(0, .06, 0)), HURL + .12, Fx.GOLD)
+	A.fx.ring(from, 2.6, Fx.GOLD, .30); A.fx.puff(from, 9, Color(.42, .44, .60), 6); A.fx.chips(from, 8, Color(.32, .42, .56), 6, Vector3.ZERO, .14); A.fx.burst(from + Vector3(0, .1, 0), 16, Fx.GOLD, 12, Vector3.ZERO, .06, 9); A.kick(Vector3(0, 0, -.22)); A.rumble(.4, .5); A.sfx.play("leap", 1.0, 1.1); A.sfx.play("charge", 1.1)
+
+## Lands where it burns the most, close to where you point.
+func _best_spot() -> Vector3:
+	var d: Vector3 = aim_at - from; d.y = 0; var at: Vector3 = from + d.limit_length(8.5); var best := at; var top := 0.0; var r: float = T.v.blaze_size * .8
+	for f: Node3D in A.foes:
+		if f.gone or f.waiting() or Vector2(f.pos.x - at.x, f.pos.z - at.z).length() > 4.0: continue
+		var p := Vector3(f.pos.x, 0, f.pos.z); var mid := Vector3.ZERO; var n := 0
+		for o: Node3D in A.near(p, r): mid += Vector3(o.pos.x, 0, o.pos.z); n += 1
+		var s := n - p.distance_to(at) * .22
+		if n and s > top: top = s; best = mid / n
+	return A.back_on(best)
+
+func _blaze(dt: float) -> void:
+	vel = Vector3.ZERO
+	if not thrown:
+		var k := minf(1, st / RISE); pos = from + Vector3(0, TOP * (1.0 - pow(1.0 - k, 2.6)) + .16 * smoothstep(RISE, HURL, st), 0); mark_at = mark_at.lerp(_best_spot(), 1.0 - exp(-dt * 16)); dir = mark_at - from; dir.y = 0; dir = dir.normalized() if dir.length() > .3 else aim
+		if st < RISE + .05: _trail(dt, .032, .20)
+		else:   # sparks drawn into the ball
+			for i in 2: var o := Vector3(randfn(0, 1), randfn(0, 1), randfn(0, 1)).normalized() * randf_range(1.6, 2.8); A.fx.bits.append([A.fire.held.global_position + o, -o * 8.5, Fx.GOLD, 0.0, .15, .055, 0, randf()])
+		if aim_ring.size() and is_instance_valid(aim_ring[0]): var r: float = T.v.blaze_size * smoothstep(0.0, .18, st); aim_ring[0].global_transform = Transform3D(Basis().scaled(Vector3(maxf(r, .1), 1, maxf(r, .1))), mark_at + Vector3(0, .06, 0))
+		if st < HURL: return
+		thrown = true; st = 0; b_blade = 0; A.fire.hurl(palms() + Vector3(0, .9, 0), mark_at, 1.0, "kit"); A.sfx.play("hurl", 1.1); A.fx.star(palms() + Vector3(0, .9, 0), 1.8, Fx.GOLD, .10); A.kick(dir * .25); events.append(["blaze", 0, dir, mark_at]); A.did("blaze", mark_at); return
+	if b_blade > 0 and not diving and st > .08: b_blade = 0; diving = true; to = A.back_on(A.push_out(mark_at, .4)); from = pos; st = 0; safe = maxf(safe, .4); rig.strike("slam", .34, dir); A.sfx.play("draw", .8)
+	if diving:
+		var k := minf(1, st / .13); pos = from.lerp(to, k * k * .6 + k * .4); _trail(dt, .022)
+		if k >= 1: pos = to; _touch_down(.16); A.shock(pos, T.v.slam_size * 1.1, T.v.slam_dmg, "slam", 7.5, true); load_up(3); held_used = true; A.did("dive", pos)
+		return
+	var fall := clampf((st - .15) / .17, 0, 1); pos = Vector3(from.x, (TOP + .16 + .30 * sin(minf(st / .15, 1) * PI * .5)) * (1.0 - fall * fall), from.z) - dir * .5 * minf(st / .3, 1); pos = Vector3(pos.x, pos.y, pos.z)
+	if fall >= 1: pos = A.back_on(A.push_out(Vector3(pos.x, 0, pos.z), .38)); _touch_down(.09); A.fx.puff(pos, 6); A.sfx.play("land", .7)
+
+func _touch_down(t: float) -> void: pos.y = 0; state = FREE; st = 0; since_dash = 9; boost = .15; safe = maxf(safe, .25); rig.squash(1); land_t = t; aim_ring = []
 
 # --- slam and spike
 
@@ -302,7 +352,7 @@ func _fall(dt: float) -> void:
 
 func _guns(dt: float) -> void:
 	for i in 2: gun_wait[i] -= dt
-	if not firing or busy_cutting() or state == SLAM or state == SPIKE or state == AIR and air_n > 0: return
+	if not firing or busy_cutting() or state == SLAM or state == SPIKE or state == BLAZE or state == AIR and air_n > 0: return
 	var both: bool = not A.echo.has_gun()
 	for i in 2:
 		if gun_wait[i] > 0 or i == 1 and not both: continue
@@ -345,6 +395,7 @@ func show_body(dt: float) -> void:
 		SPIKE: rig.mood = "slam"; spin = -TAU * smoothstep(0, 1, st / .09)
 		FALL: rig.mood = "fall"; spin = st * 7
 		AIR: rig.mood = "air"
+		BLAZE: rig.mood = "slam" if diving else "hurl" if thrown else "blaze"; spin = TAU * smoothstep(0.0, .85, st / (RISE + .10)) if not thrown else 0.0; look = dir; look_t = 0
 	if state == FREE and pos.y > .15: rig.mood = "air"
 	if land_t > 0 and state == FREE and not (on and rig.swing_t < .05): rig.mood = "land"
 	if A.twin_t >= 0: rig.mood = "draw"; rig.swing = ""

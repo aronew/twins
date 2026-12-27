@@ -1,11 +1,11 @@
 extends Node3D
 ## Everything that flashes, flies and fades: sword arcs, cuts, sparks, dust, light, afterimages, and enemies coming apart.
 
-const SH := preload("res://fx.gdshader"); const SLASH := preload("res://slash.gdshader"); const GHOST := preload("res://ghost.gdshader"); const BIT := preload("res://bit.gdshader")
+const SH := preload("res://fx.gdshader"); const SLASH := preload("res://slash.gdshader"); const GHOST := preload("res://ghost.gdshader"); const BIT := preload("res://bit.gdshader"); const BLOOD := preload("res://blood.gdshader")
 const Hero := preload("res://hero.gd"); const Rig := preload("res://rig.gd")
 const CYAN := Color(.16, .78, 1.0); const GOLD := Color(1.0, .60, .16); const CORAL := Color(1.0, .30, .22); const WHITE := Color(.86, .95, 1); const PINK := Color(1.0, .07, .33); const VIOLET := Color(.55, .40, 1.0); const EMBER := Color(1.0, .42, .10)
 var live: Array = []        # [node, material, age, life]
-var bits: Array = []        # [pos, vel, colour, age, life, width, kind, seed]   kind: 0 spark, 1 dust, 2 chip
+var bits: Array = []        # [pos, vel, colour, age, life, width, kind, seed]   kind: 0 spark, 1 dust, 1.5 ember, 2 chip, 3 blood
 var gems: Array = []        # [pos, vel, age]
 var ghosts: Array = []      # [node, material, age, life]
 var wrecks: Array = []      # [pieces, age, life]   piece: [node, materials, turn axis, turn speed, vel, plane normal]
@@ -13,6 +13,7 @@ var lamps: Array = []       # [light, left, life, strength]
 var cam: Camera3D; var got := 0; var grain: ImageTexture; var isles: Array = []   # [middle, half width, half depth, turn]
 var _spark := MultiMeshInstance3D.new(); var _chip := MultiMeshInstance3D.new(); var _quad := QuadMesh.new(); var _flat := PlaneMesh.new(); var _strip := PlaneMesh.new()
 signal gem_got
+var gore := 1.0; var stains := MultiMeshInstance3D.new(); var _stain_mat: ShaderMaterial; var _next := 0; var now := 0.0; var soon: Array = []   # soon: [time left, what to do]
 
 func _ready() -> void:
 	var n := FastNoiseLite.new(); n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH; n.frequency = .035; n.fractal_octaves = 4; var im := n.get_seamless_image(128, 128); im.generate_mipmaps(); grain = ImageTexture.create_from_image(im)
@@ -22,6 +23,8 @@ func _ready() -> void:
 		var node: MultiMeshInstance3D = q[0]; node.multimesh = mm; node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; node.custom_aabb = AABB(Vector3(-90, -30, -90), Vector3(180, 80, 180)); add_child(node)
 		if node == _spark: var m := ShaderMaterial.new(); m.shader = BIT; m.set_shader_parameter("grain", grain); m.render_priority = 3; node.material_override = m
 		else: var m := StandardMaterial3D.new(); m.vertex_color_use_as_albedo = true; m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED; node.material_override = m
+	var sm := MultiMesh.new(); sm.transform_format = MultiMesh.TRANSFORM_3D; sm.use_custom_data = true; sm.mesh = _flat; sm.instance_count = 150; _stain_mat = ShaderMaterial.new(); _stain_mat.shader = BLOOD; _stain_mat.set_shader_parameter("mode", 1); _stain_mat.set_shader_parameter("grain", grain); _stain_mat.render_priority = -1
+	stains.multimesh = sm; stains.material_override = _stain_mat; stains.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; stains.custom_aabb = AABB(Vector3(-90, -30, -90), Vector3(180, 80, 180)); add_child(stains); _dry()
 	for i in 6: var l := OmniLight3D.new(); l.omni_range = 7; l.light_energy = 0; l.visible = false; l.omni_attenuation = 1.4; add_child(l); lamps.append([l, 0.0, 1.0, 0.0])
 	for i in 9:
 		var root := Node3D.new(); root.visible = false; add_child(root); var m := ShaderMaterial.new(); m.shader = GHOST; m.render_priority = 1
@@ -48,6 +51,43 @@ func line(a: Vector3, b: Vector3, w: float, c := CYAN, life := .24, mode := 1, p
 ## A thin cut across something, along the way the blade went. Reads as contact.
 func slit(p: Vector3, along: Vector3, size: float, c := CYAN, life := .16) -> void:
 	var d := along.normalized() * size; var o := cam.global_basis.z * 1.2 if cam else Vector3.ZERO; line(p - d + o, p + d + o, .34 * sqrt(size), c, life, 1, 1.3)
+
+## Do something a moment from now. A cut enemy bursts after it has come apart, not before.
+func later(t: float, what: Callable) -> void: soon.append([t, what])
+
+func _isle_at(p: Vector3, room := 0.0) -> Array:
+	for q: Array in isles:
+		var o := (Vector2(p.x, p.z) - (q[0] as Vector2)) / Vector2(q[1] - room, q[2] - room); var a: float = wrapf(atan2(o.y, o.x) - q[3] * .3, -PI / 8, PI / 8)
+		if o.length() * cos(a) < .915: return q
+	return []
+
+func _dry() -> void: for i in 150: stains.multimesh.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ZERO), Vector3.ZERO))
+
+## A stain on the floor. It fades after a while, and never hangs over an edge.
+func stain(p: Vector3, size: float) -> void:
+	if gore <= 0: return
+	while size > .15 and _isle_at(p, size).is_empty(): size *= .6
+	if size <= .15: return
+	_next = (_next + 1) % 150; stains.multimesh.set_instance_transform(_next, Transform3D(Basis(Vector3.UP, randf() * TAU).scaled(Vector3(size, 1, size)), Vector3(p.x, .03, p.z))); stains.multimesh.set_instance_custom_data(_next, Color(randf(), now, randf_range(6, 9), 0))
+
+## Drops thrown along d. Without one they go everywhere. Some of them stain where they land.
+func bleed(p: Vector3, n: float, d := Vector3.ZERO, speed := 9.0, w := .07) -> void:
+	for i in roundi(n * gore):
+		if bits.size() > 860: return
+		var v := Vector3(randf() - .5, 0, randf() - .5).normalized() * randf_range(.25, .9) if d == Vector3.ZERO else d.normalized().rotated(Vector3.UP, randfn(0, .28)) * randf_range(.3, 1.2); v = v * speed + Vector3(0, randf_range(1.5, 5.5), 0); bits.append([p, v, Color(.62, .012, .045).lerp(Color(.30, .006, .03), randf()), 0.0, 1.2, w * randf_range(.5, 1.5), 3, randf()])
+
+## One long splash that follows the blade.
+func gush(p: Vector3, along: Vector3, size: float, life := .34) -> void:
+	if gore <= 0 or not cam: return
+	var z := cam.global_basis.z; var x := (along - z * along.dot(z)); if x.length() < .05: return
+	x = x.normalized(); var y := z.cross(x); var n := MeshInstance3D.new(); n.mesh = _quad; var m := ShaderMaterial.new(); m.shader = BLOOD; m.set_shader_parameter("seed", randf()); m.set_shader_parameter("grain", grain); m.render_priority = 1; n.material_override = m; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(n); n.global_transform = Transform3D(Basis(x * size, y * size, z), p + x * size + z * .6); live.append([n, m, 0.0, life])
+
+## The mark a heavy cut leaves in the stone: white hot, then black.
+func scar(a: Vector3, b: Vector3, w: float, c := GOLD, life := 2.2) -> void:
+	var d := b - a; d.y = 0; if d.length() < .2: return
+	var s := _shape(10, Transform3D(Basis.looking_at(d.normalized(), Vector3.UP) * Basis(Vector3.UP, PI * .5) * Basis().scaled(Vector3(d.length() * .5, 1, w)), Vector3((a.x + b.x) * .5, .05, (a.z + b.z) * .5)), life, c); var q := _isle_at((a + b) * .5, -1.0)
+	if q.size(): s[1].set_shader_parameter("isle", Vector4(q[0].x, q[0].y, q[1], q[2])); s[1].set_shader_parameter("turn", q[3] * .3)
 
 func ring(p: Vector3, r: float, c := WHITE, life := .34) -> void: _shape(2, Transform3D(Basis().scaled(Vector3(r, 1, r)), Vector3(p.x, maxf(p.y, 0) + .07, p.z)), life, c)
 func cracks(p: Vector3, r: float, c := GOLD, life := 1.5) -> void:
@@ -120,6 +160,9 @@ func _planes(w: Array) -> void:
 		for m: ShaderMaterial in q[1]: m.set_shader_parameter("slice", pl)
 
 func step(dt: float, home: Vector3) -> void:
+	now += dt; _stain_mat.set_shader_parameter("now", now); var due: Array = []
+	for q: Array in soon: q[0] -= dt; if q[0] <= 0: due.append(q)
+	for q: Array in due: soon.erase(q); (q[1] as Callable).call()
 	var i := live.size() - 1
 	while i >= 0:
 		var a: Array = live[i]; a[2] += dt
@@ -146,9 +189,13 @@ func step(dt: float, home: Vector3) -> void:
 		else:
 			if b[6] == 0: b[1] *= maxf(0, 1 - 5.5 * dt); b[1].y -= 12 * dt
 			elif b[6] == 1: b[1] *= maxf(0, 1 - 4.5 * dt)
+			elif b[6] == 1.5: b[1] += Vector3(sin(b[3] * 9 + b[7] * 20) * 9, 1, 0) * dt   # an ember rides the heat
 			else: b[1].y -= 24 * dt
 			b[0] += b[1] * dt
-			if b[6] != 1 and b[0].y < .05 and b[0].y > -.4 and b[1].y < 0: b[0].y = .05; b[1] = Vector3(b[1].x * .6, -b[1].y * .35, b[1].z * .6)
+			if b[6] == 3 and b[0].y < .05 and b[1].y < 0 and b[0].y > -.5:
+				if randf() < .32 and not _isle_at(b[0]).is_empty(): stain(b[0], b[5] * randf_range(3.0, 6.0))
+				b[3] = 9.0
+			if (b[6] == 0 or b[6] == 2) and b[0].y < .05 and b[0].y > -.4 and b[1].y < 0: b[0].y = .05; b[1] = Vector3(b[1].x * .6, -b[1].y * .35, b[1].z * .6)
 		i -= 1
 	_draw_bits(); i = gems.size() - 1
 	while i >= 0:
@@ -167,9 +214,10 @@ func _draw_bits() -> void:
 			if c < 260: cm.set_instance_transform(c, Transform3D(Basis(Vector3(b[7], 1, 1 - b[7]).normalized(), b[3] * 16.0 + b[7] * 9).scaled(Vector3.ONE * b[5] * minf(1, left * 2.5)), b[0])); cm.set_instance_color(c, b[2]); c += 1
 			continue
 		if n >= 890: continue
-		if b[6] == 0: _streak(mm, n, b[0], b[1], b[5] * left, clampf(b[1].length() * .035, .10, .9), z)
+		if b[6] == 3: _streak(mm, n, b[0], b[1], b[5], clampf(b[1].length() * .017, b[5] * 1.15, .26), z); mm.set_instance_color(n, b[2]); mm.set_instance_custom_data(n, Color(2, 1, 0, 0)); n += 1; continue
+		if b[6] == 0 or b[6] == 1.5: _streak(mm, n, b[0], b[1], b[5] * left, clampf(b[1].length() * .035, .10, .9), z)
 		else: mm.set_instance_transform(n, Transform3D(b0.scaled_local(Vector3.ONE * b[5] * (1.7 - left * .9)), b[0]))
-		mm.set_instance_color(n, b[2]); mm.set_instance_custom_data(n, Color(float(b[6]), minf(1, left * 1.6), b[7], b[7] * 3.7)); n += 1
+		mm.set_instance_color(n, b[2]); mm.set_instance_custom_data(n, Color(1.0 if b[6] == 1 else 0.0, minf(1, left * 1.6), b[7], b[7] * 3.7)); n += 1
 	for g: Array in gems:
 		if n >= 890: break
 		_streak(mm, n, g[0], g[1], .085, clampf(g[1].length() * .022, .10, .6), z); mm.set_instance_color(n, GOLD); mm.set_instance_custom_data(n, Color(0, 1, 0, 0)); n += 1
@@ -183,4 +231,4 @@ func clear() -> void:
 	for w: Array in wrecks: for q: Array in w[0]: q[0].queue_free()
 	for g: Array in ghosts: g[2] = 9.0; g[0].visible = false
 	for l: Array in lamps: l[1] = 0.0; l[0].visible = false
-	live.clear(); bits.clear(); gems.clear(); wrecks.clear()
+	live.clear(); bits.clear(); gems.clear(); wrecks.clear(); soon.clear(); _dry()

@@ -83,6 +83,8 @@ func animate(dt: float, vel: Vector3, spin := 0.0) -> void:
 		"slam": _to([Vector3(0, .90, 0), Vector3(-.2, 0, 0), Vector3(.25, 0, 0), Vector3(.1, 0, 0), Vector3(.12, 1.72, .12), Vector3(-.10, 1.66, .10), Vector3(.14, .40, .34), Vector3(-.14, .52, -.20)], 30)
 		"land": _to([Vector3(0, .42, -.10), Vector3(-.62, .25, 0), Vector3(-.30, 0, 0), Vector3(.55, 0, 0), Vector3(.30, .42, -.62), Vector3(-.58, .80, .42), Vector3(.24, .05, .46), Vector3(-.20, .05, -.36)], 40)
 		"air": _to([Vector3(0, .82, 0), Vector3(-.3, 0, 0), want[CHEST], want[HEAD], want[HR], want[HL], Vector3(.14, .30, .42), Vector3(-.16, .50, -.24)], 26)
+		"blaze": _to([Vector3(0, .90, .04), Vector3(.22, 0, 0), Vector3(.34, 0, 0), Vector3(.18, 0, 0), Vector3(.25, 1.76, -.02), Vector3(-.25, 1.76, -.02), Vector3(.15, .50, -.30), Vector3(-.13, .20, .34)], 26)
+		"hurl": _to([Vector3(0, .92, .10), Vector3(-.55, 0, 0), Vector3(-.80, 0, 0), Vector3(.75, 0, 0), Vector3(.17, .66, -.62), Vector3(-.17, .66, -.62), Vector3(.14, .46, .52), Vector3(-.16, .66, .40)], 44)
 		"draw": _to([Vector3(0, .50, .10), Vector3(-.30, -.7, 0), Vector3(-.42, -.45, 0), Vector3(.45, .9, 0), Vector3(-.26, .74, .14), Vector3(-.34, .72, .24), Vector3(.26, .05, -.42), Vector3(-.22, .05, .50)], 26)
 	var on := swinging(); var hand := Basis()
 	if on: hand = _swing_pose(); stiff = 46.0 if swing_t < .10 else 24.0
@@ -93,7 +95,7 @@ func animate(dt: float, vel: Vector3, spin := 0.0) -> void:
 	var up := hip.transform * chest.transform
 	for i in 2:
 		var s := 1.0 - 2.0 * i; var a := up * Vector3(.205 * s, .335, 0); var r := _bend(a, now[HR + i], .25, .26, Vector3(.7 * s, -1, .55)); _lay(limbs[i * 2], a, r[0]); _lay(limbs[i * 2 + 1], r[0], r[1])
-		var g := guns[i]; var kick_ := pow(recoil[i], 1.6); g.position = r[1]; g.rotation = Vector3(lerpf(-.55, 0, aim_k) + kick_ * .75, 0, 0) if not on else Vector3(-.4, 0, 0); g.visible = not (on and i == 0) and mood != "draw"
+		var g := guns[i]; var kick_ := pow(recoil[i], 1.6); g.position = r[1]; g.rotation = Vector3(lerpf(-.55, 0, aim_k) + kick_ * .75, 0, 0) if not on else Vector3(-.4, 0, 0); g.visible = not (on and i == 0) and not mood in ["draw", "blaze", "hurl"]
 		var b := hip.transform * Vector3(.085 * s, -.04, 0); var f: Array = _bend(b, now[FR + i], .37, .36, Vector3(.18 * s, .1, -1)); var foot := limbs[4 + i * 3 + 2]; _lay(limbs[4 + i * 3], b, f[0]); _lay(limbs[4 + i * 3 + 1], f[0], f[1]); foot.position = f[1]; foot.rotation = Vector3(-clampf((now[FR + i].y - .05) * 2.2, 0, 1.1) * (1.0 if now[FR + i].z > -.1 else -.3), hip.rotation.y * .6, 0)
 	sword.visible = on or mood == "slam" or mood == "draw"
 	if sword.visible: sword.position = limbs[1].transform * Vector3(0, .26, 0); sword.basis = hand if on else Basis.from_euler(Vector3(1.9, 0, 0)) if mood == "slam" else Basis.from_euler(Vector3(.25, PI - .5, 0)); sword.scale = Vector3.ONE * minf(1, .4 + swing_t * 14) if on else Vector3.ONE

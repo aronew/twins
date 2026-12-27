@@ -3,7 +3,7 @@ extends Control
 
 const T := preload("res://tune.gd"); const Fx := preload("res://fx.gd"); const Echo := preload("res://echo.gd")
 const INK := Color(.02, .04, .10); const PAPER := Color(1, .98, .95); const HEART := Color(1.0, .36, .42)
-const MOVES := [["daze", "Daze", "Shoot one enemy until it sparks"], ["launch", "Launch", "Blade, Blade, Blade"], ["air", "Air combo", "Launch, then keep pressing Blade"], ["juggle", "Juggle", "Launch, then hold Fire on it"], ["spike", "Spike", "Launch, then Dash and Blade"], ["guncut", "Gun-cut", "Blade, Blade, then tap Fire"], ["slash", "Dash slash", "Dash, and Blade during it"], ["slam", "Slam", "Hold Blade"], ["pinball", "Pinball", "Slam, then Fire at what flew up"], ["meteor", "Meteor", "Dash off an edge to another island, Blade in the air"], ["return", "Bullet cut", "Blade a pink diamond as it arrives"], ["cross", "Crossfire", "Dash past an enemy and keep firing"], ["slip", "Slipstream", "Dash through a bullet at the last moment"], ["ring", "Ring-out", "Knock one off the edge"], ["style", "", ""], ["twin", "Twin Strike", "Fill the gold bar, then use it"]]
+const MOVES := [["daze", "Daze", "Shoot one enemy until it sparks"], ["launch", "Launch", "Blade, Blade, Blade"], ["air", "Air combo", "Launch, then keep pressing Blade"], ["juggle", "Juggle", "Launch, then hold Fire on it"], ["spike", "Spike", "Launch, then Dash and Blade"], ["guncut", "Gun-cut", "Blade, Blade, then tap Fire"], ["slash", "Dash slash", "Dash, and Blade during it"], ["slam", "Slam", "Hold Blade"], ["pinball", "Pinball", "Slam, then Fire at what flew up"], ["meteor", "Meteor", "Dash off an edge to another island, Blade in the air"], ["return", "Bullet cut", "Blade a pink diamond as it arrives"], ["cross", "Crossfire", "Dash past an enemy and keep firing"], ["slip", "Slipstream", "Dash through a bullet at the last moment"], ["ring", "Ring-out", "Knock one off the edge"], ["blaze", "Foxfire", "Half a gold bar, then E or click the right stick"], ["dive", "Fire dive", "Blade, right after you throw the Foxfire"], ["style", "", ""], ["twin", "Twin Strike", "A full gold bar, then R or both bumpers"]]
 var A
 var font: FontVariation; var slant: FontVariation; var says: Array = []; var shown := 0; var bump := 0.0; var ticks := {}
 var menu := true; var cover := false; var plain := false; var caption := ""; var panel: PanelContainer; var note: Label; var sliders := {}
@@ -59,11 +59,13 @@ func _draw() -> void:
 	if caption != "": text(Vector2(40, z.y - 36), caption, 30, PAPER, slant, 5)
 	if plain: return
 	# style and meter
-	var need: float = T.v.twin_need; var bw := 320.0; var b := Vector2(z.x * .5 - bw * .5, z.y - 42); var full: bool = A.meter >= need
-	draw_rect(Rect2(b - Vector2(1, 1), Vector2(bw + 2, 6)), Color(INK, .75)); draw_rect(Rect2(b, Vector2(bw * A.meter / need, 4)), Fx.GOLD if not full or fmod(A.real, .3) < .2 else Color.WHITE)
+	var need: float = T.v.twin_need; var bw := 320.0; var b := Vector2(z.x * .5 - bw * .5, z.y - 42); var full: bool = A.meter >= need; var cost: float = T.v.blaze_cost; var lit: bool = A.meter >= need * cost and cost > 0
+	draw_rect(Rect2(b - Vector2(1, 1), Vector2(bw + 2, 6)), Color(INK, .75)); draw_rect(Rect2(b, Vector2(bw * A.meter / need, 4)), Fx.GOLD if lit else Color(.66, .52, .40)); if full and fmod(A.real, .3) > .2: draw_rect(Rect2(b, Vector2(bw, 4)), Color.WHITE)
+	if cost > .02 and cost < .98: draw_rect(Rect2(b + Vector2(bw * cost - 1.5, -4), Vector2(3, 12)), PAPER if lit else Color(.6, .6, .7))
 	text(Vector2(z.x * .5, b.y - (36 if not plain else 14)), Echo.NAMES[A.style], 26, PAPER, slant, 5, 1)
-	if not plain: text(Vector2(z.x * .5, b.y - 12), Echo.HOW[A.style], 17, SOFT, font, 4, 1)
+	if not plain: text(Vector2(z.x * .5, b.y - 20), Echo.HOW[A.style], 17, SOFT, font, 4, 1)
 	if not plain: text(Vector2(z.x * .5, b.y + 28), _keys(), 15, SOFT, font, 4, 1)
+	if lit: text(Vector2(b.x - 16, b.y + 7), "Foxfire: " + ("click right stick" if A.pad else "E"), 18, Fx.GOLD, font, 4, 2)
 	if full: text(Vector2(b.x + bw + 16, b.y + 7), "Twin Strike: " + ("both bumpers" if A.pad else "R"), 18, Fx.GOLD)
 	if says.size():
 		var t: float = A.real - says[0][1]
@@ -95,12 +97,12 @@ func _menu(z: Vector2) -> void:
 	if cover: draw_line(Vector2(2, 2), Vector2(9, 9), INK, 5, true); draw_colored_polygon(PackedVector2Array([Vector2(9, 2), Vector2(16, 2), Vector2(9, 9)]), INK)   # part of the warm-up
 	draw_rect(Rect2(Vector2.ZERO, z), Color(.03, .05, .12, 1.0 if cover else .86)); var x := z.x * .5; var top := z.y * .5 - 430; var soft := Color(.86, .84, .97)
 	text(Vector2(x, top + 84), "TWINS", 92, PAPER, slant, 16, 1); text(Vector2(x, top + 124), "Feel test", 25, Fx.CYAN, font, 6, 1)
-	var rows := [["Move", "W A S D", "Left stick"], ["Aim", "Mouse", "Right stick"], ["Fire", "Left mouse", "Right trigger"], ["Blade", "Right mouse", "Right bumper"], ["Dash", "Space", "Left trigger"], ["Swap", "Q or Left Shift", "Left bumper"], ["Twin Strike", "R", "Both bumpers"], ["Fighting style", "1 to 6", "D-pad left, right"], ["Guns", "G", "D-pad up"], ["Fight or practice", "T", "D-pad down"], ["Sliders", "Tab", "Back"], ["Fullscreen", "F", ""]]
+	var rows := [["Move", "W A S D", "Left stick"], ["Aim", "Mouse", "Right stick"], ["Fire", "Left mouse", "Right trigger"], ["Blade", "Right mouse", "Right bumper"], ["Dash", "Space", "Left trigger"], ["Swap", "Q or Left Shift", "Left bumper"], ["Foxfire", "E", "Click right stick"], ["Twin Strike", "R", "Both bumpers"], ["Fighting style", "1 to 6", "D-pad left, right"], ["Guns", "G", "D-pad up"], ["Fight or practice", "T", "D-pad down"], ["Sliders", "Tab", "Back"], ["Fullscreen", "F", ""]]
 	var a := x - 700; var y := top + 186; text(Vector2(a, y), "Controls", 26, Fx.GOLD); text(Vector2(a + 190, y), "Keyboard", 19, soft, font, 4); text(Vector2(a + 370, y), "Gamepad", 19, soft, font, 4)
-	for r: Array in rows: y += 36; text(Vector2(a, y), r[0], 21); text(Vector2(a + 190, y), r[1], 19, soft, font, 4); text(Vector2(a + 370, y), r[2], 19, soft, font, 4)
+	for r: Array in rows: y += 35; text(Vector2(a, y), r[0], 21); text(Vector2(a + 190, y), r[1], 19, soft, font, 4); text(Vector2(a + 370, y), r[2], 19, soft, font, 4)
 	var b := x - 60; y = top + 186; text(Vector2(b, y), "Moves", 26, Fx.GOLD)
-	for m: Array in MOVES: y += 32; var q := _move(m); var done: bool = ticks.has(m[0]); text(Vector2(b, y), q[0], 20, Color(.45, 1, .8) if done else PAPER); text(Vector2(b + 190, y), q[1], 18, soft, font, 4)
-	var d: Dictionary = A.dealt; var sum: float = d.gun + d.blade + d.echo + d.other; y = top + 760
+	for m: Array in MOVES: y += 29; var q := _move(m); var done: bool = ticks.has(m[0]); text(Vector2(b, y), q[0], 20, Color(.45, 1, .8) if done else PAPER); text(Vector2(b + 190, y), q[1], 18, soft, font, 4)
+	var d: Dictionary = A.dealt; var sum: float = d.gun + d.blade + d.echo + d.other; y = top + 778
 	text(Vector2(x, y), "Getting ready" if cover else "Click to play" if not A.pad else "Press A to play", 42, Color.WHITE if fmod(Time.get_ticks_msec() * .001, 1.0) < .6 else Fx.CYAN, slant, 10, 1)
 	if sum > 500: text(Vector2(x, y + 44), "Your damage: guns %d%%, blade %d%%, Echo %d%%.   Dashes toward an enemy: %d%%" % [roundi(d.gun / sum * 100), roundi(d.blade / sum * 100), roundi(d.echo / sum * 100), roundi(100.0 * A.dashes_in / maxi(A.dashes, 1))], 20, PAPER, font, 5, 1)
 

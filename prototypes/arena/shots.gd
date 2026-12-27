@@ -42,7 +42,9 @@ func step(dt: float, foe_dt: float) -> void:
 					dead = true; var d: Vector3 = b[1].normalized(); d.y = 0
 					var how := "loaded" if b[7] else "shot"
 					if f.hurt(b[4], how, b[6], b[5]):
-						A.fx.burst(b[0], 9 if b[7] else 4, Fx.GOLD if b[7] else Fx.CYAN, 15 if b[7] else 11, d, .06 if b[7] else .045); A.fx.star(b[0], 1.2 if b[7] else .62, Fx.GOLD if b[7] else Fx.CYAN, .08); A.sfx.play("tick", .55, 1.0, .12, .03)
+						A.fx.burst(b[0], 9 if b[7] else 4, Fx.GOLD if b[7] else Fx.CYAN, 15 if b[7] else 11, d, .06 if b[7] else .045); A.fx.bleed(b[0], 1.6 if not b[7] else 5.0, d, 7.5, .055); if b[7]: A.fire.boom(b[0], .85, 0.0, .5)
+						else: A.fx.star(b[0], .8, Fx.CYAN if b[5] == "kit" else A.echo.HUE, .07)
+						A.sfx.play("tick", .55, 1.0, .12, .03)
 						if b[7]: f.fling(d * T.v.load_push); A.sfx.play("kick", .5, 1.3)
 						else: f.push(d * (.9 if A.guns.has("clap") else .45))
 						f.lift()
@@ -101,7 +103,7 @@ func show_all() -> void:
 		mm.set_instance_transform(n, Transform3D(b.scaled_local(Vector3.ONE * r), e[0])); mm.set_instance_custom_data(n, Color(e[3], 0, 0, 0)); n += 1
 		if A.ground(e[0]) >= 0: sm.set_instance_transform(s, Transform3D(Basis().scaled(Vector3(.24, 1, .24)), Vector3(e[0].x, .03, e[0].z))); s += 1
 	for m: Array in mine:
-		var x: Vector3 = m[1].normalized(); var y := x.cross(b.z).normalized(); var l := 1.15 if m[7] else .80; var w := .34 if m[7] else .19
+		var x: Vector3 = m[1].normalized(); var y := x.cross(b.z).normalized(); var l := 1.45 if m[7] else 1.05; var w := .42 if m[7] else .25
 		mm.set_instance_transform(n, Transform3D(Basis(x * l, y * w, b.z), m[0] - x * l * .4)); mm.set_instance_custom_data(n, Color(m[3], 1.0 if m[5] == "echo" else 0.0, 0, 0)); n += 1
 		if n > 690: break
 	mm.visible_instance_count = n

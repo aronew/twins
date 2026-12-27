@@ -1,7 +1,7 @@
 // Flat effects on one quad. Light is added on top of a little darkening, so it stays bright on any floor.
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, blend_premul_alpha;
-uniform int mode = 0;          // 1 cut, 2 shockwave, 3 flare, 4 warning circle, 5 warning lane, 6 soft shadow, 7 dash streak, 8 cracks, 9 wire
+uniform int mode = 0;          // 1 cut, 2 shockwave, 3 flare, 4 warning circle, 5 warning lane, 6 soft shadow, 7 dash streak, 8 cracks, 9 wire, 10 a cut in the stone
 uniform float t = 0.0; uniform vec4 tint : source_color = vec4(0.2, 0.8, 1.0, 1.0); uniform float seed = 0.0; uniform float power = 1.0;
 uniform vec4 isle = vec4(0.0); uniform float turn = 0.0; varying vec3 w;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
@@ -32,6 +32,11 @@ void fragment() {
 		float reach = 0.55 + 0.45 * fract(sin(floor(jag) * 12.9 + seed) * 43758.5); float wd = 0.16 * (1.0 - r / reach); if (r > reach) discard;
 		float line = 1.0 - smoothstep(wd * 0.5, wd, (1.0 - ray)); float dark = line * (1.0 - smoothstep(0.6, 1.0, t)); float heat = line * (1.0 - smoothstep(0.0, 0.4, t));
 		ALBEDO = c * heat * 1.6 + vec3(0.01, 0.01, 0.03) * dark; ALPHA = max(dark * 0.8, heat); k = -1.0;
+	} else if (mode == 10) {
+		vec2 q = (w.xz - isle.xy) / max(isle.zw, 0.01); float io = mod(atan(q.y, q.x) - turn + 0.3927, 0.7854) - 0.3927; if (isle.z > 0.0 && length(q) * cos(io) > 0.915) discard;
+		float n = texture(grain, vec2(UV.x * 0.9 + seed, 0.4)).r; float wd = pow(max(1.0 - p.x * p.x, 0.0), 0.6) * (0.16 + 0.34 * n); float d = abs(p.y + (n - 0.5) * 0.25); if (d > wd * 2.4) discard;
+		float dark = (1.0 - smoothstep(wd * 0.85, wd, d)) * (1.0 - smoothstep(0.70, 1.0, t)); float hot = 1.0 - smoothstep(0.0, 0.32, t); float core = 1.0 - smoothstep(wd * 0.35, wd * 0.75, d);
+		ALBEDO = mix(c, vec3(1.0), core * hot) * (core * 1.5 + exp(-d * 9.0) * 0.35) * hot + vec3(0.012, 0.012, 0.03) * dark; ALPHA = max(dark * 0.88, core * hot); k = -1.0;
 	} else { float d = abs(p.y); k = (1.0 - smoothstep(0.10, 0.22, d)) * 1.5 + exp(-d * 5.0) * 0.7 * (0.7 + 0.5 * texture(grain, vec2(UV.x * 2.0 - TIME * 3.0, 0.2)).r); }
 	if (k >= 0.0) { k *= power; ALBEDO = mix(c, vec3(1.0), smoothstep(0.75, 1.35, k)) * k; ALPHA = clamp(k * cover, 0.0, 1.0); }
 }
