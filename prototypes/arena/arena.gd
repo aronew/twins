@@ -2,11 +2,11 @@ extends Node3D
 ## The feel test. Plain shapes, real timing. Holds the world, the camera, time itself, the waves, and the rules everyone shares.
 
 const T := preload("res://tune.gd"); const Rig := preload("res://rig.gd"); const Fx := preload("res://fx.gd"); const Sfx := preload("res://sfx.gd")
-const Kit := preload("res://kit.gd"); const Echo := preload("res://echo.gd"); const Foe := preload("res://foe.gd"); const Shots := preload("res://shots.gd"); const Hud := preload("res://hud.gd"); const Power := preload("res://power.gd"); const Deck := preload("res://deck.gd"); const Cards := preload("res://cards.gd"); const World := preload("res://world.gd"); const Rides := preload("res://rides.gd")
+const Kit := preload("res://kit.gd"); const Echo := preload("res://echo.gd"); const Foe := preload("res://foe.gd"); const Shots := preload("res://shots.gd"); const Hud := preload("res://hud.gd"); const Power := preload("res://power.gd"); const Deck := preload("res://deck.gd"); const Cards := preload("res://cards.gd"); const World := preload("res://world.gd"); const Rides := preload("res://rides.gd"); const Path := preload("res://path.gd"); const Loot := preload("res://loot.gd"); const Run := preload("res://run.gd"); const Flight := preload("res://flight.gd"); const Purse := preload("res://purse.gd"); const Roost := preload("res://roost.gd")
 const GUNS := [["spark", "spark"], ["spark", "clap"], ["clap", "spark"], ["clap", "clap"]]
 const GUN_NAMES := {"spark": "Twin Sparks", "clap": "Thunderclap"}
 
-var islands: Array[PackedVector2Array] = []; var blocks: Array = []; var home := Vector3.ZERO; var world: Node3D; var rides: Node3D; var between := false; var promise := ""; var stick := Vector3.ZERO
+var islands: Array[PackedVector2Array] = []; var boxes: Array[Rect2] = []; var blocks: Array = []; var home := Vector3.ZERO; var world: Node3D; var rides: Node3D; var path: Node3D; var loot: Node3D; var run_: Node3D; var flight: Node3D; var roost: Node3D; var purse: RefCounted; var between := false; var promise := ""; var stick := Vector3.ZERO
 var kit: Node3D; var echo: Node3D; var shots: Node3D; var fx: Node3D; var power: Node3D; var deck: Node3D; var cards: Control; var sfx: Node; var hud: Control; var cam: Camera3D; var sun: DirectionalLight3D; var env: Environment;
 var foes: Array[Node3D] = []; var comebacks: Array = []
 var mode := "practice"; var style := "cross"; var guns: Array = GUNS[0]; var gun_set := 0
@@ -20,19 +20,23 @@ var focus := Vector3.ZERO; var kicked := Vector3.ZERO; var punch := 0.0
 var tapped := {}; var trig := [false, false]
 
 func _ready() -> void:
-	T.load_saved(); process_priority = -1
+	T.load_saved(); process_priority = -1; purse = Purse.new(); purse.keep = auto; purse.load_saved(); run_ = Run.new(); add_child(run_); run_.setup(self)
 	cam = Camera3D.new(); cam.fov = 15; cam.near = 5; cam.far = 180; cam.rotation_degrees.x = -30; add_child(cam); cam.current = true; _light(); world = World.new(); add_child(world); world.setup(self)
-	sfx = Sfx.new(); add_child(sfx); fx = Fx.new(); fx.cam = cam; fx.isles = outline; add_child(fx); fx.gem_got.connect(func() -> void: sfx.play("gem", .35, 1.0, .1, .04); score(T.v.gem))
-	deck = Deck.new(); deck.A = self; add_child(deck); shots = Shots.new(); shots.A = self; add_child(shots); kit = Kit.new(); add_child(kit); kit.setup(self); echo = Echo.new(); add_child(echo); echo.setup(self); power = Power.new(); add_child(power); power.setup(self); rides = Rides.new(); add_child(rides); rides.setup(self)
+	sfx = Sfx.new(); add_child(sfx); fx = Fx.new(); fx.cam = cam; fx.isles = outline; add_child(fx); fx.gem_got.connect(_picked)
+	deck = Deck.new(); deck.A = self; add_child(deck); shots = Shots.new(); shots.A = self; add_child(shots); kit = Kit.new(); add_child(kit); kit.setup(self); echo = Echo.new(); add_child(echo); echo.setup(self); power = Power.new(); add_child(power); power.setup(self); rides = Rides.new(); add_child(rides); rides.setup(self); path = Path.new(); add_child(path); path.setup(self); loot = Loot.new(); add_child(loot); loot.setup(self); flight = Flight.new(); add_child(flight); flight.setup(self); roost = Roost.new(); add_child(roost); roost.setup(self)
 	var under := CanvasLayer.new(); add_child(under); post = ColorRect.new(); post.set_anchors_preset(Control.PRESET_FULL_RECT); post.mouse_filter = Control.MOUSE_FILTER_IGNORE; var pm := ShaderMaterial.new(); pm.shader = preload("res://post.gdshader"); post.material = pm; under.add_child(post)
 	var layer := CanvasLayer.new(); layer.layer = 2; add_child(layer); hud = Hud.new(); hud.A = self; layer.add_child(hud); cards = Cards.new(); cards.A = self; layer.add_child(cards)
-	practice(); _camera(0, true)
+	if auto: roost.enter(false); roost.landed()
+	else: practice()
+	_camera(0, true)
 
 ## Draw one of everything behind the start screen, unlit and then lit, so nothing stutters the first time it appears in a fight.
 var _warm := 0
 func _warm_up() -> void:
 	_warm += 1; hud.cover = true; var at := focus + Vector3(0, 1, 0)
 	if _warm == 2:
+		if foes.is_empty(): for k: String in ["mite", "beetle", "shell"]: spawn(k, at, true).set_meta("warm", true)
+		flight.warm(true)
 		fx.clear(); for m in range(1, 11): fx._shape(m, Transform3D(Basis(), at), 9, Color.WHITE)
 		for m in 10: power.put(m, Transform3D(Basis(), at), 9)
 		fx.slash(at, Vector3.RIGHT, "cut0", 2, Color.WHITE, 9); fx.ghost(kit.rig); fx.burst(at, 9, Color.WHITE); fx.puff(at, 3); fx.chips(at, 9, Color.WHITE); fx._draw_bits()
@@ -42,7 +46,8 @@ func _warm_up() -> void:
 	elif _warm == 5: fx.light(at, Fx.CYAN, 1, 9, 40); power.lamp.visible = true; power.lamp.position = at; fx.gush(at, Vector3.RIGHT, 1, 9); fx.stain(at, 1); fx.bleed(at, 3); fx._draw_bits()
 	elif _warm == 8: env.glow_enabled = false; post.visible = false
 	elif _warm == 11: power.lamp.visible = false; for l: Array in fx.lamps: l[0].visible = false
-	elif _warm == 14: rides.warm(at, false); env.glow_enabled = true; post.visible = true; fx.clear(); fx._draw_bits(); shots.clear(); shots.show_all(); echo.reset(); echo.visible = false; echo.wire.visible = false; hud.cover = false
+	elif _warm == 14: flight.warm(false); for f: Node3D in foes: if f.has_meta("warm"): _bury(f)
+	if _warm == 14: foes = foes.filter(func(f: Node3D) -> bool: return not f.gone); rides.warm(at, false); env.glow_enabled = true; post.visible = true; fx.clear(); fx._draw_bits(); shots.clear(); shots.show_all(); echo.reset(); echo.visible = false; echo.wire.visible = false; hud.cover = false
 
 # --- the place
 
@@ -54,14 +59,21 @@ func _light() -> void:
 
 func ground(p: Vector3) -> int:
 	var q := Vector2(p.x, p.z)
-	for i in islands.size():
-		if Geometry2D.is_point_in_polygon(q, islands[i]): return i
+	for i in boxes.size(): if boxes[i].has_point(q) and Geometry2D.is_point_in_polygon(q, islands[i]): return i
 	return -1
 
+## Ground can come and go: stones rise, give way and move, and the ray flies off.
+func add_island(p := PackedVector2Array()) -> int: islands.append(p); boxes.append(Rect2()); set_island(islands.size() - 1, p); return islands.size() - 1
+func set_island(i: int, p: PackedVector2Array) -> void:
+	islands[i] = p; if p.is_empty(): boxes[i] = Rect2(Vector2(INF, INF), Vector2.ZERO); return
+	var r := Rect2(p[0], Vector2.ZERO); for v in p: r = r.expand(v)
+	boxes[i] = r
+func middle(i: int) -> Vector2: return boxes[i].get_center()
+
 func _edge(p: Vector3, i: int) -> Vector3:
-	var q := Vector2(p.x, p.z); var best_ := q; var d := INF; var poly := islands[i]; var mid := Vector2.ZERO
+	var q := Vector2(p.x, p.z); var best_ := q; var d := INF; var poly := islands[i]; var mid := middle(i)
 	for k in poly.size():
-		mid += poly[k] / poly.size(); var c := Geometry2D.get_closest_point_to_segment(q, poly[k], poly[(k + 1) % poly.size()])
+		var c := Geometry2D.get_closest_point_to_segment(q, poly[k], poly[(k + 1) % poly.size()])
 		if c.distance_squared_to(q) < d: d = c.distance_squared_to(q); best_ = c
 	best_ += (mid - best_).normalized() * .03; return Vector3(best_.x, p.y, best_.y)
 
@@ -69,10 +81,9 @@ func _edge(p: Vector3, i: int) -> Vector3:
 func back_on(p: Vector3, inside := .4) -> Vector3:
 	if ground(p) >= 0: return p
 	var out := p; var d := INF
-	for i in islands.size(): var e := _edge(p, i); if e.distance_squared_to(p) < d: d = e.distance_squared_to(p); out = e + (Vector3(0, 0, 0) - e).normalized() * 0.0
-	var i2 := ground(out); var mid := Vector2.ZERO
-	for q in islands[maxi(i2, 0)]: mid += q / 8.0
-	return out + (Vector3(mid.x, out.y, mid.y) - out).normalized() * inside
+	var on := 0
+	for i in islands.size(): if islands[i].size(): var e := _edge(p, i); if e.distance_squared_to(p) < d: d = e.distance_squared_to(p); out = e; on = i
+	var mid := middle(on); return out + (Vector3(mid.x, out.y, mid.y) - out).normalized() * inside
 
 ## Walking: stops and slides along the edge, and around blocks. free lets you walk off.
 func keep_on(was: Vector3, to: Vector3, r: float, free: bool) -> Vector3:
@@ -207,14 +218,14 @@ func slipstream(p: Vector3) -> void:
 
 ## Ready, and somebody is there to be hit, so a full bar is never wasted on nobody.
 func twin_ready() -> bool: return meter >= T.v.twin_need and twin_t < 0 and not echo.dancing and foes.any(func(f: Node3D) -> bool: return not f.gone and not f.waiting() and on_screen(f.pos, 0))
-func hearts_max() -> int: return 3 + deck.n("heart")
+func hearts_max() -> int: return 3 + deck.n("heart") + (int(purse.has("heart")) + int(purse.bought.get("heart", 0)) if mode in ["fight", "home"] else 0)
 func dashes_max() -> float: return T.v.dash_charges + deck.n("dash")
 ## Practice only. On a run your supers come from cards.
 func next_super() -> void:
 	if mode == "fight": return
 	deck.supers = [(power.look() + 1) % 3]; sfx.play("tick"); hud.say(power.title())
 	if mode == "practice": meter = T.v.twin_need
-func nova_ready() -> bool: return deck.supers.size() > 0 and meter >= T.v.twin_need * T.v.nova_cost - .001 and twin_t < 0 and not echo.dancing
+func nova_ready() -> bool: return mode != "home" and deck.supers.size() > 0 and meter >= T.v.twin_need * T.v.nova_cost - .001 and twin_t < 0 and not echo.dancing
 func pay_nova() -> void: meter = maxf(0, meter - T.v.twin_need * T.v.nova_cost)
 ## How fast time runs for everyone but the twins.
 func foe_time() -> float: return 0.0 if hold else (float(T.v.slip_slow) if slip_t > 0 else 1.0) * (float(T.v.nova_slow) if kit.state == kit.NOVA and not kit.thrown else 1.0)
@@ -252,20 +263,20 @@ func on_screen(p: Vector3, margin := 30.0) -> bool:
 	var q := cam.unproject_position(p); var s := Vector2(get_viewport().get_visible_rect().size); return q.x > margin and q.y > margin and q.x < s.x - margin and q.y < s.y - margin
 
 func may_attack(f: Node3D) -> bool:
-	if mode == "practice" and not f.turret or kit.state == kit.DOWN: return false
+	if mode == "practice" and not f.turret or kit.state == kit.DOWN or flight.busy(): return false
 	var n := 0
 	for o in foes: if not o.gone and o.attacking(): n += 1
-	return n < 3 and on_screen(f.pos)
+	return n < 3 + run_.hard() / 2 and on_screen(f.pos)
 
 func killed(f: Node3D) -> void:
 	kills += 1
 	if mode == "practice": comebacks.append([f.kind, f.home, f.turret, 1.8])
-	elif foes.filter(func(o: Node3D) -> bool: return not o.gone).is_empty() and wave >= 3: slow_t = .35; punch = 1.2
+	elif mode == "fight" and f.guard <= 0 and run_.last_one(): slow_t = .35; punch = 1.2
 
 # --- practice and fights
 
-func spawn(kind: String, at: Vector3, idle := false, turret := false) -> Node3D:
-	var f := Foe.new(); add_child(f); f.setup(self, kind, at); f.idle = idle; f.turret = turret; foes.append(f); return f
+func spawn(kind: String, at: Vector3, idle := false, turret := false, guard := 0.0) -> Node3D:
+	var f := Foe.new(); add_child(f); f.setup(self, kind, at, guard); f.idle = idle; f.turret = turret; foes.append(f); return f
 
 ## The dead stay on record for a few seconds, so a move that was already aimed at one can see it is gone and carry on.
 var graves: Array = []
@@ -273,10 +284,10 @@ func _bury(f: Node3D) -> void: f.gone = true; f.visible = false; graves.append([
 
 func _wipe() -> void:
 	for f in foes: _bury(f)
-	foes.clear(); comebacks.clear(); shots.clear(); fx.clear(); power.clear(); deck.clear(); rides.clear(); echo.reset(); hold = false; twin_t = -1; slip_t = 0; slow_t = 0; frozen = 0; stain = 0
+	foes.clear(); comebacks.clear(); shots.clear(); fx.clear(); power.clear(); deck.clear(); rides.clear(); path.clear(); loot.clear(); flight.clear(); echo.reset(); hold = false; twin_t = -1; slip_t = 0; slow_t = 0; frozen = 0; stain = 0
 
 func practice() -> void:
-	mode = "practice"; world.home(); _wipe(); cards.close(); deck.empty(true); cards.show_held(); chain = 0; meter = T.v.twin_need   # both supers are there to be tried at once
+	mode = "practice"; roost.leave(); world.home(); _wipe(); cards.close(); deck.empty(true); cards.show_held(); chain = 0; meter = T.v.twin_need   # both supers are there to be tried at once
 	kit.reset(Vector3(-5, 0, 2.5))
 	_dummies()
 
@@ -292,45 +303,40 @@ func try_rides() -> void:
 	for f in foes: _bury(f)
 	foes.clear(); comebacks.clear(); shots.clear(); if rides.on.is_empty(): world.enter(world.here); world.only(world.here); rides.open()
 
-func start_fight() -> void:
-	mode = "fight"; promise = ""; world.home(); _wipe(); deck.empty(false); cards.show_held(); cards.deal(deck.offer(), "Choose your super"); meter = T.v.twin_need * .5; kit.reset(Vector3(0, 0, 3)); fight = 1; wave = 0; wave_wait = .8; kills = 0; clear_t = 0
+## A run without the trip from home. jump: straight into the fight on that island. For checks.
+func start_fight(jump := -1) -> void:
+	_wipe(); clear_t = 0; run_.fresh(); kit.flasks = purse.flasks(); run_.prepare(); world.work(9999.0); run_.enter()
+	if jump >= 0: run_.jump(jump); cards.deal(deck.offer(), "Choose your super")
+	else: run_._begin_level()
 func fighting() -> bool: return not between
-func down() -> void: best = maxi(best, fight * 10 + wave); sfx.play("fall", 1.0, .6); slow_t = .4; hold = false
+func down() -> void: sfx.play("fall", 1.0, .6); slow_t = .4; hold = false; run_.over()
+## Down, and ready to go on: home, with empty hands.
+func wake() -> void: flight.wake(roost.enter.bind(true), roost.landed)
+## Off a path: a few gems, not a heart.
+func fell() -> void:
+	var n := mini(4, purse.gems); purse.gems -= n
+	for i in n: var a := randf() * TAU; fx.bits.append([kit.pos + Vector3(0, 1, 0), Vector3(cos(a) * 5, 8, sin(a) * 5), Fx.GOLD, 0.0, .6, .10, 0, randf()])
+	if n: hud.say("%d gems lost" % n if n > 1 else "A gem lost")
 
-func _waves(dt: float) -> void:
-	if kit.state == kit.DOWN: return
-	if clear_t > 0:
-		clear_t -= dt
-		if clear_t <= 0: cards.deal(deck.offer(promise), "Pick a card", rides.open)
-		return
-	if between: return
-	var alive := foes.filter(func(o: Node3D) -> bool: return not o.gone).size()
-	if wave_wait > 0:
-		wave_wait -= dt
-		if wave_wait <= 0: _next_wave()
-	elif wave >= 3 and alive == 0: clear_t = 1.3; between = true; kit.hearts = hearts_max(); sfx.play("wave"); hud.say("Island clear"); shots.theirs.clear()
-	elif wave < 3 and alive <= maxi(1, int(_wave_size * .2)): wave_wait = .5
+## Something you picked up has reached you.
+func _picked(kind: int) -> void:
+	match kind:
+		0: sfx.play("gem", .35, 1.0, .1, .04); score(T.v.gem); got("gem")
+		1: sfx.play("mark", .8, 1.5, .1, .02); got("light")
+		2: kit.heal(1)
+		3: kit.flasks = mini(purse.flasks(), kit.flasks + 1)
+func got(what: String) -> void:
+	if mode != "fight" or kit.state == kit.DOWN: return
+	if what == "gem": purse.gems += 1
+	else: purse.light += 1; purse.changed.emit()
+	hud.bump_(what)
+
 var _wave_size := 6
 ## The ride is over, and this is the next island.
-func arrive(what: String) -> void:
-	between = false; promise = what
-	if mode == "fight": fight += 1; wave = 0; wave_wait = .55; hud.say(world.LOOKS[world.look].name)
+func arrive(what: String, node := -1) -> void:
+	between = false; promise = what if deck.GROUPS.has(what) else ""
+	if mode == "fight": run_.arrive(node)
 	elif mode == "practice": _dummies()
-
-func _next_wave() -> void:
-	wave += 1; var hard := fight - 1; var list: Array = []
-	var plan: Array = [[5, 1, 0], [3, 3, 0], [4, 2, 1]][wave - 1]
-	for i in plan[0] + hard * 2: list.append("mite")
-	for i in plan[1] + (hard + 1) / 2: list.append("beetle")
-	for i in plan[2] + hard / 2: list.append("shell")
-	_wave_size = list.size(); sfx.play("warn", 1.0, .6)
-	for k: String in list:
-		var at := Vector3.ZERO
-		for tries in 30:
-			var i := 0 if randf() < .88 or k == "shell" or fight == 1 and wave == 1 else randi_range(1, islands.size() - 1); var c := Vector2.ZERO; for q in islands[i]: c += q / 8.0
-			var a := randf() * TAU; var rr := sqrt(randf()) * (9.4 if i == 0 else 2.8); at = Vector3(c.x + cos(a) * rr, 0, c.y + sin(a) * rr)
-			if at.distance_to(kit.pos) > 5.0 and ground(at) >= 0 and push_out(at, 1.2).distance_to(at) < .01: break
-		spawn(k, back_on(at))
 
 func set_style(s: String) -> void:
 	if s == style: return
@@ -341,9 +347,13 @@ func next_guns() -> void: gun_set = (gun_set + 1) % GUNS.size(); guns = GUNS[gun
 
 # --- time
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and purse: purse.tick(9.0)
+
 func _process(d: float) -> void:
 	if not auto: return
 	sfx.volume = T.v.sound
+	purse.tick(d)
 	if _warm < 14: _warm_up(); hud.queue_redraw(); return
 	if paused: tapped.clear(); hud.queue_redraw(); return
 	run(minf(d, .05), read_input())
@@ -354,7 +364,7 @@ func _process(d: float) -> void:
 func run(d: float, it: Dictionary) -> void:
 	var n := maxi(1, ceili(d * 120.0 - .01))
 	for i in n:
-		step(d / n, it); it.fire_p = false; it.blade_p = false; it.dash_p = false; it.swap_p = false; it.twin_p = false; it.nova_p = false
+		step(d / n, it); it.fire_p = false; it.blade_p = false; it.dash_p = false; it.swap_p = false; it.twin_p = false; it.nova_p = false; it.flask_p = false; it.use_p = false
 	show_all(d)
 
 func step(rt: float, it: Dictionary) -> void:
@@ -367,16 +377,17 @@ func step(rt: float, it: Dictionary) -> void:
 	if slow_t > 0: slow_t -= rt; dt = rt * .25
 	if slip_t > 0: slip_t -= rt
 	var fdt := dt * foe_time()
-	clock += dt; stick = it.move; kit.step(dt, it); echo.step(dt); rides.step(dt)
+	clock += dt; stick = it.move; path.step(dt); kit.step(dt, it); echo.step(dt); rides.step(dt); flight.step(dt); loot.step(dt)
 	if fdt > 0:
 		for f: Node3D in foes.duplicate(): if not f.gone: f.step(fdt)
 	shots.step(dt, fdt); power.step(dt); deck.step(dt); fx.step(dt, kit.pos)
 	for i in range(foes.size() - 1, -1, -1): if foes[i].gone: _bury(foes[i]); foes.remove_at(i)
 	while graves.size() and real - float(graves[0][1]) > 4: graves.pop_front()[0].queue_free()
 	if mode == "fight":
-		_waves(dt)
-		if kit.state == kit.DOWN and kit.st > .5 and (it.fire_p or it.dash_p): start_fight()
+		run_.step(dt)
+		if kit.state == kit.DOWN and not flight.busy() and kit.st > .9 and (it.fire_p or it.dash_p): wake()
 		elif kit.state == kit.DOWN: kit.st += dt
+	elif mode == "home": roost.step(dt, it)
 	else:
 		if mode == "practice" and twin_t < 0 and kit.state != kit.NOVA: meter = minf(T.v.twin_need, meter + dt * T.v.twin_need / 9.0)   # in practice the bar fills by itself
 		for i in range(comebacks.size() - 1, -1, -1):
@@ -388,7 +399,7 @@ func show_all(d: float) -> void:
 	frame = d if frozen <= 0 and not cards.open else 0.0; var dt := frame if twin_t < 0 else 0.0
 	kit.show_body(dt); echo.show_body(dt); var fdt := dt * foe_time()
 	for f in foes: f.show_body(fdt)
-	shots.show_all(); _camera(d); power.show_all(); rides.breathe(frame); hud.queue_redraw(); var up_there: bool = kit.state == kit.NOVA and not kit.thrown
+	shots.show_all(); _camera(d); power.show_all(); rides.breathe(frame); flight.show_all(); roost.show_body(frame); hud.queue_redraw(); var up_there: bool = kit.state == kit.NOVA and not kit.thrown
 	var want := 1.0 if twin_t >= 0 and not twin_hit else .85 if echo.dancing else .72 if up_there else .40 if slip_t > 0 else 0.0
 	dim = move_toward(dim, want, d * (7.0 if want > dim else 12.0)); world.breathe(d); sun.light_energy = lerpf(world.tint.sun_k, .06, dim); env.ambient_light_energy = lerpf(world.tint.sky_k, .14, dim); (sky.material_override as ShaderMaterial).set_shader_parameter("dim", dim)
 	post.visible = T.v.fancy == 1 or (T.v.fancy == 2 and not simple); env.glow_enabled = post.visible; var pm := post.material as ShaderMaterial; pm.set_shader_parameter("punch", clampf(punch * .55, 0, 1)); pm.set_shader_parameter("hurt", stain); pm.set_shader_parameter("dim", dim)
@@ -401,12 +412,15 @@ func _camera(d: float, now := false) -> void:
 	kicked = kicked.lerp(Vector3.ZERO, minf(1, d * 15)); punch = move_toward(punch, 0, d * (5.0 + punch * 4)); roll = lerpf(roll, 0, minf(1, d * 9))
 	var want: Vector3 = Vector3(kit.pos.x, 0, kit.pos.z) + kit.aim * 1.7 + Vector3(kit.vel.x, 0, kit.vel.z) * .07
 	if mode == "practice": want.x -= 1.3
-	var riding: bool = rides.busy(); _wide = lerpf(_wide, 1.0 if riding else 0.0, 1.0 - exp(-d * (2.6 if riding else 3.4))); _up = lerpf(_up, kit.pos.y * .72 if riding else 0.0, 1.0 - exp(-d * 7)); if riding: want += rides.on.dir * 3.5
-	focus = want if now else focus.lerp(want, 1.0 - exp(-(7.5 + 6.0 * _wide) * d)); cam.rotation = Vector3(deg_to_rad(-30), 0, roll + kicked.x * .012)
+	if mode == "home": want = want.lerp(home, .30) + Vector3(0, 0, -2.2)
+	_calm_ = lerpf(_calm_, 1.0 if mode == "home" else 0.0, 1.0 - exp(-d * 3.0)) if not now else 1.0 if mode == "home" else 0.0
+	if flight.busy(): want = Vector3(kit.pos.x, 0, kit.pos.z)
+	var riding: bool = rides.busy() or flight.busy(); _wide = lerpf(_wide, 1.0 if riding else 0.0, 1.0 - exp(-d * (2.6 if riding else 3.4))); _up = lerpf(_up, kit.pos.y * .72 if riding else 0.0, 1.0 - exp(-d * 7)); if riding and rides.busy(): want += rides.on.dir * 3.5
+	focus = want if now else focus.lerp(want, 1.0 - exp(-(7.5 + 6.0 * _wide) * d)); cam.rotation = Vector3(deg_to_rad(-30 - 40 * flight.tilt), 0, roll + kicked.x * .012)
 	_rise = lerpf(_rise, 1.0 if kit.state == kit.NOVA and not kit.diving and (not kit.thrown or kit.st < .2) else 0.0, 1.0 - exp(-d * 11))   # makes room above while Kit is up there
-	var in_ := punch * 1.7 - _rise * 5.0 - _wide * 25.0 + (5.0 * smoothstep(0, .26, twin_t) if twin_t >= 0 and not twin_hit else 0.0) + (2.5 if echo.dancing else 0.0); _in = lerpf(_in, in_, minf(1, d * 26)) if not now else 0.0
+	var in_: float = punch * 1.7 - _rise * 5.0 - _wide * 25.0 + (5.0 * smoothstep(0, .26, twin_t) if twin_t >= 0 and not twin_hit else 0.0) - flight.tilt * 6.0 - _calm_ * 21.0 + (2.5 if echo.dancing else 0.0); _in = lerpf(_in, in_, minf(1, d * 26)) if not now else -21.0 * _calm_
 	var back := cam.global_basis.z; cam.position = focus + Vector3(0, .5 + _rise * 2.3 + _up, 0) + back * (float(T.v.zoom) - _in) + cam.global_basis.x * kicked.x + cam.global_basis.y * -kicked.z; (sky.material_override as ShaderMaterial).set_shader_parameter("at", Vector2(cam.position.x, cam.position.z))
-var _lag := .016; var _slow := 0.0; var simple := false; var _in := 0.0; var _rise := 0.0; var _wide := 0.0; var _up := 0.0; var outline: Array = []
+var _calm_ := 0.0; var _lag := .016; var _slow := 0.0; var simple := false; var _in := 0.0; var _rise := 0.0; var _wide := 0.0; var _up := 0.0; var outline: Array = []
 
 # --- what the player wants
 
@@ -436,6 +450,8 @@ func _input(e: InputEvent) -> void:
 			JOY_BUTTON_A:
 				if hud.menu: hud.toggle_menu()
 				elif cards.open: cards.pick(cards.sel)
+				else: tapped.use_p = true
+			JOY_BUTTON_X: tapped.flask_p = true
 	elif e is InputEventJoypadMotion:
 		var i := 0 if e.axis == JOY_AXIS_TRIGGER_LEFT else 1 if e.axis == JOY_AXIS_TRIGGER_RIGHT else -1
 		if i >= 0:
@@ -447,25 +463,31 @@ func _tap(k: Key) -> void:
 		KEY_SPACE: tapped.dash_p = true
 		KEY_SHIFT, KEY_Q: tapped.swap_p = true
 		KEY_R: tapped.twin_p = true
-		KEY_E: tapped.nova_p = true
+		KEY_E: tapped.nova_p = true; tapped.use_p = true
 		KEY_ESCAPE, KEY_P: hud.toggle_menu()
 		KEY_TAB: hud.toggle_panel()
 		KEY_V: if not paused: next_super()
 		KEY_G: if not paused: next_guns()
 		KEY_C: if not paused: try_rides()
 		KEY_T: if not paused: _switch()
-		KEY_F: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
+		KEY_F: tapped.flask_p = true
+		KEY_O, KEY_F11: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
 	if cards.open:
-		if k >= KEY_1 and k <= KEY_3: cards.pick(k - KEY_1)
+		if k >= KEY_1 and k <= KEY_4: cards.pick(k - KEY_1)
 		elif k == KEY_ENTER: cards.pick(cards.sel)
 	elif k >= KEY_1 and k <= KEY_6 and not paused: set_style(Echo.STYLES[k - KEY_1])
 
 func _cycle(n: int) -> void: if not paused and not cards.open: set_style(Echo.STYLES[posmod(Echo.STYLES.find(style) + n, 6)])
+## To the practice ground and back. On a run it asks first, because leaving ends the run.
 func _switch() -> void:
-	if mode == "practice": start_fight()
-	else: practice()
+	if flight.busy() or cards.open: return
+	if mode == "practice": flight.wake(roost.enter.bind(false), roost.landed)
+	elif mode == "home": roost.to_practice()
+	elif real - _asked < 2.5: _asked = -9.0; run_.over(); kit.state = kit.DOWN; wake()
+	else: _asked = real; hud.say("Again to give up this run")
+var _asked := -9.0
 
-static func nothing() -> Dictionary: return {"move": Vector3.ZERO, "aim": Vector3.ZERO, "aim_at": Vector3.ZERO, "fire": false, "blade": false, "fire_p": false, "blade_p": false, "dash_p": false, "swap_p": false, "twin_p": false, "nova_p": false}
+static func nothing() -> Dictionary: return {"move": Vector3.ZERO, "aim": Vector3.ZERO, "aim_at": Vector3.ZERO, "fire": false, "blade": false, "fire_p": false, "blade_p": false, "dash_p": false, "swap_p": false, "twin_p": false, "nova_p": false, "flask_p": false, "use_p": false, "use": false}
 
 func read_input() -> Dictionary:
 	var it := nothing(); var key := func(a: Key, b: Key) -> float: return 1.0 if Input.is_physical_key_pressed(a) or Input.is_physical_key_pressed(b) else 0.0
@@ -475,10 +497,10 @@ func read_input() -> Dictionary:
 		if ls.length() > .2: mv = Vector3(ls.x, 0, ls.y) * clampf((ls.length() - .2) / .7, 0, 1) / maxf(ls.length(), .01)
 		var a: Vector3 = Vector3(rs.x, 0, rs.y) if rs.length() > .3 else mv if mv.length() > .3 else kit.aim
 		it.aim = _help(a.normalized()); it.aim_at = kit.pos + it.aim * _reach(it.aim); it.aim_at.y = .6
-		it.fire = Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) > .3; it.blade = Input.is_joy_button_pressed(0, JOY_BUTTON_RIGHT_SHOULDER)
+		it.use = Input.is_joy_button_pressed(0, JOY_BUTTON_A); it.fire = Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) > .3; it.blade = Input.is_joy_button_pressed(0, JOY_BUTTON_RIGHT_SHOULDER)
 	else:
 		var m := get_viewport().get_mouse_position(); it.aim_at = mouse_at(m); var a: Vector3 = it.aim_at - kit.pos; a.y = 0; it.aim = a.normalized() if a.length() > .2 else kit.aim
-		it.fire = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT); it.blade = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+		it.use = Input.is_physical_key_pressed(KEY_E); it.fire = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT); it.blade = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
 	it.move = mv.limit_length(1)
 	for k: String in tapped: it[k] = true
 	tapped.clear(); return it

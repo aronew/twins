@@ -12,8 +12,8 @@ func _ready() -> void:
 		if a[i] == "--part": only = a[i + 1]
 		if a[i] == "--only": first = int(a[i + 1]); last = int(a[i + 2])   # stills from this frame to that one
 	T.v = T.fresh(); A = Arena.new(); A.auto = false; add_child(A); T.v = T.fresh(); A.paused = false; A.hud.menu = false; A.hud.plain = true; A.sfx.volume = .8
-	for p: String in ["echo", "nova", "star", "wind", "ice", "combos", "slam", "meteor", "dance", "bounce", "thread", "tag", "twin", "cards", "pad", "zip", "ray", "pics", "places", "ruins", "danger", "fight"]:
-		if only == "" and not p in ["pics", "places", "danger"] or only == p: seed(5); A.hud.caption = {"echo": "Echo fights", "nova": "Super", "star": "Twinstar", "wind": "Cyclone", "ice": "Crystalfall", "combos": "Gun and blade", "slam": "Slam and gun-cut", "meteor": "Meteor", "dance": "Blade Dance", "bounce": "Ricochet", "thread": "Thread", "tag": "Relay", "twin": "Twin Strike", "cards": "Pick a card", "pad": "Jump pad", "zip": "Zipline", "ruins": "Crimson Ruins", "danger": "Danger", "ray": "Sky ray", "pics": "", "places": "", "fight": "A real fight, played by a bot"}[p]; await call("_" + p)
+	for p: String in ["echo", "nova", "star", "wind", "ice", "combos", "slam", "meteor", "dance", "bounce", "thread", "tag", "twin", "cards", "pad", "zip", "ray", "pics", "places", "ruins", "danger", "home", "look", "launch", "stones", "chests", "guards", "fight"]:
+		if only == "" and not p in ["pics", "places", "danger", "look", "chests"] or only == p: seed(5); A.hud.caption = {"echo": "Echo fights", "nova": "Super", "star": "Twinstar", "wind": "Cyclone", "ice": "Crystalfall", "combos": "Gun and blade", "slam": "Slam and gun-cut", "meteor": "Meteor", "dance": "Blade Dance", "bounce": "Ricochet", "thread": "Thread", "tag": "Relay", "twin": "Twin Strike", "cards": "Pick a card", "pad": "Jump pad", "zip": "Zipline", "ruins": "Crimson Ruins", "danger": "Danger", "ray": "Sky ray", "pics": "", "places": "", "fight": "A real fight, played by a bot"}.get(p, ""); await call("_" + p)
 	get_tree().quit()
 
 var look := 0
@@ -29,8 +29,8 @@ func go(sec: float, what := {}) -> void:
 		if t is Node3D and is_instance_valid(t): at = t.pos
 		elif t is Vector3: at = t
 		it.aim_at = Vector3(at.x, .6, at.z); var a: Vector3 = at - A.kit.pos; a.y = 0; it.aim = a.normalized() if a.length() > .3 else A.kit.aim
-		it.move = what.get("move", Vector3.ZERO); it.fire = what.get("fire", false); it.blade = what.get("blade", false)
-		if i == 0: for k: String in ["fire_p", "blade_p", "dash_p", "swap_p", "twin_p", "nova_p"]: it[k] = what.has(k)
+		it.move = what.get("move", Vector3.ZERO); it.fire = what.get("fire", false); it.blade = what.get("blade", false); it.use = what.get("use", false)
+		if i == 0: for k: String in ["fire_p", "blade_p", "dash_p", "swap_p", "twin_p", "nova_p", "flask_p", "use_p"]: it[k] = what.has(k)
 		if folder != "": RenderingServer.render_loop_enabled = n % every == 0 and n >= first and n <= last   # stills: draw only the frames that are kept. Needs --fixed-fps; remove it if the game ever uses GPU particles
 		A.run(1.0 / 60, it); await get_tree().process_frame
 		if folder != "" and n % every == 0 and n >= first and n <= last: await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("%s/%04d.jpg" % [folder, n], .9)
@@ -140,3 +140,42 @@ func _danger() -> void:
 		stage("dance"); A.world.only(A.world.areas[i]); A.world.place(A.world.areas[i], Vector2.ZERO); A.world.enter(A.world.areas[i]); A.world.tint = A.world.LOOKS[i].duplicate(); A.kit.pos = Vector3(-3.5, 0, 2.5); A._camera(0, true); A.fx.warn_circle(Vector3(1, 0, -1), 2.4, 1.2); A.fx.warn_lane(Vector3(-5, 0, -2), Vector3(1, 0, .4).normalized(), 5.0, 1.4, 1.2); foe("beetle", 3.0, 3.0)
 		for j in 5: A.shots.foe_fire(Vector3(-3 + j * 1.2, 0, .8 + (j % 2)), Vector3(.05, 0, .02), j % 2 == 1)
 		A.fx.pool(Vector3(-1, 0, 4), 1.4) if A.fx.has_method("pool") else null; await go(1.0); print("drawn: ", Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), " triangles in ", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), " calls")
+
+## Home, from every side. Only for looking at.
+func at_home(light := 30, gems := 200) -> void:
+	A.run_.on = false; A.run_.fixed = 4; A.hud.plain = false; A._wipe(); A.purse.light = light; A.purse.gems = gems; A.roost.enter(false); A.roost.landed(); A.world.tint = A.world.LOOKS[2].duplicate(); A.world.storm = 1.0; A._camera(0, true); A.flight.shown = 0; A.run_.on = false
+func _look() -> void:
+	at_home(); await go(.3)
+	for p: Vector3 in [Vector3(-16.8, 0, -5.6), Vector3(-13.6, 0, 13.4), Vector3(19.8, 0, 8.2), Vector3(10.6, 0, -11.6)]: A.kit.pos = p; A._camera(0, true); await go(.3)
+
+## Across the bridge, put Light into the flask, and buy something at the market.
+func _home() -> void:
+	at_home(46, 260); A.purse.paid = {"flask": 12}; A.roost._lay_out(); A.hud.plain = false
+	await walk(Vector3(-9.0, 0, 5.4)); await walk(Vector3(-13.4, 0, 12.6)); await go(1.9, {"use": true, "use_p": 1}); await go(.9)
+
+func walk(to: Vector3, sec := 4.0) -> void:
+	for i in int(sec * 60):
+		if A.kit.pos.distance_to(to) < .5: break
+		await go(1.0 / 60, {"move": (to - A.kit.pos).normalized(), "at": A.kit.pos + (to - A.kit.pos).normalized() * 5})
+
+## Up from home, through the clouds, and down on a new level.
+func _launch() -> void:
+	at_home(); A.kit.pos = Vector3(0, 0, 3.4); await walk(Vector3(0, 0, .6)); await go(5.6)
+
+## Onto the stones and across.
+func _stones() -> void:
+	A.hud.plain = false; A.run_.fixed = 11; A.start_fight(); A.cards.t = 9; A.cards.pick(1); var bot := preload("res://bot.gd").new(); bot.A = A
+	for i in 600: await go(1.0 / 60, bot.think(1.0 / 60))
+
+## Every island of a level, from its middle, and the whole of it from far away. Only for looking at.
+func _chests() -> void:
+	A.hud.plain = false
+	for s in 2:
+		A.run_.fixed = 20 + s; A.start_fight(); A.cards.close(); A.world.tint = A.world.LOOKS[s].duplicate(); A.run_.ways(); await go(1.2)
+		for q: Dictionary in A.run_.plan.nodes.slice(1): A.path.clear(); A.rides.clear(); A.world.enter(q.area); A.run_.at = q.i; A.kit.reset(A.home + Vector3(0, 0, 3)); A.loot.clear(); A.loot.put(A.home, ["gems", "light", "heal"][q.i % 3], false); A._camera(0, true); await go(.2)
+
+func _guards() -> void:
+	for kind: String in ["mite", "beetle", "shell"]:
+		stage("cross", Vector3(-4, 0, 1)); A.world.home(); A.mode = "fight"; A.hud.plain = false; A.run_.phase = "test"; var f: Node3D = A.spawn(kind, Vector3(3, 0, -1), false, false, 1.0); A.run_.guards = [f]; var bot := preload("res://bot.gd").new(); bot.A = A; f.hp = f.full * .55
+		for i in 420: await go(1.0 / 60, bot.think(1.0 / 60))
+

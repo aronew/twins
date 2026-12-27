@@ -39,6 +39,10 @@ func tint(id: String) -> Color:
 
 ## A run starts with nothing, not even a super. Practice always has one.
 func empty(practice: bool) -> void: held.clear(); supers = [0] if practice else []; clear()
+## What Tully sold you for this run.
+func more(id: String) -> int: return A.purse.bought.get(id, 0) if A.mode == "fight" else 0
+func harder(how: String) -> float: return 1.0 + .20 * more("blade") if how in ["cut", "slash", "slam", "mark", "kick"] else 1.0 + .20 * more("guns") if how in ["shot", "loaded"] else 1.0
+func quick() -> float: return 1.0 + .08 * more("speed")
 func clear() -> void: edges.clear(); trails.clear()
 
 func can(id: String) -> bool:
@@ -58,9 +62,15 @@ func offer(promise := "") -> Array:
 	about.shuffle(); rest.shuffle()
 	if promise != "":   # the card the way here promised is always among them
 		var good: Array = (about + rest).filter(func(id: String) -> bool: return LIST[id][0] in GROUPS[promise])
-		if good.size(): var id: String = good[0]; about.erase(id); rest.erase(id); var three: Array = [id] + (rest.slice(0, 1) + about.slice(0, 1) + rest.slice(1) + about.slice(1)).slice(0, 2); three.shuffle(); return three
+		if good.size(): var id: String = good[0]; about.erase(id); rest.erase(id); var three: Array = [id] + (rest.slice(0, 1) + about.slice(0, 1) + rest.slice(1) + about.slice(1)).slice(0, 2); three.shuffle(); return _fourth(three)
 	var out := about.slice(0, 1) + rest.slice(0, 2)
-	out += (about.slice(1) + rest.slice(2)).slice(0, 3 - out.size()); out.shuffle(); return out
+	out += (about.slice(1) + rest.slice(2)).slice(0, 3 - out.size()); out.shuffle(); return _fourth(out)
+
+## Bought at home: one card more to choose from.
+func _fourth(out: Array) -> Array:
+	if A.mode != "fight" and A.mode != "home" or not A.purse.has("choice"): return out
+	var left: Array = LIST.keys().filter(func(id: String) -> bool: return can(id) and not out.has(id)); if left.size(): out.append(left.pick_random())
+	return out
 
 func take(id: String) -> void:
 	if not can(id): return

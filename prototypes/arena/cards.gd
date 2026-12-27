@@ -1,11 +1,11 @@
 extends Control
-## Three cards, pick one. The world waits while you choose. Click, press 1 to 3, or left and right and Fire.
+## Three cards, or four once you have bought that at home. Pick one. The world waits while you choose. Click, press its number, or left and right and Fire.
 
 const Fx := preload("res://fx.gd"); const Deck := preload("res://deck.gd"); const PIC := preload("res://card.gdshader")
 const W := 300.0; const H := 428.0; const ART := Vector2(276, 214)
 var A
 var open := false; var ids: Array = []; var sel := 1; var t := 0.0; var out := -1.0; var got := 0; var title := ""; var pushed := false; var over := true
-var arts: Array[ColorRect] = []; var lift: Array = [0.0, 0.0, 0.0]; var small: Array[ColorRect] = []; var then := Callable()
+var arts: Array[ColorRect] = []; var lift: Array = [0.0, 0.0, 0.0, 0.0]; var small: Array[ColorRect] = []; var then := Callable()
 
 static func picture(id: String, tint: Color) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = PIC; m.set_shader_parameter("pic", Deck.LIST.keys().find(id)); m.set_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b)); return m
@@ -13,7 +13,11 @@ static func picture(id: String, tint: Color) -> ShaderMaterial:
 func _ready() -> void: set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func deal(list: Array, words: String, after := Callable()) -> void:
-	close(); ids = list; title = words; then = after; open = true; t = 0; out = -1; sel = mini(1, ids.size() - 1); pushed = true; lift = [0.0, 0.0, 0.0]; A.tapped.clear(); A.sfx.play("draw", .8, 1.2)
+	if list.is_empty():   # you have them all: gems instead
+		A.fx.pay(A.kit.pos + Vector3(0, 0, .5), 40, 0); A.hud.say("You have every card. Have some gems")
+		if after.is_valid(): after.call()
+		return
+	close(); ids = list; title = words; then = after; open = true; t = 0; out = -1; sel = mini(1, ids.size() - 1); pushed = true; lift = [0.0, 0.0, 0.0, 0.0]; A.tapped.clear(); A.sfx.play("draw", .8, 1.2)
 	for id: String in ids:
 		var r := ColorRect.new(); r.size = ART; r.mouse_filter = Control.MOUSE_FILTER_IGNORE; r.material = picture(id, A.deck.tint(id)); r.material.set_shader_parameter("asp", ART.x / ART.y); add_child(r); arts.append(r)
 	_place()
@@ -50,7 +54,7 @@ func tick(d: float) -> void:
 	elif visible_cards: queue_redraw(); visible_cards = false
 var visible_cards := false
 
-func _spot(i: int) -> Vector2: return Vector2(size.x * .5 + (i - (ids.size() - 1) * .5) * (W + 44), size.y * .53)
+func _spot(i: int) -> Vector2: return Vector2(size.x * .5 + (i - (ids.size() - 1) * .5) * (W + (44 if ids.size() < 4 else 26)), size.y * .53)
 func _ease(k: float) -> float: k = clampf(k, 0, 1); return 1.0 + 2.2 * pow(k - 1, 3) + 1.2 * pow(k - 1, 2)   # a little past, then back
 func _at(i: int) -> Vector2:
 	var p := _spot(i); p.y += (1.0 - _ease((t - i * .08) / .38)) * 700
@@ -82,7 +86,7 @@ func _draw() -> void:
 		draw_multiline_string(hud.font, Vector2(x, y + 98), _words(id), HORIZONTAL_ALIGNMENT_LEFT, W - 40, 19, 4, Color(.80, .85, .96))
 		if not A.pad: hud_text(Vector2(W * .5 - 20, H * .5 - 14), str(i + 1), 18, Color(.55, .60, .78), hud.font, 0, 2)
 	draw_set_transform(Vector2.ZERO)
-	hud_text(Vector2(size.x * .5, size.y * .53 + H * .5 + 62), "Left stick to choose, A to take" if A.pad else "Click one, or press 1, 2 or 3", 19, Color(hud.SOFT, fade), hud.font, 5, 1)
+	hud_text(Vector2(size.x * .5, size.y * .53 + H * .5 + 62), "Left stick to choose, A to take" if A.pad else "Click one, or press 1 to %d" % ids.size(), 19, Color(hud.SOFT, fade), hud.font, 5, 1)
 
 func _words(id: String) -> String:
 	if id in Deck.SUPERS and A.deck.supers.size() and (open or A.deck.supers.size() > 1): return Deck.LIST[id][2] + " Goes off right after your " + A.power.NAMES[A.deck.supers[0]] + "."
@@ -98,6 +102,6 @@ func hud_text(p: Vector2, s: String, size_: int, c: Color, f: Font, line := 4, a
 func show_held() -> void:
 	for s in small: s.queue_free()
 	small.clear()
-	if A.mode != "fight": return
+	if A.mode != "fight" and not (A.mode == "home" and A.run_.on): return
 	for id: String in A.deck.all():
 		var r := ColorRect.new(); r.size = Vector2(44, 44); r.position = Vector2(32 + 52 * (small.size() % 9), 116 + 52 * (small.size() / 9)); r.mouse_filter = Control.MOUSE_FILTER_IGNORE; r.material = picture(id, A.deck.tint(id)); add_child(r); small.append(r)

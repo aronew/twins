@@ -3,7 +3,7 @@ extends Node3D
 ## Gems hang along every way, so there is something to do on it. Steer in the air, hop between the two cables, walk about on the ray.
 
 const Craft := preload("res://craft.gd"); const Fx := preload("res://fx.gd"); const LAND := preload("res://land.gdshader"); const SIGN := preload("res://sign.gdshader")
-const NAMES := {"pad": "Jump pad", "zip": "Zipline", "ray": "Sky ray"}; const HOW := {"pad": "Step on it", "zip": "Walk into it", "ray": "Dash onto its back"}
+const NAMES := {"pad": "Jump pad", "zip": "Zipline", "ray": "Sky ray", "stones": "Stepping stones"}; const HOW := {"pad": "Step on it", "zip": "Walk into it", "ray": "Dash onto its back", "stones": "Dash from stone to stone"}
 const GAP := 57.0; const HANG := 1.90; const HIGH := 3.3
 var A; var list: Array = []; var on := {}; var t := 0.0; var side := Vector3.RIGHT; var lat := 0.0; var lat_v := 0.0; var lane := 1.0; var lane_to := 1.0; var hop := 9.0; var gone := 0.0; var far := {}
 var gems: Array = []; var got := 0; var bag: Array = []; var tails: Array = []; var meshes := {}; var metal: ShaderMaterial; var hide: ShaderMaterial; var leaving: Array = []; var gem_mat: ShaderMaterial; var tail_mat: StandardMaterial3D
@@ -63,13 +63,27 @@ func warm(at: Vector3, on_: bool) -> void:
 func busy() -> bool: return not on.is_empty() and (on.kind != "ray" or on.phase in ["go", "dock"])
 
 func _kinds() -> Array:   # every kind turns up before one comes again
-	if bag.size() < 2: var more: Array = NAMES.keys(); more.shuffle(); more = more.filter(func(k: String) -> bool: return not bag.has(k)); bag.append_array(more)
+	if bag.size() < 2: var more: Array = ["pad", "zip", "ray"]; more.shuffle(); more = more.filter(func(k: String) -> bool: return not bag.has(k)); bag.append_array(more)
 	return [bag.pop_front(), bag.pop_front()]
 
 func open(only := []) -> void:
 	clear(); A.between = true; var to: Array = A.world.ahead(); var kinds: Array = _kinds() if only.is_empty() else only; var groups: Array = A.deck.groups(); var dirs := [Vector3(-.7071, 0, -.7071), Vector3(.7071, 0, -.7071)]; A.sfx.play("echo", 1.1, .7)
 	for i in 2:
 		var d: Vector3 = dirs[i]; var p: Vector3 = A.home + d * GAP; A.world.place(to[i], Vector2(p.x, p.z)); var e := {"kind": kinds[i], "dir": d, "area": to[i], "t": -.12 * i, "nodes": [], "group": groups[i % groups.size()], "from": A.world.rim(A.world.here, d), "to": A.world.rim(to[i], -d)}; call("_make_" + e.kind, e); list.append(e)
+
+## On a run the level says which ways there are.
+func open_ways(ways: Array) -> void:
+	clear(); A.between = true; A.sfx.play("echo", 1.1, .7)
+	for i in ways.size(): var e: Dictionary = ways[i]; e.t = -.12 * i; e.nodes = []; e.from = A.world.rim(A.world.here, e.dir); e.to = A.world.rim(e.area, -e.dir); call("_make_" + e.kind, e); list.append(e)
+
+## On foot. The next island is ground from the start: you are there when you stand on it.
+func _make_stones(e: Dictionary) -> void:
+	e.at = e.from - e.dir * 1.2; A.path.lay(e.link, e.area.look); e.goal = []; for p: PackedVector2Array in e.area.polys: e.goal.append(A.add_island(A.world.Level.moved(p, e.area.at)))
+	for b: Array in e.area.blocks: A.blocks.append([b[0] + Vector3(e.area.at.x, 0, e.area.at.y), b[1]])
+	_sign(3, Vector2(2.6, 2.6), e.at + Vector3(0, .05, 0), Basis(Vector3.UP.cross(-e.dir), e.dir, Vector3.UP), e)
+
+func _across(e: Dictionary) -> void:
+	on = e; _close(); A.kit.last_safe = A.back_on(Vector3(A.kit.pos.x, 0, A.kit.pos.z)); e.gone = 0.0; leaving.append(e); list.clear(); on = {}; A.fx.ring(A.kit.pos, 3.0, Fx.WHITE, .3); A.did("stones"); A.arrive(e.group, e.node)
 
 func _put(mesh: Mesh, m: Material, at: Vector3, d: Vector3, e: Dictionary) -> MeshInstance3D:
 	var n := MeshInstance3D.new(); n.mesh = mesh; n.material_override = m; add_child(n); n.global_transform = Transform3D(Basis.looking_at(d, Vector3.UP), at); e.nodes.append(n); return n
@@ -93,13 +107,14 @@ func wire(e: Dictionary, k: float, s: float) -> Vector3: var p: Vector3 = (e.at 
 
 func _make_ray(e: Dictionary) -> void:
 	e.at = e.from - e.dir * .9; e.phase = "wait"; e.c = e.from + e.dir * 7.6; e.pos = e.c + e.dir * 14.0; e.face = -e.dir; e.v = Vector3.ZERO; e.nodes.append(null); e.body = _put(meshes.ray, hide, e.pos, e.face, e); e.nodes.erase(null); e.bank = 0.0; e.dip = 0.0
-	e.idx = A.islands.size(); A.islands.append(PackedVector2Array()); A.outline.append([Vector2.ZERO, 2.9, 2.9, 0.0]); _ground(e); _sign(3, Vector2(2.6, 2.6), e.at + Vector3(0, .05, 0), Basis(Vector3.UP.cross(-e.dir), e.dir, Vector3.UP), e)
+	_board_isle(e); _sign(3, Vector2(2.6, 2.6), e.at + Vector3(0, .05, 0), Basis(Vector3.UP.cross(-e.dir), e.dir, Vector3.UP), e)
 
-func _ground(e: Dictionary) -> void: var c := Vector2(e.pos.x, e.pos.z); A.islands[e.idx] = A.world.shape(c, 2.9, 2.9, 0.0); A.outline[e.idx][0] = c
+func _board_isle(e: Dictionary) -> void: e.idx = A.add_island(); e.line = [Vector2.ZERO, 2.9, 2.9, 0.0]; A.outline.append(e.line); _ground(e)
+func _ground(e: Dictionary) -> void: var c := Vector2(e.pos.x, e.pos.z); A.set_island(e.idx, A.world.shape(c, 2.9, 2.9, 0.0)); e.line[0] = c
 
 func step(dt: float) -> void:
 	_leave(dt)
-	if gone > 0: gone -= dt; if gone <= 0: A.world.only(A.world.here)
+	if gone > 0: gone -= dt; if gone <= 0 and A.mode != "fight": A.world.only(A.world.here)
 	if list.is_empty(): return
 	for e in list:
 		e.t += dt
@@ -108,6 +123,9 @@ func step(dt: float) -> void:
 		var k = A.kit; if not k.state in [k.FREE, k.DASH, k.SLAM, k.LEAP]: return
 		for e in list:
 			if e.t < .4: continue
+			if e.kind == "stones":
+				if k.state == k.FREE and k.pos.y < .3 and A.ground(k.pos) in e.goal: _across(e); return
+				continue
 			var d := Vector2(k.pos.x - e.at.x, k.pos.z - e.at.z).length()
 			if e.kind == "ray" and k.state != k.LEAP and A.ground(k.pos) == e.idx or e.kind == "pad" and d < 1.35 and k.pos.y < 1 or e.kind == "zip" and d < 1.5 and k.pos.y < 1.2: _start(e); return
 		return
@@ -123,7 +141,7 @@ func _start(e: Dictionary) -> void:
 
 func _close() -> void:
 	for o in list: if o != on: o.gone = 0.0; leaving.append(o)
-	list = [on]; A.world.enter(on.area)
+	list = [on]; A.world.enter(on.area); A.path.sink()
 func _board() -> void: var o = A.echo; o.on = true; o.riding = true; o.age = 9; o.left = 9; o.act = ""; o.facing = on.dir; o.pos = Vector3(on.at.x, 0, on.at.z) + side * .9; o._last = o.pos
 
 func _string_gems(e: Dictionary, n: int) -> void:
@@ -138,7 +156,7 @@ func _string_gems(e: Dictionary, n: int) -> void:
 func _gems(dt: float) -> void:
 	for i in range(gems.size() - 1, -1, -1):
 		var g: Array = gems[i]; var n: MeshInstance3D = g[0]; n.rotation.y += dt * 4.0; n.global_position.y = g[1].y + sin(A.real * 3.0 + g[2]) * .08; var d: float = (A.kit.pos + Vector3(0, .9, 0)).distance_to(g[1])
-		if d < 1.55: got += 1; A.sfx.play("gem", .7, .75 + .055 * got, .0, .0); A.fx.burst(g[1], 9, Fx.GOLD, 9, Vector3.ZERO, .06); A.fx.star(g[1], .9, Fx.GOLD, .12); A.score(1.0); n.queue_free(); gems.remove_at(i)
+		if d < 1.55: got += 1; A.sfx.play("gem", .7, .75 + .055 * got, .0, .0); A.fx.burst(g[1], 9, Fx.GOLD, 9, Vector3.ZERO, .06); A.fx.star(g[1], .9, Fx.GOLD, .12); A.score(1.0); A.got("gem"); n.queue_free(); gems.remove_at(i)
 
 # --- the jump pad
 
@@ -209,12 +227,12 @@ func _ride_ray(_dt: float) -> void:
 		if t > .22 and k.state == k.FREE and A.ground(k.pos) != e.idx: e.phase = "wait"; e.t = 0.0; e.c = e.from + e.dir * 7.6; on = {}; return   # changed your mind
 		if t < .5: return
 		if k.state == k.LEAP: return
-		e.phase = "go"; e.speed = 1.5; _close(); e.idx = A.islands.size(); A.islands.append(PackedVector2Array()); A.outline.append([Vector2.ZERO, 2.9, 2.9, 0.0]); _ground(e); k.last_safe = Vector3(e.pos.x, 0, e.pos.z); A.sfx.play("ray", 1.0, .8); A.sfx.play("leap", .8, .7); _string_gems(e, 14); A.echo.appear(k.pos - side * .9); A.echo.left = 99
+		e.phase = "go"; e.speed = 1.5; _close(); _board_isle(e); k.last_safe = Vector3(e.pos.x, 0, e.pos.z); A.sfx.play("ray", 1.0, .8); A.sfx.play("leap", .8, .7); _string_gems(e, 14); A.echo.appear(k.pos - side * .9); A.echo.left = 99
 	if e.phase in ["go", "dock"]:
 		A.echo.left = 9
 		if fmod(t, 1.5) < _dt: A.sfx.play("swing", .35, .45)
 		if A.ground(k.pos) >= 0 and A.ground(k.pos) < e.idx and k.state in [k.FREE, k.DASH, k.SLAM] and k.pos.y < .5:
-			e.phase = "off"; e.turn = (side * (1.0 if e.dir.x > 0 else -1.0) - e.dir * 1.6).normalized(); e.speed = 2.0; e.sink = 0.0; e.gone = -3.0; A.echo.left = .4; A.islands.resize(e.idx); A.outline.resize(e.idx); A.sfx.play("ray", .7, 1.2); _done()
+			e.phase = "off"; e.turn = (side * (1.0 if e.dir.x > 0 else -1.0) - e.dir * 1.6).normalized(); e.speed = 2.0; e.sink = 0.0; e.gone = -3.0; A.echo.left = .4; A.set_island(e.idx, PackedVector2Array()); A.outline.erase(e.line); A.sfx.play("ray", .7, 1.2); _done()
 
 # --- the end of a ride
 
@@ -224,7 +242,7 @@ func _done() -> void:
 	for g in gems: g[0].queue_free()
 	gems.clear(); if A.kit.state == A.kit.RIDE: A.kit.state = A.kit.FREE
 	A.kit.st = 0; A.kit.since_dash = 9; A.kit.safe = maxf(A.kit.safe, .8); A.kit.last_safe = A.back_on(Vector3(A.kit.pos.x, 0, A.kit.pos.z)); if not e.has("gone"): e.gone = 0.0
-	leaving.append(e); list.clear(); on = {}; gone = 1.6; A.did("ride"); A.arrive(e.group)
+	leaving.append(e); list.clear(); on = {}; gone = 1.6; A.did("ride"); A.arrive(e.group, e.get("node", -1))
 
 ## What is no longer needed sinks away.
 func _leave(dt: float) -> void:

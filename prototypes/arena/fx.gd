@@ -12,7 +12,7 @@ var wrecks: Array = []      # [pieces, age, life]   piece: [node, materials, tur
 var lamps: Array = []       # [light, left, life, strength]
 var cam: Camera3D; var got := 0; var grain: ImageTexture; var isles: Array = []   # [middle, half width, half depth, turn]
 var _spark := MultiMeshInstance3D.new(); var _chip := MultiMeshInstance3D.new(); var _quad := QuadMesh.new(); var _flat := PlaneMesh.new(); var _strip := PlaneMesh.new()
-signal gem_got
+signal gem_got(kind: int)   # 0 a gem, 1 Light, 2 a heart, 3 a flask filled again
 var gore := 1.0; var stains := MultiMeshInstance3D.new(); var _stain_mat: ShaderMaterial; var _next := 0; var now := 0.0; var soon: Array = []   # soon: [time left, what to do]
 
 func _ready() -> void:
@@ -124,9 +124,10 @@ func chips(p: Vector3, n: int, c: Color, speed := 7.0, dir := Vector3.ZERO, size
 		if bits.size() > 880: return
 		var a := randf() * TAU; var v := Vector3(cos(a), 0, sin(a)) * randf_range(.3, 1.0) * speed + dir * speed * randf_range(.3, 1.1); v.y = randf_range(2, 7); bits.append([p, v, c.darkened(randf() * .4), 0.0, randf_range(.4, .8), size * randf_range(.6, 1.4), 2, randf()])
 
-func pay(p: Vector3, n: int) -> void:
+func pay(p: Vector3, n: int, kind := 0) -> void:
 	for i in n:
-		if gems.size() < 158: var a := randf() * TAU; gems.append([p + Vector3(0, .7, 0), Vector3(cos(a), randf_range(.2, .9), sin(a)) * randf_range(4, 9), randf() * -.08])
+		if gems.size() < 158: var a := randf() * TAU; gems.append([p + Vector3(0, .7, 0), Vector3(cos(a), randf_range(.2, .9), sin(a)) * randf_range(4, 9), randf() * -.08 * (1.0 if n < 20 else 4.0), kind])
+		elif kind > 0: for g: Array in gems: if g[3] == 0: g[3] = kind; break   # no room: a gem gives way, so Light is never lost
 
 ## An afterimage of a body, exactly as it stands.
 func ghost(rig: Node3D, c := CYAN, life := .22) -> void:
@@ -203,7 +204,7 @@ func step(dt: float, home: Vector3) -> void:
 		if g[2] < .22: g[1] *= maxf(0, 1 - 7 * dt)
 		else: g[1] = g[1].lerp(to.normalized() * (10 + (g[2] - .22) * 60), minf(1, dt * 11))
 		g[0] += g[1] * dt
-		if g[2] > .22 and to.length() < .7 or g[2] > 2.5: gems.remove_at(i); got += 1; gem_got.emit()
+		if g[2] > .22 and to.length() < .7 or g[2] > 2.5: gems.remove_at(i); got += 1; gem_got.emit(g[3])
 		i -= 1
 
 func _draw_bits() -> void:
@@ -220,7 +221,7 @@ func _draw_bits() -> void:
 		mm.set_instance_color(n, b[2]); mm.set_instance_custom_data(n, Color(1.0 if b[6] == 1 else 0.0, minf(1, left * 1.6), b[7], b[7] * 3.7)); n += 1
 	for g: Array in gems:
 		if n >= 890: break
-		_streak(mm, n, g[0], g[1], .085, clampf(g[1].length() * .022, .10, .6), z); mm.set_instance_color(n, GOLD); mm.set_instance_custom_data(n, Color(0, 1, 0, 0)); n += 1
+		var w: float = [.085, .12, .15, .15][g[3]]; _streak(mm, n, g[0], g[1], w, clampf(g[1].length() * .022, w * 1.2, .6), z); mm.set_instance_color(n, [GOLD, Color(.70, 1.0, 1.0), Color(.30, .95, .62), Color(.30, .95, .62)][g[3]]); mm.set_instance_custom_data(n, Color(0, 1, 0, 0)); n += 1
 	mm.visible_instance_count = n; cm.visible_instance_count = c
 
 func _streak(mm: MultiMesh, n: int, p: Vector3, v: Vector3, w: float, l: float, z: Vector3) -> void:

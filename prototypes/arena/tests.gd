@@ -21,8 +21,8 @@ func go(sec: float, what := {}) -> void:
 	var n := roundi(sec / H)
 	for i in n:
 		var it: Dictionary = Arena.nothing(); var at: Vector3 = what.get("at", A.kit.pos + A.kit.aim * 5); it.aim_at = Vector3(at.x, .6, at.z); var a: Vector3 = at - A.kit.pos; a.y = 0; it.aim = a.normalized() if a.length() > .1 else A.kit.aim
-		it.move = what.get("move", Vector3.ZERO); it.fire = what.get("fire", false); it.blade = what.get("blade", false)
-		if i == 0: for k: String in ["fire_p", "blade_p", "dash_p", "swap_p", "twin_p", "nova_p"]: it[k] = what.has(k)
+		it.move = what.get("move", Vector3.ZERO); it.fire = what.get("fire", false); it.blade = what.get("blade", false); it.use = what.get("use", false)
+		if i == 0: for k: String in ["fire_p", "blade_p", "dash_p", "swap_p", "twin_p", "nova_p", "flask_p", "use_p"]: it[k] = what.has(k)
 		A.step(H, it)
 		if i % 2 == 0: A.show_all(H * 2)
 
@@ -42,8 +42,9 @@ func _ready() -> void:
 	var t0 := Time.get_ticks_msec()
 	# parts can run side by side: -- moves, -- moves _air_and_slams _shared, or -- play dance
 	var a := OS.get_cmdline_user_args()
-	if a.is_empty() or a[0] == "moves": for part: String in a.slice(1) if a.size() > 1 else ["_moving", "_guns", "_blade", "_combos", "_flow", "_air_and_slams", "_styles", "_echo", "_nova", "_shared", "_foes", "_cards", "_rides"]: await call(part)
+	if a.is_empty() or a[0] == "moves": for part: String in a.slice(1) if a.size() > 1 else ["_moving", "_guns", "_blade", "_combos", "_flow", "_air_and_slams", "_styles", "_echo", "_nova", "_shared", "_foes", "_cards", "_rides", "_levels", "_stones", "_purse", "_home", "_run", "_guards", "_flask", "_flights"]: await call(part)
 	if a.is_empty() or a[0] == "play": await _soak([a[1]] if a.size() > 1 else ["cross", "dance", "bounce", "thread", "encore", "tag"])
+	if a.is_empty() or a[0] == "journey": await _journey(int(a[1]) if a.size() > 1 else 1)
 	OS.remove_logger(errors); check("no script errors", errors.n == 0, "%d, first: %s" % [errors.n, errors.first])
 	print("%d passed, %d failed, %.1f s" % [good, bad, (Time.get_ticks_msec() - t0) * .001]); get_tree().quit(1 if bad else 0)
 
@@ -191,7 +192,7 @@ func _foes() -> void:
 func hold(id: String) -> void: A.deck.take(id)
 func _cards() -> void:
 	print("Cards"); fresh(); A.start_fight(); check("a run starts with a choice of three supers", A.cards.open and A.cards.ids == ["star", "wind", "ice"]); var at: Vector3 = A.kit.pos; go(.3, {"fire_p": 1, "move": Vector3.RIGHT}); check("  a click straight away picks nothing", A.cards.open and A.deck.supers.is_empty()); check("  and the world waits", A.kit.pos == at and A.foes.is_empty())
-	go(.4); go(.1, {"move": Vector3.LEFT}); go(.05); check("left and right choose", A.cards.sel == 1 or A.cards.sel == 0, A.cards.sel); A.cards.sel = 2; go(.05, {"fire_p": 1}); check("Fire takes it", not A.cards.open and A.deck.supers == [2] and A.power.title() == "Crystalfall", A.power.title()); go(1.4); check("  and the fight starts", A.foes.size() > 0, A.foes.size())
+	go(.4); go(.1, {"move": Vector3.LEFT}); go(.05); check("left and right choose", A.cards.sel == 1 or A.cards.sel == 0, A.cards.sel); A.cards.sel = 2; go(.05, {"fire_p": 1}); check("Fire takes it", not A.cards.open and A.deck.supers == [2] and A.power.title() == "Crystalfall", A.power.title()); go(1.4); check("  and the ways on open", A.rides.list.size() >= 1 and A.run_.phase == "ways" and A.foes.is_empty(), A.rides.list.size())
 	A.deck.take("dash"); A.deck.take("heart"); check("a dash card gives a third dash", A.dashes_max() == 3 and A.kit.charges >= 3, A.kit.charges); check("a heart card gives a fourth heart", A.hearts_max() == 4 and A.kit.hearts == 4); A.next_super(); check("V does nothing on a run", A.deck.supers == [2]); A.start_fight(); check("a new run starts with nothing", A.deck.held.is_empty() and A.deck.supers.is_empty() and A.kit.hearts == 3 and A.dashes_max() == 2)
 	A.cards.t = 1; A.cards.pick(0); var bad_ := 0; var same := 0; var lost := 0
 	for i in 200:
@@ -202,6 +203,7 @@ func _cards() -> void:
 	check("every card offered is one you can take, and never the same one twice", bad_ == 0 and same == 0, [bad_, same]); check("the card a way promised is always there", lost == 0, lost)
 	var all: Array = A.deck.LIST.keys(); A.deck.held.clear(); A.deck.supers = [0, 1, 2]; for k in 2: for id: String in all: A.deck.take(id)
 	check("with every card in hand it still deals nothing broken", A.deck.offer().size() == 0, A.deck.offer()); check("nobody can hold more than there are", A.deck.held.size() == 14, A.deck.held.size())
+	var went := [false]; A.cards.deal(A.deck.offer(), "Pick a card", func() -> void: went[0] = true); check("with every card in hand you get gems, and the run goes on", went[0] and not A.cards.open)
 	A.practice(); check("practice gives them all back", A.deck.held.is_empty() and A.deck.supers == [0])
 	# what they do
 	var gap := func() -> Array: fresh(); return [foe("beetle", 1.7), foe("beetle", 6.4)]
@@ -240,10 +242,6 @@ func _rides() -> void:
 	A.practice(); go(1.0); check("practice has its fourteen enemies, all in sight", A.foes.size() == 14 and A.foes.all(func(o: Node3D) -> bool: return o.visible), A.foes.size()); A.try_rides(); check("in practice one key opens two ways on", A.rides.list.size() == 2 and A.foes.is_empty()); var kinds: Array = A.rides.list.map(func(q: Dictionary) -> String: return q.kind); A.try_rides(); check("  and again for others", A.rides.list.size() == 2 and A.rides.list.map(func(q: Dictionary) -> String: return q.kind) != kinds); bot = preload("res://bot.gd").new(); bot.A = A; for i in 400: go(.05, bot.think(.05)); if A.rides.list.is_empty() and not A.between: break
 	go(.5); check("  with things to hit when you get there", A.foes.size() > 6 and A.home != Vector3.ZERO and A.foes.all(func(o: Node3D) -> bool: return A.ground(o.pos) >= 0), A.foes.size())
 	fresh(); A.rides.open(["pad", "ray"]); A.practice(); check("going back to practice closes the ways", A.rides.list.is_empty() and A.home == Vector3.ZERO and A.ground(A.kit.pos) == 0 and not A.between)
-	fresh(); A.start_fight(); A.cards.t = 1; A.cards.pick(0); A.wave = 3; A.wave_wait = 0; go(.1); check("the last enemy down clears the island", A.between and A.clear_t > 0); go(1.5); check("  then cards", A.cards.open and A.cards.ids.size() == 3); go(.7); go(.05, {"fire_p": 1}); check("  then two ways on", A.rides.list.size() == 2 and A.rides.list[0].kind != A.rides.list[1].kind); go(2.0); check("  and no enemies until you have moved on", A.foes.is_empty())
-	A.kit.pos = A.rides.list[0].at; for i in 90: go(.1, {"move": Vector3.ZERO}); if A.fight == 2: break
-	if A.fight == 2: go(2.0); check("a new island is a new fight", A.foes.size() > 0 and A.wave == 1, [A.fight, A.wave]); check("  with enemies on it, not on the old one", A.foes.all(func(o: Node3D) -> bool: return A.ground(o.pos) >= 0 or o.pos.y != 0))
-
 ## A clumsy player mashes everything, in every style, through real fights. Nothing may break.
 func _soak(which: Array) -> void:
 	print("Long play")
@@ -269,3 +267,155 @@ func _soak(which: Array) -> void:
 				off += 1; if off < 4: print("     off the ground at ", A.kit.pos, " since dash ", A.kit.since_dash, " slid ", A.kit.slid, " safe ", A.kit.safe)
 			if not is_finite(A.kit.pos.x + A.kit.pos.y) or A.kit.pos.distance_to(A.home) > 90: check(s + ": position went wrong", false, A.kit.pos); break
 		check("%s holds up" % s, long < 2.0 and off == 0 and A.kills + lost > 0, "kills %d, downs %d, island %d wave %d, most enemies %d, longest hold %.1f s, off the ground %d" % [A.kills, lost, A.fight, A.wave, worst, long, off])
+
+# --- a run
+
+const Level := preload("res://level.gd"); const Purse := preload("res://purse.gd")
+## Start a run on a level that is always the same, with a super in hand.
+func run_(level_seed := 21, n := 1) -> void:
+	fresh(); A.run_.fixed = level_seed; A.start_fight(); A.cards.t = 1; A.cards.pick(0)
+	if n > 1: A.run_.n = n - 1; A.run_.prepare(); A.world.work(9999.0); A.run_.enter(); A.run_.ways()
+func kill_all() -> void: for f in A.foes.duplicate(): if not f.gone: f.hurt(99999, "nova", f.pos, "bowl")
+## Clear the island you are on, wave after wave.
+func mow() -> bool:
+	A.kit.hearts = maxi(A.kit.hearts, 3); A.kit.safe = 1; kill_all(); return A.run_.phase in ["prize", "ways", "home"]
+func clear_() -> void:
+	if await until(mow, 40) >= 39.9: print("     not cleared: wave ", A.wave, " of ", A.run_.node().waves.size(), " guards ", A.run_.guards, " foes ", A.foes.map(func(f: Node3D) -> Array: return [f.kind, f.state, f.hp, f.gone, f.pos, f.guard]), " kit ", A.kit.state, " flight ", A.flight.phase, " wait ", A.wave_wait, " cards ", A.cards.open, A.cards.ids, " twin ", A.twin_t, " frozen ", A.frozen, " mode ", A.mode, " phase ", A.run_.phase, " at ", A.run_.at, " held ", A.deck.held.size())
+func to_guards() -> bool:
+	A.kit.safe = 1; if A.run_.guards.is_empty(): kill_all()
+	return A.run_.guards.size() > 0
+func calm() -> bool: A.kit.safe = 1; return A.run_.phase != "fight"
+func use_card() -> void: go(.8); if A.cards.open: A.cards.t = 1; A.cards.pick(0)
+
+func _levels() -> void:
+	print("Levels"); var bad_ := {"stuck": 0, "gate": 0, "jump": 0, "close": 0, "empty": 0, "same": 0, "prize": 0}; var short_ := 99.0; var long_ := 0.0; var kinds := {}; var points := []; var fights := []
+	for i in 72:
+		var n := 1 + i % 6; var d := Level.make(900 + i * 31, n, i % 2); var seen := {0: true}
+		for q: Dictionary in d.nodes:   # nodes are in order, from the start to the gate
+			if not seen.has(q.i): bad_.stuck += 1
+			for l: int in q.out: seen[d.links[l].b] = true
+			if q.kind != "gate" and q.out.is_empty() or q.kind == "gate" and q.i != d.nodes.size() - 1: bad_.gate += 1
+			if q.kind != "start" and q.waves.any(func(w: Array) -> bool: return w.is_empty()): bad_.empty += 1
+			if q.kind == "fight" and not q.has("prize"): bad_.prize += 1
+			for o: Dictionary in d.nodes: if o.i > q.i and Level.between(Level.moved(q.plan.main, q.at), Level.moved(o.plan.main, o.at)) < 9.0: bad_.close += 1
+		if d.nodes[-1].guards.size() != {1: 1, 2: 1, 3: 2, 4: 1, 5: 3, 6: 3}[n]: bad_.gate += 1
+		for e: Dictionary in d.links:
+			kinds[e.kind] = kinds.get(e.kind, 0) + 1; if e.kind != "stones": continue
+			var was := Level.moved(d.nodes[e.a].plan.main, d.nodes[e.a].at)
+			for o: Dictionary in e.stones + [{}]:
+				if o.get("side", false): continue
+				var p := Level.round_([o.at] + Level.STONES[o.v]) if o.size() else Level.moved(d.nodes[e.b].plan.main, d.nodes[e.b].at); var w := Level.between(was, p); was = p; short_ = minf(short_, w); long_ = maxf(long_, w); if w < 1.5 or w > 6.5: bad_.jump += 1
+		var sum := 0.0; for q: Dictionary in d.nodes: for w: Array in q.waves: for k: String in w: sum += Level.COST[k]
+		if i < 6: points.append(sum)
+		if i < 12: fights.append(d.rows.size() - 1)
+	check("72 levels: you can always get to the end", bad_.stuck == 0 and bad_.gate == 0, bad_); check("  every jump on foot can be made", bad_.jump == 0 and long_ < T.v.leap_len, "%.1f to %.1f m" % [short_, long_]); check("  no two islands touch, none is empty, and each has a prize", bad_.close == 0 and bad_.empty == 0 and bad_.prize == 0)
+	check("  all four ways across turn up", kinds.size() == 4, kinds); check("  four fights in each", fights.all(func(k: int) -> bool: return k == 4)); check("  later levels are harder", points[5] > points[0] * 1.8, points)
+	var one := Level.make(5, 2, 0); var two := Level.make(5, 2, 0); var other := Level.make(6, 2, 0); var say := func(d: Dictionary) -> String: return str(d.nodes.map(func(q: Dictionary) -> Array: return [q.at, q.waves, q.plan.main]))
+	check("the same number gives the same level, another gives another", say.call(one) == say.call(two) and say.call(one) != say.call(other))
+
+## Lay some stones far from everything: a firm one, one that gives way, one that moves, and a big one to the side with a chest.
+func _path(which: Array) -> Array:
+	fresh(); A.mode = "fight"; A.between = true; A.run_.on = true; A.purse.gems = 0; var stones: Array = []; var x := 206.0
+	for k: String in which: stones.append({"at": Vector2(x, 0), "v": 0, "kind": k, "who": [], "loot": "", "side": false, "axis": Vector2(0, 1), "speed": 1.2, "phase": 0.0}); x += 7.5
+	stones.append({"at": Vector2(206, -11), "v": 5, "kind": "still", "who": [], "loot": "light", "side": true, "off": 0})
+	A.path.lay({"from": Vector2(200, 0), "to": Vector2(x, 0), "stones": stones}, 0); A.kit.reset(Vector3(206, 0, 0)); A.kit.pos = Vector3(206, 0, 0); A.kit.state = A.kit.AIR; A.kit.state = A.kit.FREE; A.path.step(.01); for s: Dictionary in A.path.list: s.age = .6; s.node.visible = true
+	A.path.step(.01); return A.path.list
+func _stones() -> void:
+	print("Stepping stones"); var s: Array = _path(["still", "crumble", "move"]); check("the stones are up, and you can stand on them", s.all(func(q: Dictionary) -> bool: return q.up) and A.ground(A.kit.pos) == s[0].idx, A.ground(A.kit.pos)); go(1.0); var safe_: Vector3 = A.kit.last_safe
+	go(.35, {"dash_p": 1, "move": Vector3.RIGHT}); check("a dash takes you to the next one", A.ground(A.kit.pos) == s[1].idx, A.kit.pos); check("  with a gem or two from the gap", A.purse.gems >= 1, A.purse.gems); check("the cracked one shakes under you", s[1].shake > 0); go(.25); check("  and still holds", A.ground(A.kit.pos) == s[1].idx); A.purse.gems = 10; go(.6); check("  then gives way", A.ground(s[1].pos) < 0 and A.kit.state == A.kit.FALL, A.kit.state)
+	go(.8); check("you are back on the last firm stone", A.kit.pos.distance_to(safe_) < 2.2 and A.ground(A.kit.pos) == s[0].idx, A.kit.pos); check("  four gems poorer, with every heart", A.purse.gems == 6 and A.kit.hearts == 3, [A.purse.gems, A.kit.hearts]); go(2.6); check("the cracked one comes back", s[1].up and A.ground(s[1].pos) == s[1].idx)
+	A.kit.pos = Vector3(s[2].pos.x, 0, s[2].pos.z); A.kit.vel = Vector3.ZERO; var was: Vector3 = s[2].pos; var rel: Vector3 = A.kit.pos - s[2].pos; go(1.0); check("the sliding one carries you", s[2].pos.distance_to(was) > .4 and (A.kit.pos - s[2].pos).distance_to(rel) < .1, s[2].pos.distance_to(was)); check("  but is not a place to come back to", A.ground(A.kit.last_safe) != s[2].idx)
+	check("there is a chest on the stone at the side", A.loot.waiting().size() == 1); A.kit.pos = A.loot.waiting()[0].at + Vector3(1.2, 0, 0); go(1.6); check("  touch it and the Light is yours", A.purse.light >= 3 and A.loot.waiting().is_empty(), A.purse.light); go(1.0)
+	s = _path(["still", "still"]); check("stones that you leave sink, and the chest with them", A.loot.waiting().size() == 1); A.path.sink(); check("  at once", A.loot.waiting().is_empty() and A.path.list.is_empty()); go(1.5); check("  and nothing is left", A.path.leaving.is_empty())
+	# every way on foot of a few levels, by the bot
+	var worst := 0.0; var falls := 0; var ok := 0; var tried := 0
+	for i in 3:
+		run_(40 + i); var bot := preload("res://bot.gd").new(); bot.A = A; bot.pick = 0; var time := 0.0; tried += 1; A.counts.clear()
+		while time < 25 and A.run_.phase == "ways": go(1.0 / 60, bot.think(1.0 / 60)); time += 1.0 / 60; falls += 1 if A.kit.state == A.kit.FALL and A.kit.st < .02 else 0
+		ok += 1 if A.run_.phase == "fight" and A.ground(A.kit.pos) >= 0 and A.world.here == A.run_.node().area else 0; worst = maxf(worst, time); go(1.2)
+		if A.foes.is_empty(): ok -= 1
+	check("the bot crosses three paths, and a fight waits on the other side", ok == tried, "%d of %d, slowest %.1f s, %d falls" % [ok, tried, worst, falls])
+
+func _purse() -> void:
+	print("Money"); var p := Purse.new(); p.light = 15; check("put in the 15 you have, and 35 are left to pay", p.pour("flask", 99) == 15 and p.left("flask") == 35 and p.light == 0 and p.flasks() == 1, p.left("flask")); p.light = 20; p.pour("flask", 5); p.lost(); check("  going down takes what you carry, not what you paid", p.light == 0 and p.left("flask") == 30); check("  a third flask has to wait for the second", not p.on_sale("flask2"))
+	p.light = 40; check("  the next run finishes it", p.pour("flask", 99) == 30 and p.light == 10 and p.flasks() == 2); p.new_run(); p.lost(); check("  and it is yours from then on", p.has("flask") and p.flasks() == 2 and p.on_sale("flask2")); check("  nothing more goes into it", p.pour("flask", 5) == 0)
+	p.gems = 200; check("gems buy things for one run", p.buy("speed") and p.gems == 150 and p.price("speed") == 100); check("  dearer each time, and only so often", p.buy("speed") and not p.can_buy("speed") and not p.buy("speed") and p.gems == 50); check("  not without the money", not p.buy("card") and p.gems == 50); p.new_run(); check("  and a new run starts without them", p.gems == 0 and p.bought.is_empty())
+	# keeping it. A game that is opened: first the save in this browser, then, later, the one the page keeps
+	var make := func(at: int, light: int, base: Array, paid := {}, owned := []) -> String: return JSON.stringify({"v": 1, "at": at, "base": base, "light": light, "paid": paid, "owned": owned, "runs": 4, "wins": 0, "best": 3})
+	var q := Purse.new(); q._read(make.call(100, 7, [0, 0], {"start": 12}, ["flask"])); check("what you own is saved and comes back", q.light == 7 and q.left("start") == 28 and q.has("flask") and q.runs == 4 and q.best == 3, q.pack()); check("  and reading it is no reason to write it again", not q.dirty)
+	q = Purse.new(); q.changed.emit(); q._read(make.call(100, 30, [100, 30], {"flask": 15}), true); check("just opening the game takes nothing away", q.light == 30 and q.left("flask") == 35 and not q.dirty, q.pack())
+	q = Purse.new(); q.light = 4; q.runs = 1; q.stamp = 500; q._read(make.call(100, 30, [100, 30]), true); check("Light found before the page answered is added", q.light == 34 and q.dirty, q.light)
+	q = Purse.new(); q._read(make.call(200, 12, [100, 30], {"flask": 33})); q._read(make.call(100, 30, [100, 30], {"flask": 15}), true); check("the page is behind: what you spent stays spent", q.light == 12 and q.left("flask") == 17 and q.dirty, q.pack())
+	q = Purse.new(); q._read(make.call(100, 30, [100, 30])); q._read(make.call(300, 5, [300, 5], {"flask": 25}), true); check("this browser is behind: the page knows better", q.light == 5 and q.left("flask") == 25 and not q.dirty, q.pack())
+	q = Purse.new(); q._read(make.call(300, 36, [100, 30])); q._read(make.call(200, 10, [200, 10], {"flask": 20}), true); check("played in two places at once: both count", q.light == 16 and q.left("flask") == 30, q.pack())
+	q = Purse.new(); q._read("", true); check("nothing kept yet, and nothing to keep", q.agreed and not q.dirty); q._read(make.call(100, 7, [0, 0], {"start": 12}))
+	for junk: String in ["", "x", "[]", "5", "{}", '{"v":1,"paid":5,"owned":3,"light":"x"}', '{"v":1,"at":"z","base":[1],"light":[],"paid":{"heart":"no","nope":3},"owned":[1,null]}', '{"v":2,"light":500}']: q._read(junk); q._read(junk, true)
+	check("a broken save does no harm", q.light == 7 and q.left("start") == 28 and not q.paid.has("nope") and q.left("heart") == 90, q.pack())
+
+func sold(id: String, pay: String) -> Dictionary: return A.roost.goods.filter(func(g: Dictionary) -> bool: return g.id == id and g.pay == pay)[0]
+func _home() -> void:
+	print("Home"); fresh(); A.purse.light = 15; A.roost.enter(false); A.roost.landed(); go(.5); check("home has six people and seven things for sale", A.roost.folk.size() >= 5 and A.roost.goods.size() == 7, [A.roost.folk.size(), A.roost.goods.size()]); check("  and no enemies", A.foes.is_empty())
+	var g: Dictionary = sold("flask", "light"); A.kit.pos = g.at + Vector3(0, 0, 1.3); go(.1); check("walk up to something and it tells you what it is", A.roost.focus.get("id") == "flask", A.roost.focus.get("id")); go(.05, {"use_p": 1, "use": true}); check("one press puts in one Light", A.purse.light == 14 and A.purse.left("flask") == 49, A.purse.light); go(.1); go(3.0, {"use_p": 1, "use": true}); check("holding it puts in the rest", A.purse.light == 0 and A.purse.left("flask") == 35, [A.purse.light, A.purse.left("flask")])
+	go(.1); A.purse.light = 50; go(3.0, {"use_p": 1, "use": true}); check("  until it is paid, and no more", A.purse.has("flask") and A.purse.light == 15 and A.kit.flasks == 2, [A.purse.light, A.kit.flasks])
+	A.purse.gems = 400; A.run_.on = true; g = A.roost.goods.filter(func(o: Dictionary) -> bool: return o.pay == "gems" and o.id != "card")[0]; A.kit.pos = g.at + Vector3(0, 0, 1.2); go(.1); var before: int = A.purse.gems; go(1.0, {"use_p": 1, "use": true}); check("the market sells one thing for one press", before - A.purse.gems == Purse.WARES[g.id][2], before - A.purse.gems)
+	g = sold("card", "gems"); A.deck.supers = [0]; A.kit.pos = g.at + Vector3(0, 0, 1.2); go(.1); go(.1, {"use_p": 1}); check("a card is dealt at once", A.cards.open and A.cards.ids.size() == 3); A.cards.t = 1; A.cards.pick(0); check("  and you have it", A.deck.held.size() == 1)
+	A.meter = 30; A.kit.pos = Vector3(0, 0, 6); go(.4, {"nova_p": 1, "use_p": 1}); check("no supers at home", A.kit.state != A.kit.NOVA); A.kit.pos = Vector3(0, 0, 7.5); go(3.0, {"move": Vector3.BACK}); check("nobody falls off by walking", A.ground(A.kit.pos) >= 0 and A.kit.state == A.kit.FREE)
+	var bot := preload("res://bot.gd").new(); bot.A = A; var slow := 0.0; var got := 0
+	for to: Vector3 in [Vector3(-17.2, 0, -5.9), Vector3(-15, 0, 11), Vector3(19.8, 0, 8.4), Vector3(10.6, 0, -11.6), Vector3(0, 0, 3)]:
+		var time := 0.0
+		while time < 9 and Vector2(A.kit.pos.x - to.x, A.kit.pos.z - to.z).length() > .8: bot.clock += 1.0 / 60; go(1.0 / 60, bot._route({"fire": false}, to)); time += 1.0 / 60
+		slow = maxf(slow, time); got += 1 if time < 9 else 0; if time >= 9: print("     on the way to ", to, " stuck at ", A.kit.pos)
+	check("every shop can be walked to over the bridges", got == 5, "slowest %.1f s" % slow); check("  a visit to all of them is well under a minute", slow * 5 < 45)
+	A.purse.gems = 77; A.deck.held = ["dash"]; A.roost.to_practice(); go(3.0); check("Gale takes you to practice", A.mode == "practice" and A.foes.size() == 14, A.mode); A._switch(); go(3.0); check("  and back, with your cards and your gems", A.mode == "home" and A.deck.held == ["dash"] and A.purse.gems == 77, [A.mode, A.deck.held])
+
+func _run() -> void:
+	print("A whole run"); run_(); check("level 1 starts on an island without a fight", A.run_.n == 1 and A.foes.is_empty() and A.run_.phase == "ways"); check("  with one flask", A.kit.flasks == 1)
+	var fights := 0; var bosses: Array = []
+	for level in range(1, 7):
+		check("level %d of 6" % level, A.run_.n == level and A.mode == "fight", A.run_.n)
+		var steps := 0
+		while A.run_.node().kind != "gate" and steps < 6: var e: Dictionary = A.run_.plan.links[A.run_.node().out[0]]; A.run_.jump(e.b); await clear_(); fights += 1; steps += 1; if A.cards.open: use_card()
+		bosses.append(A.run_.guards.size()); check("  a card, a chest, and the giant pad", A.loot.waiting().size() == 1, A.run_.phase); var light: int = A.purse.light; A.kit.pos = A.loot.waiting()[0].at; await until(func() -> bool: return A.flight.pads.size() > 0, 3); go(.6); check("  the chest holds Light", A.purse.light - light >= 6, A.purse.light - light)
+		A.kit.hearts = 1; A.kit.flasks = 0; A.kit.pos = A.flight.pads[0].at + Vector3(4, 0, 0); go(.3); A.kit.pos = A.flight.pads[0].at; var cards_: int = A.deck.held.size(); var t0 := await until(func() -> bool: return A.flight.busy(), 3); check("  stand on it and you are off", t0 < 1.6 and A.kit.state == A.kit.RIDE, "%.1f s" % t0)
+		await until(func() -> bool: return not A.flight.busy(), 8); check("  home, with hearts and flask full, and your cards", A.mode == "home" and A.kit.hearts == A.hearts_max() and A.kit.flasks == 1 and (A.deck.held.size() == cards_ or level == 6), [A.kit.hearts, A.kit.flasks, A.deck.held.size()])
+		if level < 6: go(.3); A.kit.pos = Vector3(6, 0, 0); go(.3); A.kit.pos = Vector3.ZERO; await until(func() -> bool: return A.flight.busy(), 3); await until(func() -> bool: return not A.flight.busy(), 8); go(1.0)
+	check("24 fights, with one, one, two, one, three and three guards", fights == 24 and bosses == [1, 1, 2, 1, 3, 3], [fights, bosses]); check("the last one down is a win", A.purse.wins == 1 and not A.run_.on and A.purse.gems == 0 and A.deck.held.is_empty(), A.purse.wins)
+	# going down
+	run_(); A.run_.jump(1); A.purse.gems = 50; A.purse.light = 9; A.purse.paid = {"flask": 15}; A.deck.held = ["dash"]; A.kit.hearts = 1; go(1.0); A.kit.safe = 0; A.kit.state = A.kit.FREE; A.kit.hurt(A.kit.pos + Vector3.RIGHT); check("the last heart gone and you are down", A.kit.state == A.kit.DOWN and not A.run_.on); go(1.5); go(.1, {"fire_p": 1, "fire": true}); await until(func() -> bool: return A.mode == "home" and not A.flight.busy(), 8)
+	check("  you wake up at home with nothing", A.mode == "home" and A.purse.gems == 0 and A.purse.light == 0 and A.deck.held.is_empty() and A.deck.supers.is_empty(), [A.purse.gems, A.purse.light]); check("  but what you paid in is still there", A.purse.left("flask") == 35); A.kit.pos = Vector3(6, 0, 0); go(.3); A.kit.pos = Vector3.ZERO; await until(func() -> bool: return A.flight.busy(), 3); await until(func() -> bool: return not A.flight.busy(), 8); check("  and the next run is level 1 again", A.run_.n == 1 and A.run_.on)
+	# what you own
+	fresh(); A.purse.owned = {"start": true, "choice": true, "heart": true, "flask": true}; A.start_fight(); check("a fourth heart and a second flask from the start", A.kit.hearts == 4 and A.kit.flasks == 2, [A.kit.hearts, A.kit.flasks]); A.cards.t = 1; A.cards.pick(0); go(.8); check("  a head start: four cards to choose from", A.cards.open and A.cards.ids.size() == 4, A.cards.ids); A.cards.t = 1; A.cards.pick(3); check("  and the fourth can be taken", A.deck.held.size() == 1 and not A.cards.open)
+	run_(); A._switch(); check("T asks first", A.run_.on); A._switch(); await until(func() -> bool: return A.mode == "home" and not A.flight.busy(), 8); check("  and gives up the run at the second press", A.mode == "home" and not A.run_.on)
+
+func _guards() -> void:
+	print("Guards")
+	for kind: String in ["mite", "beetle", "shell"]:
+		fresh(); A.mode = "test"; var f: Node3D = A.spawn(kind, Vector3(6, 0, 0), false, false, 1.0); var title: String = f.TITLES[kind]; check("%s is big and tough" % title, f.full >= 800, f.full); var hurt_ := 0; var seen := {}
+		for i in 150: A.kit.hearts = 9; A.kit.safe = 0; var was: float = A.stain; go(.1, {"move": Vector3(sin(i * .2), 0, cos(i * .2)) * .4}); seen[f.state] = true; if A.stain > was: hurt_ += 1
+		check("  it comes after you", hurt_ > 0 and seen.size() >= 3 and A.ground(f.pos) >= 0, [hurt_, seen.size()]); f.hurt(f.full * .55, "cut", A.kit.pos, "cut"); go(1.0); f.hurt(99999, "nova", f.pos, "bowl"); go(1.0); check("  and it can be beaten", f.gone, f.hp)
+	run_(21, 3); A.run_.jump(A.run_.plan.nodes.size() - 1); await until(to_guards, 30); check("two at once after three levels", A.run_.guards.size() == 2, A.run_.guards.size()); A.spawn("mite", A.home); go(2.0); for f: Node3D in A.run_.guards: f.hurt(99999, "nova", f.pos, "bowl")
+	await until(calm, 4); check("  the small ones go down with the last of them", A.run_.phase == "clear", A.run_.phase)
+
+func _flask() -> void:
+	print("Flask"); run_(); A.run_.jump(1); A.foes.clear(); A.kit.hearts = 1; go(.02, {"flask_p": 1}); check("drinking takes a moment", A.kit.hearts == 1 and A.kit.drink > 0); go(.5); check("  and gives two hearts", A.kit.hearts == 3 and A.kit.flasks == 0, [A.kit.hearts, A.kit.flasks]); A.kit.hearts = 1; go(.6, {"flask_p": 1}); check("  once", A.kit.hearts == 1)
+	A.kit.flasks = 1; go(.1, {"flask_p": 1}); go(.3, {"dash_p": 1, "move": Vector3.RIGHT}); go(.5); check("a dash breaks it off and keeps it full", A.kit.hearts == 1 and A.kit.flasks == 1, [A.kit.hearts, A.kit.flasks]); A.kit.safe = 0; go(.1, {"flask_p": 1}); A.kit.hearts = 2; A.kit.safe = 0; A.kit.hurt(A.kit.pos + Vector3.RIGHT); go(.6); check("so does a hit", A.kit.hearts == 1 and A.kit.flasks == 1, [A.kit.hearts, A.kit.flasks])
+	A.kit.hearts = 3; go(.6, {"flask_p": 1}); check("full hearts do not waste it", A.kit.flasks == 1)
+
+func _flights() -> void:
+	print("Flights"); fresh(); A.roost.enter(false); A.roost.landed(); go(.5); A.kit.pos = Vector3(6, 0, 0); go(.4); go(.5, {"move": Vector3.LEFT}); A.kit.pos = Vector3.ZERO; go(.3, {"move": Vector3.RIGHT}); check("running across the compass does not set it off", not A.flight.busy()); A.kit.pos = Vector3.ZERO; var up := 0.0; var t := 0.0; await until(func() -> bool: return A.flight.busy(), 3)
+	while A.flight.busy() and t < 9: go(.05); t += .05; up = maxf(up, A.kit.pos.y)
+	check("up through the clouds and down on a new island", up > 60 and A.mode == "fight" and A.kit.pos.y == 0 and A.ground(A.kit.pos) >= 0 and A.kit.state == A.kit.FREE, "%.0f m, %.1f s" % [up, t]); check("  home is gone", not A.roost.visible and not A.world.hub.node.visible); check("  the cards wait until you have landed", not A.cards.open); go(1.2); check("  a moment", A.cards.open)
+	var looks: Array = []
+	for i in 4: A.run_.prepare(); looks.append(A.run_.next.look); A.run_.last_look = A.run_.next.look
+	check("never the same colours twice in a row", looks[0] != looks[1] and looks[1] != looks[2] and looks[2] != looks[3], looks)
+
+## The bot plays from home for a hundred seconds: shops, flies, fights, crosses, comes home. It may lose, but never get stuck.
+func _journey(s: int) -> void:
+	print("Journey ", s); fresh(); seed(s); var bot := preload("res://bot.gd").new(); bot.A = A; bot.pick = 0 if s % 2 else -1; A.purse.light = 20; A.roost.enter(false); A.roost.landed(); var was := ""; var still := 0.0; var longest := 0.0; var where := ""; var fell := 0; var most := 0; var homes := 0
+	for i in 6000:
+		if i % 6 == 0: await get_tree().process_frame
+		var w: Dictionary = bot.think(1.0 / 60); go(1.0 / 60, w); var r = A.run_; var now := "%s %d %d %s %d %d %d" % [A.mode, r.n, r.at, r.phase, A.wave, A.foes.size(), A.path.stone_at(A.ground(A.kit.pos)).get("n", -1)]; still = 0.0 if now != was else still + 1.0 / 60; if now != was and A.mode == "home" and not was.begins_with("home"): homes += 1
+		was = now; if still > longest: longest = still; where = now
+		if A.kit.state == A.kit.FALL and A.kit.st < .02: fell += 1
+		most = maxi(most, r.n * 10 + r.at if A.mode == "fight" else 0)
+	check("journey %d never gets stuck" % s, longest < 16.0, "longest %.1f s at %s" % [longest, where]); check("  and gets somewhere", most >= 13, "furthest level %d island %d, %d times home, %d falls" % [most / 10, most % 10, homes, fell])

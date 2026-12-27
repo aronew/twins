@@ -1,0 +1,117 @@
+extends Node3D
+## One run: six levels with home in between. A level is a handful of islands you fight on, with a choice of ways across, and a guard at the end.
+## Three levels, then a big fight. Two more, then a bigger one. One more, then the last. Go down, and it starts over.
+
+const Level := preload("res://level.gd"); const Fx := preload("res://fx.gd")
+var A; var on := false; var n := 0; var plan := {}; var next := {}; var at := 0; var phase := ""; var seen: Array = []; var last_look := -1; var guards: Array = []; var fled := false; var clock := 0.0; var cards_got := 0; var fixed := -1   # fixed: always the same level, for checks
+
+func setup(arena) -> void: A = arena
+func hard() -> int: return maxi(0, n - 1) if on else 0
+func node() -> Dictionary: return plan.nodes[at]
+func name_() -> String: return A.world.LOOKS[plan.look].name
+func alive() -> int: return A.foes.filter(func(o: Node3D) -> bool: return not o.gone).size()
+
+## A new run: nothing in your hands.
+func fresh() -> void:
+	on = true; n = 0; last_look = -1; clock = 0; cards_got = 0; A.deck.empty(false); A.purse.new_run(); A.kills = 0; A.fight = 0; A.promise = ""; A.meter = A.T.v.twin_need * .5
+
+## Draw the next level and start building it. Never the same colours twice in a row.
+func prepare() -> void:
+	var look := 1 - last_look if last_look >= 0 else randi() % 2 if fixed < 0 else fixed % 2; next = Level.make(randi() if fixed < 0 else fixed, (n if on else 0) + 1, look); A.world.begin(next)
+
+## Behind the clouds: the next level takes the place of home.
+func enter() -> void:
+	if not on: fresh()
+	A.roost.leave(); n += 1; plan = next; last_look = plan.look; A.mode = "fight"; A.world.show_level(); seen = []; _stand(0); phase = ""; A.between = true; A.kit.reset(A.home); A.cards.show_held()
+	A.flight.title = name_(); A.flight.under = "Level %d of %d" % [n, Level.LAST]
+
+## Feet on the ground.
+func landed() -> void: phase = "landing"; A.clear_t = .85
+func _begin_level() -> void:
+	phase = ""
+	if A.deck.supers.is_empty(): A.cards.deal(A.deck.offer(), "Choose your super", _head_start)
+	else: ways()
+func _head_start() -> void:
+	if n == 1 and A.purse.has("start"): A.cards.deal(A.deck.offer(), "Your head start", ways)
+	else: ways()
+
+func _stand(i: int) -> void: at = i; seen.append(i); A.world.enter(node().area)
+
+## Open every way out of this island.
+func ways() -> void:
+	phase = "ways"; var list: Array = []; var groups: Array = A.deck.groups()
+	for l: int in node().out:
+		var e: Dictionary = plan.links[l]; var to: Dictionary = plan.nodes[e.b]; var group: String = "Gate" if to.kind == "gate" else {"card": groups[list.size() % groups.size()], "gems": "Gems", "light": "Light", "heal": "Heal"}[to.prize]
+		list.append({"kind": e.kind, "dir": Vector3(e.dir.x, 0, e.dir.y), "area": to.area, "group": group, "node": to.i, "link": e})
+	A.rides.open_ways(list)
+
+## Across. The fight starts.
+func arrive(i: int) -> void:
+	at = i; seen.append(i); phase = "fight"; A.between = false; A.fight += 1; A.wave = 0; A.wave_wait = .55; guards.clear()
+	for f in A.foes: A._bury(f)
+	A.foes.clear(); if node().kind == "gate": A.hud.say("The way out is guarded")
+
+## Straight into a fight, for checks.
+func jump(i: int) -> void: A.rides.clear(); A.path.clear(); seen.append(i); A.world.enter(plan.nodes[i].area); A.kit.reset(A.world.push_clear(node_area(i), A.home)); arrive(i)
+func node_area(i: int) -> Dictionary: return plan.nodes[i].area
+
+func step(dt: float) -> void:
+	if A.kit.state == A.kit.DOWN or A.flight.busy(): return
+	clock += dt
+	if phase == "landing":
+		A.clear_t -= dt; if A.clear_t <= 0: _begin_level()
+		return
+	if phase == "clear":
+		A.clear_t -= dt; if A.clear_t <= 0: phase = "prize"; _prize()
+		return
+	if phase != "fight": return
+	var many := alive(); var waves: Array = node().waves
+	if A.wave_wait > 0:
+		A.wave_wait -= dt
+		if A.wave_wait <= 0: _next(waves)
+	elif A.wave >= waves.size() and (guards.size() or node().kind != "gate"):
+		if many == 0: _clear()
+		elif guards.size() and guards.all(func(g: Variant) -> bool: return not is_instance_valid(g) or g.gone): for f in A.foes: if not f.gone: f.hurt(9999, "nova", f.pos, "bowl")   # the small ones go with the last guard
+	elif A.wave < waves.size() and many <= maxi(1, int(A._wave_size * .2)) or A.wave >= waves.size() and many == 0: A.wave_wait = .5 if A.wave < waves.size() else 1.1
+
+func _next(waves: Array) -> void:
+	A.wave += 1
+	if A.wave > waves.size(): _guards(); return
+	var list: Array = waves[A.wave - 1]; A._wave_size = list.size(); A.sfx.play("warn", 1.0, .6)
+	for k: String in list: A.spawn(k, _spot(k))
+
+## Somewhere on this island, not on top of you, and not inside anything. Never the same twice.
+func _spot(kind: String, room := .8) -> Vector3:
+	var out: Vector3 = A.home
+	for tries in 60:
+		var i := 0 if randf() < .86 or kind == "shell" or A.wave <= 1 else randi_range(0, A.islands.size() - 1); var b: Rect2 = A.boxes[i]; var p := Vector2(randf_range(b.position.x, b.end.x), randf_range(b.position.y, b.end.y))
+		if not Level.inside(A.islands[i], p, room): continue
+		var v := Vector3(p.x, 0, p.y); if v.distance_to(A.kit.pos) < 5.0 or A.push_out(v, 1.2).distance_to(v) > .01: continue
+		out = v; break
+	return out
+
+func _guards() -> void:
+	var list: Array = node().guards; A.sfx.play("nova", .8, .6); A.kick(Vector3(0, 0, .4)); A.shots.theirs.clear(); var names: Array = []
+	for i in list.size():
+		var p: Vector3 = A.home + Vector3((i - (list.size() - 1) * .5) * 7.0, 0, -4.0); p = A.back_on(A.push_out(p, 1.9), 2.0); if p.distance_to(A.kit.pos) < 5: p = _spot("shell", 2.0)
+		var f: Node3D = A.spawn(list[i], p, false, false, 1.0 if list.size() == 1 else .78); guards.append(f); names.append(f.TITLES[f.kind])
+	A.hud.say(" and ".join(names)); A._wave_size = 1
+
+func last_one() -> bool: return phase == "fight" and A.wave >= node().waves.size() and (node().kind != "gate" or guards.size() > 0) and alive() == 0
+
+func _clear() -> void:
+	phase = "clear"; A.clear_t = 1.3; A.between = true; A.sfx.play("wave"); A.shots.theirs.clear(); A.hud.say("Island clear" if node().kind != "gate" else "The way out is open" if n < Level.LAST else "You did it")
+
+func _prize() -> void:
+	var g: Dictionary = node(); var spot: Vector3 = A.push_out(A.home + Vector3(0, 0, 1.5), 1.4)
+	if g.kind == "gate": A.cards.deal(A.deck.offer(), "Pick a card", func() -> void: cards_got += 1; A.loot.put(A.push_out(A.home + Vector3(0, 0, 4.6), 1.2), "light", true, 2.4 + .8 * (g.guards.size() - 1), _way_home))
+	elif g.prize == "card": A.cards.deal(A.deck.offer(A.promise), "Pick a card", func() -> void: cards_got += 1; ways())
+	else: A.loot.put(spot, g.prize, true, 1.0, ways)
+
+## The giant pad. The things in the way sink, so there is room for it.
+func _way_home() -> void: phase = "home"; A.flight.pad(A.push_out(A.home + Vector3(0, 0, -1.5), 3.4), A.roost.enter.bind(false), A.roost.landed)
+
+func won() -> bool: return on and n >= Level.LAST and phase == "home"
+
+## Down. Everything you carried is gone; what you paid for at home is not.
+func over() -> void: on = false; phase = ""; A.purse.best = maxi(A.purse.best, n); A.purse.lost()

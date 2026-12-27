@@ -50,25 +50,28 @@ func _draw() -> void:
 	# the ways on: a sign over each, or at the edge of the screen when it is out of sight
 	if A.rides.on.is_empty() and not A.cards.open:
 		for e: Dictionary in A.rides.list:
-			var a := clampf((e.t - .2) * 4, 0, 1); var p := at(e.at + Vector3(0, 5.0 if e.kind == "zip" else 3.6, 0)); var box := Rect2(Vector2(190, 120), z - Vector2(380, 300)); var out := not box.has_point(p); var q := p.clamp(box.position, box.end); var tint: Color = {"Super": Fx.CYAN, "Echo": Fx.VIOLET, "Blade": Fx.GOLD, "Moves": A.power.ICE, "Body": HEART}[e.group]
-			var name_: String = A.rides.NAMES[e.kind]; var under: String = {"Super": "Super card", "Echo": "Echo card", "Blade": "Blade card", "Moves": "Dash or gun card", "Body": "Heart or gold card"}[e.group]; if A.mode != "fight" or (e.at - A.kit.pos).length() < 6.5: under = A.rides.HOW[e.kind]
+			if e.kind == "stones" and A.path.stone_at(A.ground(A.kit.pos)).size(): continue   # you are on it
+			var a := clampf((e.t - .2) * 4, 0, 1); var p := at(e.at + Vector3(0, 5.0 if e.kind == "zip" else 3.6, 0)); var box := Rect2(Vector2(190, 120), z - Vector2(380, 300)); var out := not box.has_point(p); var q := p.clamp(box.position, box.end); var tint: Color = TINTS[e.group]
+			var name_: String = A.rides.NAMES[e.kind]; var under: String = WORDS[e.group]; if A.mode != "fight" or (e.at - A.kit.pos).length() < 6.5: under = A.rides.HOW[e.kind]
 			var w := maxf(slant.get_string_size(name_, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x, font.get_string_size(under, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 22) * .5 + 20
 			draw_colored_polygon(_plate(q, w + 3, 35, 14), Color(tint, a)); draw_colored_polygon(_plate(q, w, 32, 12), Color(.055, .065, .155, a)); text(q + Vector2(0, -3), name_, 26, Color(PAPER, a), slant, 0, 1); text(q + Vector2(11, 20), under, 17, Color(tint.lightened(.35), a), font, 0, 1); var g := q + Vector2(11 - font.get_string_size(under, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x * .5 - 15, 14); draw_colored_polygon(PackedVector2Array([g + Vector2(0, -8), g + Vector2(6, 0), g + Vector2(0, 8), g + Vector2(-6, 0)]), Color(tint, a))
 			var d := (p - q).normalized() if out else Vector2.DOWN; var r := minf((w + 16) / maxf(absf(d.x), .01), 50 / maxf(absf(d.y), .01)) + 4 + sin(A.real * 6) * 4; var m := q + d * r; draw_colored_polygon(PackedVector2Array([m + d * 13, m + d.orthogonal() * 11, m - d.orthogonal() * 11]), Color(tint, a))
-	if A.rides.busy() and A.rides.t < 1.6: text(Vector2(z.x * .5, z.y - 130), {"pad": "Steer to catch the gems", "zip": "Dash to hop to the other cable", "ray": "Walk about, and get off at the other end"}[A.rides.on.kind], 24, Color(PAPER, minf(1, (1.6 - A.rides.t) * 3)), font, 6, 1)
+	if A.rides.busy() and A.rides.t < 1.6: text(Vector2(z.x * .5, z.y - 130), {"stones": "", "pad": "Steer to catch the gems", "zip": "Dash to hop to the other cable", "ray": "Walk about, and get off at the other end"}[A.rides.on.kind], 24, Color(PAPER, minf(1, (1.6 - A.rides.t) * 3)), font, 6, 1)
 	# how long the chain is
 	if A.chain != shown: bump = 1.0 if A.chain > shown else 0.0; shown = A.chain
 	bump = move_toward(bump, 0, .12)
 	if A.chain >= 5 and A.chain_t > 0: var a := minf(1, A.chain_t * 3); var p := Vector2(z.x - 60, z.y * .36); text(p, str(A.chain), int(64 + bump * 12), Color(PAPER, a), slant, 6, 2); text(p + Vector2(0, 28), "hits", 20, Color(Fx.CYAN, a), font, 3, 2); draw_rect(Rect2(p.x - 90 * A.chain_t / 1.4, p.y + 40, 90 * A.chain_t / 1.4, 2), Color(Fx.CYAN, a))
 	# top left
 	if A.mode == "fight":
-		_back(12, 12, maxf(250, A.hearts_max() * 44 + 40), 96)
-		for i in A.hearts_max(): _heart(Vector2(48 + i * 44, 46), 16, i < kit.hearts)
-		text(Vector2(32, 96), "Island %d   Wave %d of 3" % [A.fight, maxi(A.wave, 1)], 20)
+		_mine(); if not A.flight.busy(): _map(z); _guards(z)
+	elif A.mode == "home":
+		if not A.flight.busy(): _shop(z)
+		_mine()
 	elif not plain: _back(12, 12, 440, 80 if A.rides.list.size() else 146 + _to_try() * 50); text(Vector2(32, 52), "Practice", 32, PAPER, slant); text(Vector2(32, 80), "Nothing here can hurt you. Enemies come back.", 17, SOFT)
 	if A.mode == "practice" and not plain and A.rides.list.is_empty(): _moves(z)
 	if caption != "": text(Vector2(40, z.y - 36), caption, 30, PAPER, slant, 5)
 	if plain: return
+	if A.mode == "home": _say(z); _title(z); return
 	# style and meter
 	var need: float = T.v.twin_need; var bw := 320.0; var b := Vector2(z.x * .5 - bw * .5, z.y - 42); var full: bool = A.meter >= need; var cost: float = T.v.nova_cost; var lit: bool = A.meter >= need * cost and cost > 0
 	var teach: bool = A.mode == "practice"; if teach: var wide := maxf(font.get_string_size(Echo.HOW[A.style], HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x, font.get_string_size(_keys(), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x) + 52; _back(z.x * .5 - wide * .5, z.y - 118, wide, 112)
@@ -79,13 +82,107 @@ func _draw() -> void:
 	if teach: text(Vector2(z.x * .5, b.y + 28), _keys(), 15, SOFT, font, 4, 1)
 	if lit: text(Vector2(b.x - 16, b.y + 7), A.power.title() + ": " + ("click right stick" if A.pad else "E"), 18, Fx.GOLD, font, 4, 2)
 	if full: text(Vector2(b.x + bw + 16, b.y + 7), "Twin Strike: " + ("both bumpers" if A.pad else "R"), 18, Fx.GOLD)
-	if says.size():
-		var t: float = A.real - says[0][1]
-		if t > 1.8: says.clear()
-		else: text(Vector2(z.x * .5, 84), says[0][0], 36, Color(PAPER, minf(1, t * 8) * (1 - smoothstep(1.3, 1.8, t))), slant, 6, 1)
-	if kit.state == kit.DOWN: text(z * .5 - Vector2(0, 20), "Down", 72, PAPER, slant, 8, 1); text(z * .5 + Vector2(0, 26), "Fire or Dash to go again", 24, SOFT, font, 5, 1)
+	_say(z)
+	if kit.state == kit.DOWN: text(z * .5 - Vector2(0, 20), "Down", 72, PAPER, slant, 8, 1); if kit.st > .9: text(z * .5 + Vector2(0, 26), "Fire or Dash to wake up at home", 24, SOFT, font, 5, 1)
+	_title(z)
 
-const SOFT := Color(.78, .85, .95)
+func _say(z: Vector2) -> void:
+	if says.is_empty(): return
+	var t: float = A.real - says[0][1]; if t > 1.8: says.clear(); return
+	text(Vector2(z.x * .5, 84 if A.run_.guards.is_empty() or A.mode != "fight" else 122), says[0][0], 36, Color(PAPER, minf(1, t * 8) * (1 - smoothstep(1.3, 1.8, t))), slant, 6, 1)
+
+const SOFT := Color(.78, .85, .95); const LIGHT := Color(.62, .95, 1.0); const MINT := Color(.30, .95, .62)
+const TINTS := {"Super": Fx.CYAN, "Echo": Fx.VIOLET, "Blade": Fx.GOLD, "Moves": Color(.62, .90, 1.0), "Body": HEART, "Gems": Fx.GOLD, "Light": LIGHT, "Heal": MINT, "Gate": Color(1.0, .62, .30)}
+const WORDS := {"Super": "Super card", "Echo": "Echo card", "Blade": "Blade card", "Moves": "Dash or gun card", "Body": "Heart or gold card", "Gems": "Chest of gems", "Light": "Chest with Light", "Heal": "Hearts and a flask", "Gate": "The way out, guarded"}
+var pops := {"gem": 0.0, "light": 0.0}; var shake := 0.0
+func bump_(what: String) -> void: pops[what] = 1.0
+
+func _icon(what: String, c: Vector2, r: float, a := 1.0) -> void:
+	match what:
+		"gem": var p := PackedVector2Array([c + Vector2(0, -r * 1.25), c + Vector2(r * .85, -r * .2), c + Vector2(0, r * 1.25), c + Vector2(-r * .85, -r * .2)]); draw_colored_polygon(p, Color(Fx.GOLD, a)); draw_colored_polygon(PackedVector2Array([p[0], p[1], c + Vector2(0, -r * .1)]), Color(1, .95, .72, a)); p.append(p[0]); draw_polyline(p, Color(INK, a), 2.5, true)
+		"light":
+			var p := PackedVector2Array(); for i in 8: p.append(c + Vector2.from_angle(TAU * i / 8 - PI * .5) * (r * 1.35 if i % 2 == 0 else r * .48))
+			draw_colored_polygon(p, Color(LIGHT, a)); p.append(p[0]); draw_polyline(p, Color(INK, a), 2.5, true); draw_circle(c, r * .34, Color(1, 1, 1, a))
+## A flask. k: how full it is.
+func _bottle(c: Vector2, r: float, k: float) -> void:
+	var body := PackedVector2Array([c + Vector2(-r * .32, -r * .45), c + Vector2(-r * .78, r * .25), c + Vector2(-r * .62, r * .95), c + Vector2(r * .62, r * .95), c + Vector2(r * .78, r * .25), c + Vector2(r * .32, -r * .45)]); draw_colored_polygon(body, MINT if k > .5 else Color(.24, .28, .44))
+	if k > .5: draw_colored_polygon(PackedVector2Array([c + Vector2(-r * .50, r * .15), c + Vector2(-r * .20, -r * .25), c + Vector2(-r * .10, r * .7), c + Vector2(-r * .46, r * .7)]), Color(.80, 1, .90))
+	var l := body.duplicate(); l.append(body[0]); draw_polyline(l, INK, 3, true); draw_rect(Rect2(c + Vector2(-r * .34, -r * 1.02), Vector2(r * .68, r * .56)), INK); draw_rect(Rect2(c + Vector2(-r * .24, -r * .92), Vector2(r * .48, r * .36)), Color(1, .72, .24) if k > .5 else Color(.5, .45, .5))
+
+## Top left: hearts, flasks, and what you carry.
+func _mine() -> void:
+	var kit = A.kit; var many: int = A.hearts_max(); var flasks: int = A.purse.flasks(); var x := 48.0 + many * 44 + 4; _back(12, 12, maxf(276, x + flasks * 36 - 8), 96)
+	for i in many: _heart(Vector2(48 + i * 44, 46), 16, i < kit.hearts)
+	for i in flasks: _bottle(Vector2(x + i * 36, 44), 17, 1.0 if i < kit.flasks else 0.0)
+	for q: String in pops: pops[q] = move_toward(pops[q], 0, .09)
+	_icon("gem", Vector2(44, 88), 9.0 + 4 * pops.gem); text(Vector2(62, 96), str(A.purse.gems), 22, PAPER); _icon("light", Vector2(146, 88), 9.0 + 4 * pops.light); text(Vector2(166, 96), str(A.purse.light), 22, LIGHT.lightened(.4))
+	if kit.drink > 0: var p := at(kit.pos + Vector3(0, 2.6, 0)); draw_arc(p, 17, -PI * .5, -PI * .5 + TAU, 32, Color(INK, .7), 8, true); draw_arc(p, 17, -PI * .5, -PI * .5 + TAU * (1.0 - kit.drink / kit.DRINK), 32, MINT, 5, true)
+
+## Top right: the level, from where you landed to the way out.
+func _map(z: Vector2) -> void:
+	if A.run_.plan.is_empty(): return
+	var r = A.run_; var w := 232.0; var h := 176.0; var o := Vector2(z.x - 12 - w, 12); _back(o.x, o.y, w, h); text(o + Vector2(w - 20, 32), r.name_(), 22, PAPER, slant, 4, 2); text(o + Vector2(w - 20, 54), "Level %d of 6" % r.n, 16, SOFT, font, 4, 2); var spot := func(q: Dictionary) -> Vector2: return o + Vector2(w * .5 + q.at.x * 2.0, h - 20 - q.row * 23.0)
+	for l: Dictionary in r.plan.links: var used: bool = l.a in r.seen and l.b in r.seen; draw_line(spot.call(r.plan.nodes[l.a]), spot.call(r.plan.nodes[l.b]), Color(PAPER, .85) if used else Color(.55, .60, .80, .45), 3 if used else 2, true)
+	for q: Dictionary in r.plan.nodes:
+		var p: Vector2 = spot.call(q); var been: bool = q.i in r.seen; var here: bool = q.i == r.at
+		if here: draw_circle(p, 9 + sin(A.real * 5) * 1.5, Color(Fx.CYAN, .45))
+		match "gate" if q.kind == "gate" else "start" if q.kind == "start" else String(q.prize):
+			"gate": draw_colored_polygon(PackedVector2Array([p + Vector2(0, -9), p + Vector2(8, 5), p + Vector2(-8, 5)]), Color(1.0, .62, .30) if not been else PAPER)
+			"gems": _icon("gem", p, 5.5, .45 if been and not here else 1.0)
+			"light": _icon("light", p, 6.0, .45 if been and not here else 1.0)
+			"heal": draw_rect(Rect2(p - Vector2(6, 2.2), Vector2(12, 4.4)), Color(MINT, .45 if been and not here else 1.0)); draw_rect(Rect2(p - Vector2(2.2, 6), Vector2(4.4, 12)), Color(MINT, .45 if been and not here else 1.0))
+			"card": draw_rect(Rect2(p - Vector2(4.5, 6.5), Vector2(9, 13)), Color(Fx.CYAN, .45 if been and not here else 1.0)); draw_rect(Rect2(p - Vector2(2.5, 4.5), Vector2(5, 5)), Color(INK, .6))
+			_: draw_circle(p, 4, Color(PAPER, .6))
+	if r.phase == "fight" and A.wave > 0 and r.guards.is_empty(): text(o + Vector2(20, h - 14), "Wave %d of %d" % [mini(A.wave, r.node().waves.size()), r.node().waves.size()], 16, SOFT)
+
+## The guards, with a name and a long bar each.
+func _guards(z: Vector2) -> void:
+	var list: Array = A.run_.guards.filter(func(g: Variant) -> bool: return is_instance_valid(g) and not g.gone); var n := list.size(); if n == 0: return
+	var w := minf(560, (z.x - 620.0) / n - 24)
+	for i in n: var g: Node3D = list[i]; var x := z.x * .5 + (i - (n - 1) * .5) * (w + 24) - w * .5; var k := clampf(g.hp / g.full, 0, 1); g.set_meta("slow", lerpf(g.get_meta("slow", 1.0), k, .08)); text(Vector2(x + w * .5, 44), g.TITLES[g.kind], 26, PAPER, slant, 6, 1); draw_rect(Rect2(x - 3, 55, w + 6, 16), Color(INK, .85)); draw_rect(Rect2(x, 58, w * float(g.get_meta("slow")), 10), Color(1, .95, .85, .8)); draw_rect(Rect2(x, 58, w * k, 10), Color(1.0, .30, .42) if g.dazed <= 0 else Fx.CYAN)
+
+## Where you have come to, large, as the clouds part.
+func _title(z: Vector2) -> void:
+	var f = A.flight; if f.title == "" or A.cards.open or not (f.phase in ["hidden", "down"] or f.phase == "" and f.shown > 0): return
+	var a := clampf(f.shown * 1.2, 0, 1) if f.phase == "" else clampf(f.t * 4, 0, 1) if f.phase == "hidden" else 1.0; var y := z.y * .30
+	text(Vector2(z.x * .5, y), f.title, 84, Color(PAPER, a), slant, 14, 1); text(Vector2(z.x * .5, y + 44), f.under, 26, Color(PAPER, a), font, 7, 1)
+
+## Home: prices over everything, what people say, and what the thing in front of you does.
+func _shop(z: Vector2) -> void:
+	var h = A.roost; var use := "A" if A.pad else "E"; shake = move_toward(shake, 0, .05); var wob := Vector2(sin(A.real * 60) * 7 * shake, 0)
+	for g: Dictionary in h.goods:
+		var p := at(g.at + Vector3(0, 2.75, 0)); if not _free(p, 40): continue
+		if g.done: if g.pay == "light": text(p, "Yours", 18, MINT, font, 5, 1)
+		if g.done: continue
+		var left: int = A.purse.left(g.id) if g.pay == "light" else A.purse.price(g.id); var s := str(left); var can: bool = g.pay == "light" or A.purse.gems >= left; var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x; _icon("light" if g.pay == "light" else "gem", p + Vector2(-w * .5 - 4, -8), 9); text(p + Vector2(-w * .5 + 12, 0), s, 24, PAPER if can else Color(.72, .70, .82), font, 6)
+		if g.pay == "light": var full: float = h.info(g)[2]; var k := 1.0 - left / full; if k > 0: draw_rect(Rect2(p + Vector2(-32, 7), Vector2(64, 7)), Color(INK, .85)); draw_rect(Rect2(p + Vector2(-30, 9), Vector2(60 * k, 3)), LIGHT)
+	_next_level(at(Vector3(0, 6.6, 0)))
+	if h.talk.size(): var p := at(h.talk.at + Vector3(0, 3.5, 0)); _bubble(p, h.talk.name, h.talk.line.replace("Press E", "Press " + use))
+	if h.focus.size():
+		var g: Dictionary = h.focus; var name_: String; var what: String; var how := ""; var tint := LIGHT
+		var q: Array = h.info(g); name_ = q[0]; what = q[1]; tint = LIGHT if g.pay == "light" else Fx.GOLD
+		if g.done: how = "Yours for good" if g.pay == "light" else "Sold out"
+		elif g.pay == "light": how = "Hold %s to put Light in. What you put in stays, even if you go down." % use if A.purse.light > 0 else "You carry no Light. Guards drop it."
+		else: how = "Press %s to buy, for this run" % use if A.purse.gems >= A.purse.price(g.id) else "You need %d more gems" % (A.purse.price(g.id) - A.purse.gems)
+		var w := 0.0
+		for s: Array in [[slant, name_, 30], [font, what, 21], [font, how, 18]]: w = maxf(w, (s[0] as Font).get_string_size(s[1], HORIZONTAL_ALIGNMENT_LEFT, -1, s[2]).x)
+		w += 72; var o := Vector2(z.x * .5, z.y - 150) + wob; draw_colored_polygon(_plate(o, w * .5 + 3, 61, 18), tint); draw_colored_polygon(_plate(o, w * .5, 58, 16), Color(.055, .065, .155)); text(o + Vector2(0, -20), name_, 30, PAPER, slant, 0, 1); text(o + Vector2(0, 11), what, 21, Color(.86, .90, .98), font, 0, 1); text(o + Vector2(0, 40), how, 18, tint.lightened(.2), font, 0, 1)
+
+## Is this spot clear of the plate in the corner, and on the screen?
+func _free(p: Vector2, w: float) -> bool: return p.x > w * .5 and p.x < size.x - w * .5 and not (p.y < 130 and p.x - w * .5 < 310)
+
+## Over the compass: where it takes you, and how far along you are. The big dots are the big fights.
+func _next_level(c: Vector2) -> void:
+	var next: int = A.run_.n + 1 if A.run_.on else 1
+	if not _free(c, 190): return
+	text(c, "Level %d" % next, 30, PAPER, slant, 7, 1); text(c + Vector2(0, 24), "Stand here to jump" if next > 1 else "Stand here to begin a run", 18, SOFT, font, 5, 1)
+	for i in 6: var q := c + Vector2((i - 2.5) * 26 + (-8 if i < 3 else 8 if i > 4 else 0), 42); var big: bool = i in [2, 4, 5]; draw_circle(q, 8 if big else 6, INK); draw_circle(q, 6 if big else 4, Fx.CYAN if i < next - 1 else PAPER if i == next - 1 else Color(.45, .48, .66))
+	if A.purse.runs > 0 and next == 1: text(c + Vector2(0, 72), "Runs: %d.  Furthest: level %d of 6.%s" % [A.purse.runs, A.purse.best, "  Won: %d." % A.purse.wins if A.purse.wins else ""], 16, SOFT, font, 5, 1)
+
+func _bubble(p: Vector2, name_: String, line: String) -> void:
+	var w := maxf(font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x, slant.get_string_size(name_, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x) + 44; p.x = clampf(p.x, w * .5 + 16, size.x - w * .5 - 16); p.y = maxf(p.y, 150)
+	draw_colored_polygon(PackedVector2Array([p + Vector2(-11, 26), p + Vector2(11, 26), p + Vector2(0, 44)]), PAPER); draw_colored_polygon(_plate(p, w * .5, 31, 12), PAPER); text(p + Vector2(-w * .5 + 20, -7), name_, 18, Color(.75, .22, .38), slant, 0); text(p + Vector2(-w * .5 + 20, 18), line, 19, Color(.12, .11, .24), font, 0)
+
 ## A dark cut-corner plate, so words can be read on any ground.
 func _back(x: float, y: float, w: float, h: float) -> void: draw_colored_polygon(_plate(Vector2(x + w * .5, y + h * .5), w * .5, h * .5, 16), Color(.055, .065, .155, .66))
 
@@ -93,7 +190,7 @@ func _back(x: float, y: float, w: float, h: float) -> void: draw_colored_polygon
 func _to_try() -> int: var fresh_ := MOVES.filter(func(m: Array) -> bool: return ticks.has(m[0]) and A.real - ticks[m[0]] < 1.6).size(); return maxi(0, mini(4, MOVES.size() - ticks.size())) + fresh_
 
 func _keys() -> String:
-	return "D-pad: left and right change style, up changes guns, down starts or stops a run.  Start: help.  Back: sliders" if A.pad else "1 to 6: style     G: guns     " + ("V: super     C: rides     T: start a run" if A.mode == "practice" else "T: back to practice") + "     Tab: sliders     Esc: help"
+	return "D-pad: left and right change style, up changes guns, down goes home.  Start: help.  Back: sliders" if A.pad else "1 to 6: style     G: guns     " + "V: super     C: rides     T: go home" + "     Tab: sliders     Esc: help"
 
 ## Practice shows the next few moves to learn. The whole list is on the help screen.
 func _moves(_z: Vector2) -> void:
@@ -103,7 +200,7 @@ func _moves(_z: Vector2) -> void:
 			known += 1
 			if A.real - ticks[m[0]] < 1.6: rows.append([m, true])
 		elif left < 4: left += 1; rows.append([m, false])
-	if rows.is_empty(): text(Vector2(32, 116), "You know every move. Press T and start a run.", 19, Fx.GOLD); return
+	if rows.is_empty(): text(Vector2(32, 116), "You know every move. Press T and go home.", 19, Fx.GOLD); return
 	text(Vector2(32, 122), "Moves to try, %d of %d done" % [known, MOVES.size()], 16, SOFT); var y := 154.0
 	for q: Array in rows: var m := _move(q[0]); text(Vector2(32, y), m[0], 20, Color(.45, 1, .8) if q[1] else PAPER); text(Vector2(32, y + 21), m[1] if not q[1] else "Done", 16, Fx.CYAN.lightened(.4) if not q[1] else Color(.45, 1, .8)); y += 50
 
@@ -115,9 +212,9 @@ func _menu(z: Vector2) -> void:
 	if cover: draw_line(Vector2(2, 2), Vector2(9, 9), INK, 5, true); draw_colored_polygon(PackedVector2Array([Vector2(9, 2), Vector2(16, 2), Vector2(9, 9)]), INK)   # part of the warm-up
 	draw_rect(Rect2(Vector2.ZERO, z), Color(.03, .05, .12, 1.0 if cover else .86)); var x := z.x * .5; var top := z.y * .5 - 430; var soft := Color(.86, .84, .97)
 	text(Vector2(x, top + 84), "TWINS", 92, PAPER, slant, 16, 1); text(Vector2(x, top + 124), "Feel test", 25, Fx.CYAN, font, 6, 1)
-	var rows := [["Move", "W A S D", "Left stick"], ["Aim", "Mouse", "Right stick"], ["Fire", "Left mouse", "Right trigger"], ["Blade", "Right mouse", "Right bumper"], ["Dash", "Space", "Left trigger"], ["Swap", "Q or Left Shift", "Left bumper"], ["Super", "E", "Click right stick"], ["Try another super", "V, in practice", ""], ["Try the rides", "C, in practice", ""], ["Twin Strike", "R", "Both bumpers"], ["Fighting style", "1 to 6", "D-pad left, right"], ["Guns", "G", "D-pad up"], ["Run or practice", "T", "D-pad down"], ["Sliders", "Tab", "Back"], ["Fullscreen", "F", ""]]
+	var rows := [["Move", "W A S D", "Left stick"], ["Aim", "Mouse", "Right stick"], ["Fire", "Left mouse", "Right trigger"], ["Blade", "Right mouse", "Right bumper"], ["Dash", "Space", "Left trigger"], ["Swap", "Q or Left Shift", "Left bumper"], ["Drink the flask", "F", "X"], ["Buy, at home", "E", "A"], ["Super", "E", "Click right stick"], ["Twin Strike", "R", "Both bumpers"], ["Fighting style", "1 to 6", "D-pad left, right"], ["Guns", "G", "D-pad up"], ["Home or practice", "T", "D-pad down"], ["Try another super", "V, in practice", ""], ["Try the rides", "C, in practice", ""], ["Sliders", "Tab", "Back"], ["Fullscreen", "F11 or O", ""]]
 	var a := x - 700; var y := top + 186; text(Vector2(a, y), "Controls", 26, Fx.GOLD); text(Vector2(a + 190, y), "Keyboard", 19, soft, font, 4); text(Vector2(a + 370, y), "Gamepad", 19, soft, font, 4)
-	for r: Array in rows: y += 33; text(Vector2(a, y), r[0], 21); text(Vector2(a + 190, y), r[1], 19, soft, font, 4); text(Vector2(a + 370, y), r[2], 19, soft, font, 4)
+	for r: Array in rows: y += 30; text(Vector2(a, y), r[0], 21); text(Vector2(a + 190, y), r[1], 19, soft, font, 4); text(Vector2(a + 370, y), r[2], 19, soft, font, 4)
 	var b := x - 60; y = top + 186; text(Vector2(b, y), "Moves", 26, Fx.GOLD)
 	for m: Array in MOVES: y += 27; var q := _move(m); var done: bool = ticks.has(m[0]); text(Vector2(b, y), q[0], 20, Color(.45, 1, .8) if done else PAPER); text(Vector2(b + 190, y), q[1], 18, soft, font, 4)
 	var d: Dictionary = A.dealt; var sum: float = d.gun + d.blade + d.echo + d.other; y = top + 778
@@ -130,6 +227,7 @@ func _unhandled_input(e: InputEvent) -> void:
 
 func toggle_menu() -> void:
 	if panel.visible: toggle_panel(); return
+	if A.auto and A._warm < 14: return   # still drawing one of everything behind it
 	menu = not menu; A.paused = menu; A.tapped.clear()
 
 func toggle_panel() -> void:

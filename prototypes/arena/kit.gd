@@ -17,19 +17,21 @@ var since_dash := 9.0; var boost := 0.0; var slashing := false; var slash_hit: A
 var cut_i := -1; var cut_t := -1.0; var cut_done := false; var cut_next := false; var cut_dir := Vector3.RIGHT; var combo := 0.0; var cuts_hit := 0; var cutting: Node3D; var slide := Vector3.ZERO; var slide_left := 0.0
 var gun_wait: Array[float] = [0.0, .1]; var target: Node3D; var air_n := 0; var air_t := 0.0; var air_side := Vector3.LEFT; var air_hit := false; var launched: Node3D; var land_t := 0.0; var ghost_t := 0.0; var look := Vector3.RIGHT; var look_t := 0.0; var through: Node3D
 var history: Array = []; var events: Array = []; var clock := 0.0; var last_safe := Vector3.ZERO
+var flasks := 1; var b_flask := 0.0; var drink := 0.0; const DRINK := .42; const HEAL := 2
 var ride_k := 0.0; var thrown := false; var diving := false; var mark_at := Vector3.ZERO; var aim_ring: Array = []
 
 func setup(arena) -> void:
 	A = arena; rig = Hero.new(); add_child(rig); rig.build("kit")
 
 func reset(p: Vector3) -> void:
-	pos = p; position = p; last_safe = p; vel = Vector3.ZERO; state = FREE; st = 0; hearts = A.hearts_max(); safe = 1.0; charges = A.dashes_max(); loaded = 0; cut_t = -1; cut_i = -1; combo = 0; history.clear(); missed = false; launched = null; slide_left = 0; rig.swing = ""
+	pos = p; position = p; last_safe = p; vel = Vector3.ZERO; state = FREE; st = 0; hearts = A.hearts_max(); safe = 1.0; charges = A.dashes_max(); loaded = 0; cut_t = -1; cut_i = -1; combo = 0; history.clear(); missed = false; launched = null; slide_left = 0; rig.swing = ""; drink = 0
 
 ## Presses are remembered for a moment, even while the world is frozen.
 func listen(it: Dictionary, rt: float, frozen: bool) -> void:
-	if not frozen: b_dash -= rt; b_blade -= rt; b_swap -= rt; b_fire -= rt; b_twin -= rt; b_nova -= rt
+	if not frozen: b_flask -= rt; b_dash -= rt; b_blade -= rt; b_swap -= rt; b_fire -= rt; b_twin -= rt; b_nova -= rt
 	if state == NOVA: b_dash = maxf(b_dash, .05 if b_dash > 0 else 0.0)   # a dash pressed up there waits for the ground
 	if it.dash_p: b_dash = .14
+	if it.get("flask_p", false): b_flask = .25
 	if it.swap_p: b_swap = .12
 	if it.fire_p: b_fire = .12
 	if it.twin_p: b_twin = .2
@@ -60,7 +62,8 @@ func step(dt: float, it: Dictionary) -> void:
 		FALL: _fall(dt)
 		AIR: _air(dt, it)
 		NOVA: _nova(dt)
-	if state == FREE and A.ground(pos) >= 0: last_safe = Vector3(pos.x, 0, pos.z)
+	if state == FREE: var g: int = A.ground(pos); if g >= 0 and A.path.firm(g): last_safe = Vector3(pos.x, 0, pos.z)
+	_flask(dt)
 	if state != FALL and state != DOWN:
 		_guns(dt)
 		if state == RIDE: b_swap = 0; b_twin = 0
@@ -74,7 +77,7 @@ func step(dt: float, it: Dictionary) -> void:
 
 func _free(dt: float, it: Dictionary) -> void:
 	if pos.y > 0: pos.y = maxf(0, pos.y - dt * 16)
-	var want: Vector3 = it.move * float(T.v.run); want.z *= float(T.v.iso_up)
+	var want: Vector3 = it.move * float(T.v.run) * A.deck.quick() * (.55 if drink > 0 else 1.0); want.z *= float(T.v.iso_up)
 	if cut_t >= 0: want *= .45
 	if boost > 0: want *= lerpf(1.0, T.v.dash_after, minf(1, boost / .15))
 	if slid > 0: slid -= dt; want = vel
@@ -198,7 +201,7 @@ func _air(dt: float, it: Dictionary) -> void:
 # --- dashing and leaping
 
 func start_dash(d: Vector3) -> void:
-	b_dash = 0; dir = Vector3(d.x, 0, d.z).normalized(); charges -= 1; cut_t = -1; cut_i = -1; combo = 0; slashing = false; slash_hit = []; meteor = false; missed = false; slide_left = 0; slid = 0; slip_done = false; ghost_t = 0; rig.swing = ""
+	b_dash = 0; drink = 0; dir = Vector3(d.x, 0, d.z).normalized(); charges -= 1; cut_t = -1; cut_i = -1; combo = 0; slashing = false; slash_hit = []; meteor = false; missed = false; slide_left = 0; slid = 0; slip_done = false; ghost_t = 0; rig.swing = ""
 	pos.y = 0; pos = A.back_on(pos); from = pos; st = 0; A.note_dash(pos, dir)
 	var plan: Dictionary = A.plan_dash(pos, dir); dir = plan.dir; to = plan.to; span = from.distance_to(to); missed = plan.missed
 	A.echo.appear(from)
@@ -218,7 +221,8 @@ func _dash(dt: float) -> void:
 	if k >= 1:
 		A.fx.line(from + Vector3(0, .6, 0), pos + Vector3(0, .6, 0), 1.0, Fx.CYAN, .22, 7)
 		if slashing: _slash_show()
-		A.deck.dashed(from, pos); state = FREE; since_dash = 0; boost = .15; pos = A.keep_on(was, pos, .38, false)
+		A.deck.dashed(from, pos); state = FREE; since_dash = 0; boost = .15; if _lost_ground(): return
+		pos = A.keep_on(was, pos, .38, false)
 
 func _slash_path() -> void:
 	for f: Node3D in A.foes:
@@ -246,13 +250,32 @@ func _leap(dt: float) -> void:
 	vel = dir * T.v.run
 	if k < 1: return
 	pos.y = 0
-	if missed: state = FALL; st = 0; A.sfx.play("fall"); return
+	if missed or _lost_ground(): state = FALL; st = 0; A.sfx.play("fall"); return
 	pos = A.back_on(pos, .3); state = FREE; since_dash = 9; boost = .15; safe = maxf(safe, .08); rig.squash(1); land_t = .07
 	if meteor:
 		var s := clampf(span / T.v.leap_len, 0, 1); rig.strike("slam", .30); land_t = .16; A.shock(pos, lerpf(T.v.slam_size, T.v.meteor_size, s), lerpf(T.v.slam_dmg, T.v.meteor_dmg, s), "slam", 7.5, true); load_up(3); held_used = true; A.did("meteor", pos)
 	else:
 		A.fx.ring(pos, 1.8, Fx.WHITE, .25); A.fx.puff(pos, 7); A.sfx.play("land", .8)
 		for f: Node3D in A.near(pos, 2.2): f.push((f.pos - pos).normalized() * 7)
+
+## The stone you were going for has gone.
+func _lost_ground() -> bool:
+	if A.ground(pos) >= 0 or A.back_on(pos).distance_to(pos) < 1.5: return false
+	state = FALL; st = 0; A.sfx.play("fall"); return true
+
+## Hearts back, if nobody stops you. A dash breaks it off and keeps the flask full.
+func _flask(dt: float) -> void:
+	if b_flask > 0 and drink <= 0 and state == FREE and A.mode != "practice":
+		b_flask = 0
+		if hearts >= A.hearts_max(): A.hud.say("Your hearts are full"); A.sfx.play("tick")
+		elif flasks <= 0: A.hud.say("No flask left"); A.sfx.play("tick", 1.0, .6)
+		else: drink = DRINK; cut_t = -1; A.sfx.play("echo", .9, 1.5)
+	if drink <= 0: return
+	if state != FREE: drink = 0; return
+	drink -= dt; if randf() < .5: var a := randf() * TAU; A.fx.bits.append([pos + Vector3(cos(a) * .9, .1, sin(a) * .9), Vector3(-cos(a), 5, -sin(a)), Color(.30, .95, .62), 0.0, .28, .06, 0, randf()])
+	if drink <= 0: flasks -= 1; heal(HEAL); A.did("flask")
+func heal(n: int) -> void:
+	hearts = mini(A.hearts_max(), hearts + n); var c := Color(.30, .95, .62); A.fx.ring(pos, 2.8, c, .35); A.fx.burst(pos + Vector3(0, .6, 0), 26, c, 9, Vector3.UP, .08, 9); A.fx.light(pos, c, 5, .3, 7); A.sfx.play("full", .9, 1.3)
 
 ## A meteor bends toward whoever is near where you were going to land.
 func _aim_meteor() -> void:
@@ -348,12 +371,13 @@ func _fall(dt: float) -> void:
 	if st > .5:
 		state = FREE; pos = last_safe; pos.y = 0; vel = Vector3.ZERO; safe = 1.2; A.fx.ring(pos, 1.6, Fx.CYAN); A.fx.light(pos, Fx.CYAN, 4, .2); A.sfx.play("swap")
 		if A.mode == "fight" and A.fighting(): lose_heart()
+		elif A.mode == "fight": A.fell()
 
 # --- guns
 
 func _guns(dt: float) -> void:
 	for i in 2: gun_wait[i] -= dt
-	if not firing or busy_cutting() or state == SLAM or state == SPIKE or state == NOVA or state == RIDE and A.rides.on.get("kind") != "zip" or state == AIR and air_n > 0: return
+	if not firing or drink > 0 or busy_cutting() or state == SLAM or state == SPIKE or state == NOVA or state == RIDE and A.rides.on.get("kind") != "zip" or state == AIR and air_n > 0: return
 	var both: bool = not A.echo.has_gun()
 	for i in 2:
 		if gun_wait[i] > 0 or i == 1 and not both: continue
@@ -367,7 +391,7 @@ func _guns(dt: float) -> void:
 
 func hurt(from_: Vector3) -> bool:
 	if not can_be_hit(): return false
-	safe = 1.0; vel = (pos - from_).normalized() * 9; vel.y = 0; slid = .10; cut_t = -1; cut_i = -1; slide_left = 0; rig.flash(1.0, Fx.CORAL); rig.jolt(vel.normalized(), 9)
+	safe = 1.0; drink = 0; vel = (pos - from_).normalized() * 9; vel.y = 0; slid = .10; cut_t = -1; cut_i = -1; slide_left = 0; rig.flash(1.0, Fx.CORAL); rig.jolt(vel.normalized(), 9)
 	A.freeze(.1, true); A.shots.clear_near(pos, 4.5); A.fx.ring(pos, 4.5, Fx.CORAL, .35); A.fx.burst(pos + Vector3(0, .9, 0), 16, Fx.CORAL, 14, vel.normalized(), .07); A.fx.light(pos, Fx.CORAL, 5, .2); A.kick(vel.normalized() * .5); A.rumble(1, .25); A.sfx.play("hurt"); A.stain = 1.0
 	if A.mode == "fight": lose_heart()
 	return true
@@ -398,7 +422,8 @@ func show_body(dt: float) -> void:
 		FALL: rig.mood = "fall"; spin = st * 7
 		AIR: rig.mood = "air"
 		RIDE:
-			if A.rides.on.get("kind") == "zip": rig.mood = "zip"
+			if A.flight.busy(): rig.mood = "slam" if A.flight.phase == "down" else "nova"; spin = -TAU * 2.0 * smoothstep(.0, .5, ride_k) if A.flight.phase == "up" else 0.0
+			elif A.rides.on.get("kind") == "zip": rig.mood = "zip"
 			else: rig.mood = "land" if A.rides.t < .13 else "leap"; rig.mood_k = ride_k; spin = -TAU * 2.0 * smoothstep(.04, .55, ride_k)
 		NOVA: rig.mood = "slam" if diving else "hurl" if thrown else "nova"; spin = TAU * smoothstep(0.0, .85, st / (RISE + .10)) if not thrown else 0.0; look = dir; look_t = 0
 	if state == FREE and pos.y > .15: rig.mood = "air"

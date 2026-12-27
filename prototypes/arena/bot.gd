@@ -1,18 +1,22 @@
 extends RefCounted
-## Plays the fight on purpose: closes in, cuts, marks, swaps, and spends the gold bar. Used by the showreel and by the long-play checks.
+## Plays the game on purpose, from home to the end of a level: crosses the stones, opens chests, puts Light in, drinks when it has to. In a fight it closes in, cuts, marks, swaps, and spends the gold bar. Used by the showreel and by the long-play checks.
 
 var A; var next := 0.0; var way := 1.0; var press := 0.0; var save := false
 
 ## Nobody left: walk to a way on, and use it.
 func _travel(w: Dictionary) -> Dictionary:
 	var R = A.rides; var k = A.kit; var to := Vector3.ZERO
+	if A.loot.waiting().size() and A.run_.phase in ["prize", "home"]: return _walk(w, A.loot.waiting()[0].at)
+	if A.flight.pads.size(): return _walk(w, A.flight.pads[0].at, .5)
 	if R.list.is_empty(): return w
 	if R.on.is_empty():
 		var e: Dictionary = R.list[0] if pick < 0 else R.list[mini(pick, R.list.size() - 1)]; to = e.at - k.pos; to.y = 0
+		if e.kind == "stones": return _stones(w, e)
 		if e.kind == "ray":
 			var d: Vector3 = e.pos + e.v * .30 - k.pos; d.y = 0
 			if to.length() < 1.2 and d.length() < 8.2 and e.t > 2.4 and k.charges >= 1 and k.state == k.FREE and next <= 0: next = .6; w.dash_p = 1; w.move = d.normalized(); w.at = k.pos + d; return w
 			if to.length() < .7: return w
+		return _walk(w, e.at, .05)
 	elif R.on.kind == "ray":
 		if R.on.phase != "dock": w.move = R.side * sin(A.real * 2.1) * .5; return w
 		to = R.on.dir
@@ -22,13 +26,68 @@ func _travel(w: Dictionary) -> Dictionary:
 			if d.dot(R.on.dir) > 2.0: w.move = R.side * clampf(d.dot(R.side) * .9, -1, 1); break
 		return w
 	w.move = to.normalized(); w.at = k.pos + to; return w
-var pick := -1
+var pick := -1; var clock := 0.0; var last := Vector3.ZERO; var last_t := 0.0; var round_ := 0.0; var shopped := {}
+
+## Walk there. When something is in the way, go around it.
+func _walk(w: Dictionary, to: Vector3, near := .3) -> Dictionary:
+	var k = A.kit; var d: Vector3 = to - k.pos; d.y = 0
+	if A.mode == "fight" and d.length() > 1.5 and k.state == k.FREE and k.charges >= 1 and next <= 0:   # a gap in the island: leap it
+		for turn: float in [0, 15, -15, 30, -30, 50, -50, 70, -70]:
+			var e: Vector3 = d.normalized().rotated(Vector3.UP, deg_to_rad(turn)); var gap := false
+			for i in 4: gap = gap or A.ground(k.pos + e * (.4 + i * .3)) < 0
+			if not gap: continue
+			var far: Dictionary = A.plan_dash(k.pos, e)
+			if far.leap and not far.missed and far.to.distance_to(to) < d.length() - 1.0: next = .5; w.dash_p = 1; w.move = e; w.at = k.pos + e * 5; return w
+	if clock - last_t > .35: if k.pos.distance_to(last) < .5 and d.length() > near: round_ = clock + .45; way = -way
+	if clock - last_t > .35: last = k.pos; last_t = clock
+	if d.length() > near: w.move = d.normalized() if clock > round_ else d.normalized().rotated(Vector3.UP, 1.3 * way)
+	w.at = k.pos + d if d.length() > .3 else k.pos + k.aim * 3; return w
+
+## From stone to stone: up to the edge, wait until the next one is there, and dash at the middle of it.
+func _stones(w: Dictionary, e: Dictionary) -> Dictionary:
+	var k = A.kit; var main: Array = A.path.list.filter(func(s: Dictionary) -> bool: return not s.side); var on: int = A.ground(k.pos); var j := -1
+	for i in main.size(): if main[i].idx == on: j = i
+	var side: Array = A.path.list.filter(func(s: Dictionary) -> bool: return s.side and s.idx == on)
+	if side.size(): j = side[0].n - 1; for i in main.size(): if main[i].n == e.link.stones[side[0].n].off: j = i - 1
+	var last_one := j + 1 >= main.size(); var goal: Vector3 = e.to - e.dir * -1.6 if last_one else main[j + 1].pos; var ready: bool = last_one or main[j + 1].up and main[j + 1].shake < .3
+	if j < 0 and side.is_empty() and k.pos.distance_to(e.at) > 1.6 and on < A.path.list[0].idx: return _walk(w, e.at)
+	var d: Vector3 = goal - k.pos; d.y = 0; w.at = k.pos + d; var d1 := d.normalized()
+	if k.state != k.FREE: return w
+	if A.ground(k.pos + d1 * .9) >= 0 and (j < 0 or main[j].kind != "crumble" or A.ground(k.pos + d1 * .5) >= 0): w.move = d1 if A.ground(k.pos + d1 * .5) >= 0 else Vector3.ZERO
+	elif ready and k.charges >= 1 and next <= 0: next = .30; w.dash_p = 1; w.move = d1
+	return w
+
+## At home: put the Light into the first thing that is not paid for, buy what the gems are enough for, and go.
+func _shop(w: Dictionary) -> Dictionary:
+	var h = A.roost
+	for g: Dictionary in h.goods:
+		if g.done or shopped.get([h.visits, g.n], 0.0) > 6.0: continue
+		if g.pay == "light" and A.purse.light <= 0 or g.pay == "gems" and A.purse.gems < A.purse.price(g.id): continue
+		shopped[[h.visits, g.n]] = shopped.get([h.visits, g.n], 0.0) + (1.0 / 60 if h.focus.get("n", -1) == g.n else 1.0 / 240)
+		if h.focus.get("n", -1) == g.n and A.kit.pos.distance_to(g.at) < 1.7: w.use = true; w.use_p = g.pay == "gems" and fmod(clock, .5) < .03; return w
+		return _route(w, g.at)
+	return _route(w, Vector3.ZERO, .5)
+## Between the small islands and the middle, over the right bridge.
+func _route(w: Dictionary, to: Vector3, near := .3) -> Dictionary:
+	var V = A.roost.Village; var b: Array = A.world.Village.plan().bridges if not has_meta("b") else get_meta("b"); set_meta("b", b); var me := Vector2(A.kit.pos.x, A.kit.pos.z); var t := Vector2(to.x, to.z); var which := func(p: Vector2) -> int:
+		for i in 4: if (p - b[i][1]).dot((b[i][1] - b[i][0]).normalized()) > -.2 and p.distance_to(b[i][1]) < 17.0 and p.normalized().dot((b[i][1] as Vector2).normalized()) > .6: return i
+		return -1
+	var here: int = which.call(me); var there: int = which.call(t)
+	if here < 0: for i in 4: var q: Array = b[i]; if i != there and me.length() > 8.0 and me.distance_to(Geometry2D.get_closest_point_to_segment(me, q[0], q[1])) < 1.5: return _walk(w, Vector3(q[0].x, 0, q[0].y) * .8)   # still on a bridge
+	if here == there or V == null: return _walk(w, to, near)
+	var q: Array = b[here if here >= 0 else there]; var a: Vector2 = q[1] if here >= 0 else q[0]; var o: Vector2 = q[0] if here >= 0 else q[1]
+	var goal := a if me.distance_to(a) > .7 and (me - a).dot((o - a).normalized()) < 0 else o + (o - a).normalized() * .8; return _walk(w, Vector3(goal.x, 0, goal.y))
 
 func think(dt: float) -> Dictionary:
-	var f: Node3D = A.closest(A.kit.pos, 99); var w := {"fire": false}; next -= dt; press -= dt
+	clock += dt; var f: Node3D = A.closest(A.kit.pos, 99); var w := {"fire": false}; next -= dt; press -= dt
 	if A.cards.open: if A.cards.t > .9: w.fire_p = 1
 	if A.cards.open: return w
-	if not f: return _travel(w)
+	if A.kit.state == A.kit.DOWN: if A.kit.st > 1.0: w.fire_p = 1
+	if A.kit.state == A.kit.DOWN or A.flight.busy(): return w
+	if A.mode == "home": return _shop(w)
+	if A.kit.hearts <= 1 and A.kit.flasks > 0 and A.kit.drink <= 0 and A.mode == "fight" and (not f or f.pos.distance_to(A.kit.pos) > 2.6): w.flask_p = 1
+	if A.kit.drink > 0: w.move = Vector3.ZERO if not f else (A.kit.pos - f.pos).normalized(); return w
+	if not f or A.between and f.pos.distance_to(A.kit.pos) > 6.0: return _travel(w)
 	var d: Vector3 = f.pos - A.kit.pos; d.y = 0; w.at = f.pos; var marks := 0
 	for o: Node3D in A.foes: if o.marks > 0 and not o.gone: marks += 1
 	w.move = (d.normalized() + d.normalized().cross(Vector3.UP) * way * (.4 if d.length() > 4 else 1.4)).normalized() * (1.0 if d.length() > 1.5 else .3)
