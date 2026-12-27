@@ -12,8 +12,8 @@ func _ready() -> void:
 		if a[i] == "--part": only = a[i + 1]
 		if a[i] == "--only": first = int(a[i + 1]); last = int(a[i + 2])   # stills from this frame to that one
 	T.v = T.fresh(); A = Arena.new(); A.auto = false; add_child(A); T.v = T.fresh(); A.paused = false; A.hud.menu = false; A.hud.plain = true; A.sfx.volume = .8
-	for p: String in ["echo", "nova", "star", "wind", "ice", "combos", "slam", "meteor", "dance", "bounce", "thread", "tag", "twin", "cards", "pad", "zip", "ray", "pics", "places", "fight"]:
-		if only == "" and not p in ["pics", "places"] or only == p: seed(5); A.hud.caption = {"echo": "Echo fights", "nova": "Super", "star": "Twinstar", "wind": "Cyclone", "ice": "Crystalfall", "combos": "Gun and blade", "slam": "Slam and gun-cut", "meteor": "Meteor", "dance": "Blade Dance", "bounce": "Ricochet", "thread": "Thread", "tag": "Relay", "twin": "Twin Strike", "cards": "Pick a card", "pad": "Jump pad", "zip": "Zipline", "ray": "Sky ray", "pics": "", "places": "", "fight": "A real fight, played by a bot"}[p]; await call("_" + p)
+	for p: String in ["echo", "nova", "star", "wind", "ice", "combos", "slam", "meteor", "dance", "bounce", "thread", "tag", "twin", "cards", "pad", "zip", "ray", "pics", "places", "ruins", "danger", "fight"]:
+		if only == "" and not p in ["pics", "places", "danger"] or only == p: seed(5); A.hud.caption = {"echo": "Echo fights", "nova": "Super", "star": "Twinstar", "wind": "Cyclone", "ice": "Crystalfall", "combos": "Gun and blade", "slam": "Slam and gun-cut", "meteor": "Meteor", "dance": "Blade Dance", "bounce": "Ricochet", "thread": "Thread", "tag": "Relay", "twin": "Twin Strike", "cards": "Pick a card", "pad": "Jump pad", "zip": "Zipline", "ruins": "Crimson Ruins", "danger": "Danger", "ray": "Sky ray", "pics": "", "places": "", "fight": "A real fight, played by a bot"}[p]; await call("_" + p)
 	get_tree().quit()
 
 var look := 0
@@ -126,3 +126,17 @@ func _way(first_: Array, sec: float) -> void:
 func _pad() -> void: await _way(["pad", "zip", -1.5, -1.5], 9)
 func _zip() -> void: await _way(["zip", "ray", -1.5, -1.5], 9)
 func _ray() -> void: await _way(["ray", "pad", -1.5, -1.5], 16)
+
+## The same fight on the red island, with a couple of cards in hand.
+func _ruins() -> void:
+	stage("dance"); A.start_fight(); A.cards.close(); A.world.home(); A.world.areas[0].node.visible = false; A.world.place(A.world.areas[1], Vector2.ZERO); A.world.enter(A.world.areas[1]); A.world.tint = A.world.LOOKS[1].duplicate()
+	A.deck.supers = [2]; for id: String in ["wave", "again", "skip"]: A.deck.take(id)
+	A.cards.show_held(); A.kit.reset(Vector3(-2, 0, 0)); A.fight = 2; A.wave = 0; A.wave_wait = .05; A.meter = T.v.twin_need * .7; var bot := preload("res://bot.gd").new(); bot.A = A
+	for i in 780: await go(1.0 / 60, bot.think(1.0 / 60))
+
+## Everything that can hurt you, on both grounds. Only for looking at.
+func _danger() -> void:
+	for i in 2:
+		stage("dance"); A.world.only(A.world.areas[i]); A.world.place(A.world.areas[i], Vector2.ZERO); A.world.enter(A.world.areas[i]); A.world.tint = A.world.LOOKS[i].duplicate(); A.kit.pos = Vector3(-3.5, 0, 2.5); A._camera(0, true); A.fx.warn_circle(Vector3(1, 0, -1), 2.4, 1.2); A.fx.warn_lane(Vector3(-5, 0, -2), Vector3(1, 0, .4).normalized(), 5.0, 1.4, 1.2); foe("beetle", 3.0, 3.0)
+		for j in 5: A.shots.foe_fire(Vector3(-3 + j * 1.2, 0, .8 + (j % 2)), Vector3(.05, 0, .02), j % 2 == 1)
+		A.fx.pool(Vector3(-1, 0, 4), 1.4) if A.fx.has_method("pool") else null; await go(1.0); print("drawn: ", Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), " triangles in ", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), " calls")

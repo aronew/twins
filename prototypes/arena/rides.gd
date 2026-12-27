@@ -5,7 +5,7 @@ extends Node3D
 const Craft := preload("res://craft.gd"); const Fx := preload("res://fx.gd"); const LAND := preload("res://land.gdshader"); const SIGN := preload("res://sign.gdshader")
 const NAMES := {"pad": "Jump pad", "zip": "Zipline", "ray": "Sky ray"}; const HOW := {"pad": "Step on it", "zip": "Walk into it", "ray": "Dash onto its back"}
 const GAP := 57.0; const HANG := 1.90; const HIGH := 3.3
-var A; var list: Array = []; var on := {}; var t := 0.0; var side := Vector3.RIGHT; var lat := 0.0; var lane := 1.0; var lane_to := 1.0; var hop := 9.0; var gone := 0.0; var far := {}
+var A; var list: Array = []; var on := {}; var t := 0.0; var side := Vector3.RIGHT; var lat := 0.0; var lat_v := 0.0; var lane := 1.0; var lane_to := 1.0; var hop := 9.0; var gone := 0.0; var far := {}
 var gems: Array = []; var got := 0; var bag: Array = []; var tails: Array = []; var meshes := {}; var metal: ShaderMaterial; var hide: ShaderMaterial; var leaving: Array = []; var gem_mat: ShaderMaterial; var tail_mat: StandardMaterial3D
 
 func setup(arena) -> void:
@@ -51,6 +51,14 @@ func clear() -> void:
 	gems.clear(); gone = 0; A.between = false; for q in tails: q[1].clear(); (q[0].mesh as ImmediateMesh).clear_surfaces()
 	for g in grips: g.visible = false
 	if A.echo.riding: A.echo.riding = false; A.echo.on = false
+
+## One of each new thing, drawn once behind the start screen.
+var _warmed := {"nodes": []}
+func warm(at: Vector3, on_: bool) -> void:
+	if on_:
+		for i in 4: _sign(i, Vector2.ONE, at, Basis(), _warmed)
+		_put(meshes.gem, gem_mat, at, Vector3.RIGHT, _warmed); _put(meshes.ray, hide, at, Vector3.RIGHT, _warmed); for i in 4: for q in tails: q[1].append([at + Vector3(i * .2, 0, 0), 0.0])
+	else: for n in _warmed.nodes: n.queue_free()
 
 func busy() -> bool: return not on.is_empty() and (on.kind != "ray" or on.phase in ["go", "dock"])
 
@@ -107,7 +115,7 @@ func step(dt: float) -> void:
 
 ## You are on it. The other way closes, and the island behind you is done with.
 func _start(e: Dictionary) -> void:
-	on = e; t = 0; lat = 0; got = 0; side = (e.dir as Vector3).cross(Vector3.UP); var kit = A.kit; A.echo.reset(); hop = 9
+	on = e; t = 0; lat = 0; lat_v = 0; got = 0; side = (e.dir as Vector3).cross(Vector3.UP); var kit = A.kit; A.echo.reset(); hop = 9
 	if e.kind == "ray": e.phase = "dip"; e.dip = 1.0; A.sfx.play("land"); A.sfx.play("ray", .9); return
 	_close(); kit.state = kit.RIDE; kit.st = 0; kit.vel = Vector3.ZERO; kit.cut_t = -1; kit.cut_i = -1; kit.rig.swing = ""; kit.dir = e.dir; kit.b_dash = 0; _board()
 	if e.kind == "pad": e.start = Vector3(e.at.x, 0, e.at.z); kit.rig.squash(1); A.sfx.play("draw", .9, .8); _string_gems(e, 13)
@@ -140,7 +148,7 @@ func _ride_pad(dt: float) -> void:
 	var kit = A.kit; var k := clampf((t - .13) / 1.75, 0, 1)
 	if t < .13: kit.pos = kit.pos.lerp(on.start + Vector3(0, .25, 0), minf(1, dt * 26)); A.echo.pos = Vector3(on.start.x, 0, on.start.z) + side * .7; return
 	if not on.has("up"): on.up = true; A.sfx.play("hurl", 1.1, .8); A.sfx.play("launch", 1.0, .8); A.fx.ring(on.start, 4.2, Fx.WHITE, .4); A.fx.puff(on.start, 14, Color(.93, .92, 1.0), 7); A.fx.light(on.start, Fx.CYAN, 6, .25, 9); A.kick(Vector3(0, 0, -.5)); A.punch = maxf(A.punch, 1.0); A.rumble(.9, .2)
-	lat = clampf(lat + A.stick.dot(side) * dt * 13.0, -3.2, 3.2); var w := smoothstep(0, .16, k) * (1.0 - smoothstep(.86, 1.0, k)); var was: Vector3 = kit.pos; kit.pos = _arc(on, k) + side * lat * w; kit.ride_k = k
+	lat_v = lerpf(lat_v, A.stick.dot(side) * 13.0, 1.0 - exp(-dt * 11.0)); lat = clampf(lat + lat_v * dt, -3.2, 3.2); var w := smoothstep(0, .16, k) * (1.0 - smoothstep(.86, 1.0, k)); var was: Vector3 = kit.pos; kit.pos = _arc(on, k) + side * lat * w; kit.ride_k = k
 	var j := clampf((t - .24) / 1.75, 0, 1); A.echo.pos = _arc(on, j) + side * (-lat * .5 + cos(j * TAU * 1.5) * 1.7) * smoothstep(0, .16, j) * (1.0 - smoothstep(.86, 1.0, j)) + side * 1.1 * smoothstep(.8, 1.0, j); A.echo.high = A.echo.pos.y; A.echo.pos.y = 0
 	_tail(0, kit.pos + Vector3(0, .8, 0)); _tail(1, A.echo.pos + Vector3(0, A.echo.high + .8, 0)); kit.look = ((kit.pos - was) * Vector3(1, 0, 1)).normalized() if kit.pos.distance_to(was) > .01 else on.dir
 	if k < 1: return

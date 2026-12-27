@@ -6,7 +6,7 @@ const Craft := preload("res://craft.gd"); const LAND := preload("res://land.gdsh
 const LOOKS := [
 	{"name": "Amber Meadow", "base": Color("8b8d2c"), "lit": Color("a6a234"), "deep": Color("5e661c"), "blade": Color("c4bb22"), "blade2": Color("8f9120"), "plant": Color("d0246e"), "stone": Color("7d6690"), "seam": Color("3c2c52"), "inlay": Color("e8a33a"),
 		"lid": Color("7f6296"), "rock": Color("6a4a83"), "low": Color("33244f"), "gem": Color("f08a14"), "fluid": Color("f0288c"), "haze": Color("a9bdf6"), "top": Color("4f97f0"), "bottom": Color("b9c9f8"), "cloud": Color("f0eefb"), "shade": Color("a4b6f2"), "sun": Color(1.0, .92, .78), "sun_k": .80, "sky": Color(.74, .72, 1.0), "sky_k": .40},
-	{"name": "Crimson Ruins", "base": Color("9f3a4f"), "lit": Color("b54f5e"), "deep": Color("702547"), "blade": Color("c42a42"), "blade2": Color("9c2349"), "plant": Color("e0566a"), "stone": Color("cf9f7e"), "seam": Color("5c2b48"), "inlay": Color("e9a63c"),
+	{"name": "Crimson Ruins", "base": Color("7c2c45"), "lit": Color("90394e"), "deep": Color("561c3c"), "blade": Color("b8283f"), "blade2": Color("8c1f44"), "plant": Color("e0566a"), "stone": Color("cf9f7e"), "seam": Color("5c2b48"), "inlay": Color("e9a63c"),
 		"lid": Color("d8a688"), "rock": Color("8d6280"), "low": Color("4a2f5c"), "gem": Color("d9b8ff"), "fluid": Color("2fded0"), "haze": Color("c5a0ea"), "top": Color("f79db0"), "bottom": Color("a27fdc"), "cloud": Color("fbd3e0"), "shade": Color("d3a0dd"), "sun": Color(1.0, .90, .80), "sun_k": .80, "sky": Color(.82, .68, 1.0), "sky_k": .40},
 ]
 ## isles: middle, half width, half depth, turn. The first is where the fight is. The four diagonals stay clear: that is where the rides leave and arrive.
@@ -153,8 +153,8 @@ func _dress(c: RefCounted, node: Node3D, P: Dictionary, L: Dictionary) -> void:
 		return Vector3(p.x, top, p.y)
 	var k: int = P.look; var other: bool = P.isles.size() < 5 or P.isles[1][0].y > 0
 	if k == 0:
-		var p: Vector3 = ledge.call(-108.0 if not other else -90.0, 2.4, 3.3, .1); _tank(c, p, 1.0, L)
-		p = ledge.call(-168.0, 1.6, 2.0, -.05); c.cluster(p, 1.9, L.gem, 7); _banner(c, p + Vector3(-1.1, 0, -.7), 3.4)
+		var p: Vector3 = ledge.call(-108.0 if not other else -90.0, 2.4, 3.3, .1); _tank(c, p, 1.0, L); _banner(c, p + Vector3(3.0, 0, 1.5), 3.4)
+		p = ledge.call(-168.0, 1.6, 2.0, -.05); c.cluster(p, 1.7, L.gem, 7)
 		p = ledge.call(75.0, 1.7, 1.9, -.2); _crate(c, p + Vector3(0, .55, 0), 1.1, .4); _crate(c, p + Vector3(1.25, .45, .5), .9, .9); c.cluster(p + Vector3(-.9, 0, .8), .9, L.gem, 4)
 	else:
 		var p: Vector3 = ledge.call(-105.0 if P.isles[3][0].x > -2 else -75.0, 2.3, 3.0, .1); _arch(c, p, 3.7, L)

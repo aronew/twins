@@ -13,7 +13,7 @@ void fragment() {
 	vec2 p = vec2(UV.x * 2.0 - 1.0, 1.0 - UV.y * 2.0) * vec2(1.7778 * 1.25, 1.0) ; vec3 c = mix(low, top, smoothstep(-0.9, 0.9, p.y + 0.12 * p.x)); vec2 go = at * vec2(0.011, -0.009);
 	for (int i = 0; i < 5; i++) {
 		float f = float(i); float near = 0.35 + f * 0.18; float s = f * 13.0; float line = 0.95 - f * 0.52; float y = mod(p.y - line - go.y * near + 1.6, 3.2) - 1.6; float x = p.x * (1.9 - f * 0.18) + go.x * near * 1.9 + TIME * (0.010 + 0.006 * f) + s;
-		float z = 0.34 + 0.05 * f; vec2 q = vec2(x, y / z); vec2 big = heap(q, s); vec2 small = heap(q * 2.3 + vec2(5.0, -0.55), s + 2.0) / 2.3; float gap = 0.42 * smoothstep(0.35, -0.35, sin(x * 0.8 + s * 1.7)); float v = max(big.x, small.x) - gap; float px = max(fwidth(q.y), 0.0005) * 1.5;
+		float z = 0.34 + 0.05 * f; vec2 q = vec2(x, y / z); vec2 big = heap(q, s); vec2 small = heap(q * 2.3 + vec2(5.0, -0.55), s + 2.0) / 2.3; float gap = 1.1 * smoothstep(0.15, -0.75, sin(x * 0.8 + s * 1.7)); float v = max(big.x, small.x) - gap; float px = max(fwidth(q.y), 0.0005) * 1.5;
 		float k = clamp(v / px + 0.5, 0.0, 1.0) * smoothstep(-1.5, -0.1, q.y); float light = max(big.y, small.y) - gap; vec3 body = mix(shade, cloud, 0.28 + 0.4 * smoothstep(-0.9, 0.5, q.y)); body = mix(body, cloud, clamp((light - 0.02) / px, 0.0, 1.0) * 0.65); c = mix(c, mix(body, c, 0.42 - f * 0.08), k);
 	}
 	ALBEDO = min(c, vec3(0.93)) * mix(1.0, 0.13, dim);

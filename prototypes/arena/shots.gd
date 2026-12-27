@@ -14,7 +14,7 @@ func _ready() -> void:
 		mm.instance_count = q[1]; mm.visible_instance_count = 0
 		var mat := ShaderMaterial.new(); mat.shader = preload("res://shot.gdshader") if q[0] == _mm else preload("res://fx.gdshader")
 		if q[0] == _sh: mat.set_shader_parameter("mode", 6); mat.set_shader_parameter("tint", Color(.01, .02, .07, .55))
-		var n: MultiMeshInstance3D = q[0]; n.multimesh = mm; n.material_override = mat; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.custom_aabb = AABB(Vector3(-90, -30, -90), Vector3(180, 80, 180)); add_child(n)
+		var n: MultiMeshInstance3D = q[0]; n.multimesh = mm; mat.render_priority = 2 if q[0] == _mm else 0; n.material_override = mat; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.custom_aabb = AABB(Vector3(-90, -30, -90), Vector3(180, 80, 180)); add_child(n)
 
 func fire(p: Vector3, v: Vector3, dmg: float, who: String, from: Vector3, hot: bool) -> void:
 	mine.append([p, v, .62, 3 if hot else 2, dmg, who, from, hot, false, false])   # the last two: sent on by Echo, and jumped to a second enemy

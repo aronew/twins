@@ -4,7 +4,7 @@ Milestone 1 of the [design document](../../docs/GDD.md): simple shapes, finished
 
 ## Play
 
-Open this folder in Godot 4.7 and press F5. It starts on a practice ground where nothing can hurt you. Press T for waves of enemies, and Esc for all the controls and moves. Press V to change the super.
+Open this folder in Godot 4.7 and press F5. It starts on a practice ground where nothing can hurt you. **Press T to start a run:** choose a super, clear the island, pick a card, then take a jump pad, a zipline or a sky ray to the next one. Press C to try the rides straight away, V to change the super, and Esc for all the controls and moves.
 
 ## Tune
 
@@ -15,10 +15,15 @@ Press Tab. The game waits while you drag the sliders, and your numbers are kept.
 | File | Holds |
 |---|---|
 | `tune.gd` | Every number, with its slider range |
-| `arena.gd` | Islands, camera, time freezes, waves, input |
+| `arena.gd` | Camera, light, time freezes, waves, input |
+| `world.gd` | The four islands: their shapes, colours, plants and rocks |
+| `craft.gd` | Builds low-poly shapes: rock, crystals, trees, arches |
+| `rides.gd` | The ways between islands: jump pad, zipline, sky ray |
+| `deck.gd` | Every card and what it does |
+| `cards.gd` | Dealing and picking cards |
 | `kit.gd` | The hero: running, dashing, blade, slams, guns |
 | `echo.gd` | The twin: how Echo picks fights, and the six fighting styles |
-| `power.gd` | The super in its three versions, kill bursts, muzzle flashes |
+| `power.gd` | The three supers, kill bursts, muzzle flashes |
 | `bot.gd` | A computer player, for the showreel and the long-play checks |
 | `foe.gd` | The three enemies: daze, launch, knockback, attacks |
 | `shots.gd` | All bullets |

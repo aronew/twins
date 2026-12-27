@@ -84,7 +84,7 @@ Four ideas would be shared by every style. All are in the arena, none is decided
 
 - **Slipstream.** Dash through a bullet at the last moment and the world slows for a beat, while Echo stays out twice as long.
 - **Ring-outs.** Enemies can be knocked off the island. Heavy ones need their armour cracked first.
-- **The super.** Fighting fills a gold bar. For half of it, you jump, the world slows, and something huge grows over your head. You hurl it down where you aim. It splits shields and goes on hurting whoever stays there. Press Blade after the throw to dive in after it. Three versions are playable, and one of them becomes the default (press V to change):
+- **The super.** Fighting fills a gold bar. For half of it, you jump, the world slows, and something huge grows over your head. You hurl it down where you aim. It splits shields and goes on hurting whoever stays there. Press Blade after the throw to dive in after it. There are three, and you pick them up as cards during a run. In practice, press V to try each:
   - **Twinstar:** Kit's cyan and Echo's violet spinning in one star. It throws everyone outwards and leaves a turning galaxy on the floor.
   - **Cyclone:** a ball of wind. It leaves a twister that drags everyone into the middle.
   - **Crystalfall:** a giant sky crystal. Spikes burst out of the floor and hold everyone still.
@@ -139,11 +139,23 @@ This is the first thing we build and the last thing we stop tuning.
 
 ### Jumping between islands
 
+![Two of the islands, and the three rides between them](images/islands_and_rides.jpg)
+
 There is no jump button. Movement itself carries you across, at three scales:
 
 1. **Leap.** Dash over an edge and the dash becomes an arc of up to 9 m. You land with a burst that pushes small enemies back. Arenas made of several small islets are built around this.
-2. **Skylane.** Clear an island and its Wind Gate opens (the crystal ring in your Coral Canopy mockup). Run through and you are thrown to the next island in a 2 to 3 second flight that you steer, collecting gems on the way. This hides loading and is the "wow" moment between fights.
+2. **Ride.** Clear an island, pick a card, and two ways on open at its edge. They are always two different kinds, each has gems to catch, and each lands you on a new island. All three are in the arena.
 3. **Fall.** Missing a leap is a slip, not a death. You pop back at the edge half a second later. It costs one heart in a fight and nothing outside one. Walking stops at an edge, so only a dash can take you over it.
+
+| Ride | How it starts | What you do on it | Takes |
+|---|---|---|---|
+| **Jump pad** | Step on it | You are fired 12 m up and spin over the gap. Steer to catch the line of gems, then land hard | 2 s |
+| **Zipline** | Walk into the post | Two cables side by side, faster and faster, with Echo on the other one. Dash hops across to follow the gems, and you can shoot | 3 s |
+| **Sky ray** | It circles past the edge. Dash onto its back when it comes close | You both walk about on a living thing as it flies. Fall off and you are put back on it. Step off when it reaches the far side | 8 s |
+
+Next in line: a chain of falling stones to run across, and a wind tunnel between two crystal rings, like the one in your Coral Canopy mockup.
+
+Rules for every ride: nothing can hurt you, you always have something to do, the camera pulls right back so you see both islands, and the sky changes colour on the way. It is the breath between two fights, so none may be longer than about 10 seconds.
 
 Leaps are forgiving: 0.12 s of grace after leaving the edge, and if you would land within 1.2 m of solid ground, the game pulls you onto it.
 
@@ -250,13 +262,13 @@ I measured your mockups against it and found a problem to design around. A contr
 | Neon Monsoon | 8.3 | 2.4 | 6.1 |
 | Sunforge | 3.6 | **1.0** | 2.6 |
 
-On two of the three floors the pink ring vanishes for anyone who relies on brightness, which includes many colour-blind players. So every hostile bullet has **a white core, a pink ring, and a thin dark rim**, plus a small shadow on the floor. The scene above already uses this.
+On two of the three floors the pink ring vanishes for anyone who relies on brightness, which includes many colour-blind players. So every hostile bullet has **a white core, a pink ring, a white line, and a thin dark rim**, plus a small shadow on the floor. The white line was added for the red island in the arena, where pink alone got lost.
 
 Shape carries meaning too:
 
 - **Round:** dodge it.
 - **Diamond:** you can shoot it down.
-- **Floor circle:** leave before it fills.
+- **Floor circle:** leave before it fills. It darkens the ground first and has a white edge, so it shows on any floor.
 
 Player shots can be any colour except pink or red.
 
@@ -272,11 +284,11 @@ Player shots can be any colour except pink or red.
 | 2 | **Neon Monsoon** | Rainy night | Handle curved shots, water, and tight walkways |
 | 3 | **Sunforge** | Sunrise | Everything at once, in open arenas |
 
-Each biome is six to eight islands, then a boss. After each island, two or three Wind Gates open. Each shows the reward waiting on the other side, so the route is your choice.
+Each biome is six to eight islands, then a boss. **The loop: fight, pick one of three cards, choose a ride.** Two ways on open after each island, and a sign over each says what kind of card is waiting on the other side. So the route is your choice twice: how you travel, and what you get.
 
 | Island | What you get |
 |---|---|
-| Fight | A charm, gems, or a gun, as shown on the gate |
+| Fight | A card, gems, or a gun, as shown on the sign |
 | Elite | One tough enemy, a better reward |
 | Trial | A 30-second movement challenge, no combat |
 | Night Market | The noodle stall from your Monsoon mockup: buy, heal, hear gossip |
@@ -312,7 +324,22 @@ There is no reloading. Guns differ in rhythm, range, and what they ask of your p
 
 ## 8. Builds
 
-During a run you collect **charms**. Each belongs to a family and attaches to one of four slots: **Kit's gun, Echo's gun, Dash, or the super.**
+Everything you gain on a run is a **card**. The first deal is always the three supers. After that, each cleared island deals three cards and you keep one.
+
+**In the arena now: 15 cards.**
+
+| Kind | Cards |
+|---|---|
+| **Supers** | **Twinstar** throws everyone outwards. **Cyclone** drags them into the middle. **Crystalfall** freezes them. Hold two or three and they go off one after the other |
+| **Super upgrades** | Echo throws a second Twinstar. Cyclone chases enemies. Crystals blow up at the end |
+| **Echo** | Stays twice as long. Leaves with a blast |
+| **Dash** | A third dash. A dash leaves a line of light that cuts |
+| **Blade and slam** | The third cut flies off. Every slam hits twice |
+| **Guns and body** | Shots skip to a second enemy. A fourth heart. The gold bar fills twice as fast |
+
+At least one card in every deal is about a super until you have them all, so nobody is stuck with the one they started with.
+
+**Next: families.** Each card will also belong to a family, so that cards build on each other.
 
 | Family | Idea | Example in the Dash slot |
 |---|---|---|
@@ -323,17 +350,17 @@ During a run you collect **charms**. Each belongs to a family and attaches to on
 | **Gale** | Speed becomes damage | Each dash charges your next shot |
 | **Echo** | More of your twin | Your second dash leaves a second Echo |
 
-Six families across four slots gives 24 charms. Owning two families can unlock a **Fusion**: Spark and Tide make soaked enemies conduct lightning to everything wet. Release target is 12 fusions. The vertical slice needs three families and three fusions.
+Six families, each with a card for Kit's gun, Echo's gun, Dash, and the super, gives 24 cards on top of these. Owning two families can unlock a **Fusion**: Spark and Tide make soaked enemies conduct lightning to everything wet. Release target is 12 fusions. The vertical slice needs three families and three fusions.
 
-**Rules for charms**
+**Rules for cards**
 
 - Each one must change what you *do*, not only a number.
 - You should be able to describe your build in one sentence by the end of biome 1.
-- Every family needs one charm that makes people laugh the first time they see it.
+- Every family needs one card that makes people laugh the first time they see it.
 
 ### Between runs
 
-- **Unlock variety first**: new guns, charms, and kinds of super join the pool.
+- **Unlock variety first**: new guns and cards join the pool.
 - **Raw power stays small**: permanent upgrades add 25% strength at most, so wins feel earned.
 - **The Roost**, your home island, visibly grows as you rescue people from the storm.
 - **Storm Levels** add difficulty in layers for experts.
@@ -453,9 +480,9 @@ Two Coral Canopy scenes in Godot: one all 3D, one painted. The painted one match
 
 ### Milestone 1: Prove the feel. *Built, waiting for players*
 
-Simple shapes, finished motion: [`prototypes/arena`](../prototypes/arena/README.md). It has running, dashing, leaping, Echo, two guns, the blade, every combo in section 5, all six fighting styles, the super in three versions, Twin Strike, three enemies, a practice ground, waves, and live sliders for the numbers in sections 4 and 5.
+Simple shapes, finished motion: [`prototypes/arena`](../prototypes/arena/README.md). It has running, dashing, leaping, Echo, two guns, the blade, every combo in section 5, all six fighting styles, three supers, 15 cards, Twin Strike, three enemies, four floating islands in two looks, three rides between them, a practice ground, and live sliders for the numbers in sections 4 and 5.
 
-[Watch the 41-second clip](images/arena_clip.mp4), with sound. The moves are scripted, and the last 11 seconds are a bot playing a real fight. It shows the pace, not how it feels in your hands.
+[Watch the @@-second clip](images/arena_clip.mp4), with sound. A bot plays the fights and the rides. It shows the pace, not how it feels in your hands.
 
 **What building it changed:**
 - The slam also pops standard enemies, only lower than small ones, so it always has a visible result.
@@ -468,6 +495,9 @@ Simple shapes, finished motion: [`prototypes/arena`](../prototypes/arena/README.
 - Echo used to stand still. Now Echo picks a target and fights, differently in each style.
 - Blood, explosions, big muzzle blasts, and impact frames were added after the first round of play notes.
 - Fire came out after the second round. Every blast, kill and flash was redrawn.
+- The three supers were meant to be cut down to one. All three stay, as cards you find on a run.
+- The grey floor became floating islands, built from your two newer mockups: rock, grass, crystals, waterfalls and sky are real lit 3D made in code, about 57,000 triangles in view.
+- One flight between islands became a choice of three rides.
 
 **Still to decide by playing:** which styles to keep. Six was right for trying, and probably too many to finish.
 
@@ -487,13 +517,13 @@ One Coral Canopy island at final quality: finished hero and animation, two enemi
 
 ### Milestone 3: Vertical slice
 
-All of Coral Canopy: 6 islands, 5 enemies, 4 guns, 12 charms, 3 fusions, a mini-boss, one Skylane, a basic Roost.
+All of Coral Canopy: 6 islands, 5 enemies, 4 guns, 27 cards, 3 fusions, a mini-boss, all three rides, a basic Roost.
 
 **Pass when** strangers finish a run and start another without being asked. This is also the demo.
 
 ### Milestone 4: The full night
 
-Neon Monsoon, Sunforge, the Sunkeeper, the remaining guns and charms, story, Storm Levels.
+Neon Monsoon, Sunforge, the Sunkeeper, the remaining guns and cards, story, Storm Levels.
 
 ### Milestone 5: Finish
 
@@ -521,8 +551,9 @@ These are yours. My suggestion comes first.
 1. **Is Echo the hook?** I'd say yes, and let Milestone 1 prove it. Everything else here can survive changing it, but the name and the builds would shift.
 2. **Solo or co-op?** Solo first. Then local two-player where player two *is* Echo, which fits the title perfectly. Online play is a major cost at every stage, so it should be a deliberate choice made after the slice.
 3. **How hard?** Three hearts, as in your mockups, with a gentle first biome and Storm Levels for experts.
-4. **What pays for melee and styles?** Each needs its own animation and balancing. I'd cut to about six guns and add two more blades later: a hammer built for slams, and a fast pair of daggers.
-5. **Names.** TWINS, Kit, and Echo are placeholders. The title needs a trademark and store search before anything goes public.
+4. **Which three looks?** Your newer mockups added two: a yellow-green meadow on purple rock, and crimson ruins in a pink sky. Both now run in the arena as real, lit 3D. The plan pays for three biomes. I'd start with these two and keep Neon Monsoon as the third, because rain at night is the strongest contrast.
+5. **What pays for melee and styles?** Each needs its own animation and balancing. I'd cut to about six guns and add two more blades later: a hammer built for slams, and a fast pair of daggers.
+6. **Names.** TWINS, Kit, and Echo are placeholders. The title needs a trademark and store search before anything goes public.
 
 ### Idea pool
 

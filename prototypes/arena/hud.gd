@@ -51,7 +51,8 @@ func _draw() -> void:
 	if A.rides.on.is_empty() and not A.cards.open:
 		for e: Dictionary in A.rides.list:
 			var a := clampf((e.t - .2) * 4, 0, 1); var p := at(e.at + Vector3(0, 5.0 if e.kind == "zip" else 3.6, 0)); var box := Rect2(Vector2(190, 120), z - Vector2(380, 300)); var out := not box.has_point(p); var q := p.clamp(box.position, box.end); var tint: Color = {"Super": Fx.CYAN, "Echo": Fx.VIOLET, "Blade": Fx.GOLD, "Moves": A.power.ICE, "Body": HEART}[e.group]
-			var name_: String = A.rides.NAMES[e.kind]; var under: String = {"Super": "Super card", "Echo": "Echo card", "Blade": "Blade card", "Moves": "Dash or gun card", "Body": "Heart or gold card"}[e.group]; var w := maxf(slant.get_string_size(name_, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x, font.get_string_size(under, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 22) * .5 + 20
+			var name_: String = A.rides.NAMES[e.kind]; var under: String = {"Super": "Super card", "Echo": "Echo card", "Blade": "Blade card", "Moves": "Dash or gun card", "Body": "Heart or gold card"}[e.group]; if A.mode != "fight" or (e.at - A.kit.pos).length() < 6.5: under = A.rides.HOW[e.kind]
+			var w := maxf(slant.get_string_size(name_, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x, font.get_string_size(under, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 22) * .5 + 20
 			draw_colored_polygon(_plate(q, w + 3, 35, 14), Color(tint, a)); draw_colored_polygon(_plate(q, w, 32, 12), Color(.055, .065, .155, a)); text(q + Vector2(0, -3), name_, 26, Color(PAPER, a), slant, 0, 1); text(q + Vector2(11, 20), under, 17, Color(tint.lightened(.35), a), font, 0, 1); var g := q + Vector2(11 - font.get_string_size(under, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x * .5 - 15, 14); draw_colored_polygon(PackedVector2Array([g + Vector2(0, -8), g + Vector2(6, 0), g + Vector2(0, 8), g + Vector2(-6, 0)]), Color(tint, a))
 			var d := (p - q).normalized() if out else Vector2.DOWN; var r := minf((w + 16) / maxf(absf(d.x), .01), 50 / maxf(absf(d.y), .01)) + 4 + sin(A.real * 6) * 4; var m := q + d * r; draw_colored_polygon(PackedVector2Array([m + d * 13, m + d.orthogonal() * 11, m - d.orthogonal() * 11]), Color(tint, a))
 	if A.rides.busy() and A.rides.t < 1.6: text(Vector2(z.x * .5, z.y - 130), {"pad": "Steer to catch the gems", "zip": "Dash to hop to the other cable", "ray": "Walk about, and get off at the other end"}[A.rides.on.kind], 24, Color(PAPER, minf(1, (1.6 - A.rides.t) * 3)), font, 6, 1)
@@ -64,7 +65,7 @@ func _draw() -> void:
 		for i in A.hearts_max(): _heart(Vector2(48 + i * 44, 46), 16, i < kit.hearts)
 		text(Vector2(32, 96), "Island %d   Wave %d of 3" % [A.fight, maxi(A.wave, 1)], 20)
 	elif not plain: text(Vector2(32, 52), "Practice", 32, PAPER, slant); text(Vector2(32, 80), "Nothing here can hurt you. Enemies come back.", 17, SOFT)
-	if A.mode == "practice" and not plain: _moves(z)
+	if A.mode == "practice" and not plain and A.rides.list.is_empty(): _moves(z)
 	if caption != "": text(Vector2(40, z.y - 36), caption, 30, PAPER, slant, 5)
 	if plain: return
 	# style and meter
@@ -84,7 +85,7 @@ func _draw() -> void:
 
 const SOFT := Color(.78, .85, .95)
 func _keys() -> String:
-	return "D-pad: left and right change style, up changes guns, down starts or stops a run.  Start: help.  Back: sliders" if A.pad else "1 to 6: style     G: guns     " + ("V: super     T: start a run" if A.mode == "practice" else "T: back to practice") + "     Tab: sliders     Esc: help"
+	return "D-pad: left and right change style, up changes guns, down starts or stops a run.  Start: help.  Back: sliders" if A.pad else "1 to 6: style     G: guns     " + ("V: super     C: rides     T: start a run" if A.mode == "practice" else "T: back to practice") + "     Tab: sliders     Esc: help"
 
 ## Practice shows the next few moves to learn. The whole list is on the help screen.
 func _moves(_z: Vector2) -> void:
@@ -106,7 +107,7 @@ func _menu(z: Vector2) -> void:
 	if cover: draw_line(Vector2(2, 2), Vector2(9, 9), INK, 5, true); draw_colored_polygon(PackedVector2Array([Vector2(9, 2), Vector2(16, 2), Vector2(9, 9)]), INK)   # part of the warm-up
 	draw_rect(Rect2(Vector2.ZERO, z), Color(.03, .05, .12, 1.0 if cover else .86)); var x := z.x * .5; var top := z.y * .5 - 430; var soft := Color(.86, .84, .97)
 	text(Vector2(x, top + 84), "TWINS", 92, PAPER, slant, 16, 1); text(Vector2(x, top + 124), "Feel test", 25, Fx.CYAN, font, 6, 1)
-	var rows := [["Move", "W A S D", "Left stick"], ["Aim", "Mouse", "Right stick"], ["Fire", "Left mouse", "Right trigger"], ["Blade", "Right mouse", "Right bumper"], ["Dash", "Space", "Left trigger"], ["Swap", "Q or Left Shift", "Left bumper"], ["Super", "E", "Click right stick"], ["Try another super", "V, in practice", ""], ["Twin Strike", "R", "Both bumpers"], ["Fighting style", "1 to 6", "D-pad left, right"], ["Guns", "G", "D-pad up"], ["Run or practice", "T", "D-pad down"], ["Sliders", "Tab", "Back"], ["Fullscreen", "F", ""]]
+	var rows := [["Move", "W A S D", "Left stick"], ["Aim", "Mouse", "Right stick"], ["Fire", "Left mouse", "Right trigger"], ["Blade", "Right mouse", "Right bumper"], ["Dash", "Space", "Left trigger"], ["Swap", "Q or Left Shift", "Left bumper"], ["Super", "E", "Click right stick"], ["Try another super", "V, in practice", ""], ["Try the rides", "C, in practice", ""], ["Twin Strike", "R", "Both bumpers"], ["Fighting style", "1 to 6", "D-pad left, right"], ["Guns", "G", "D-pad up"], ["Run or practice", "T", "D-pad down"], ["Sliders", "Tab", "Back"], ["Fullscreen", "F", ""]]
 	var a := x - 700; var y := top + 186; text(Vector2(a, y), "Controls", 26, Fx.GOLD); text(Vector2(a + 190, y), "Keyboard", 19, soft, font, 4); text(Vector2(a + 370, y), "Gamepad", 19, soft, font, 4)
 	for r: Array in rows: y += 33; text(Vector2(a, y), r[0], 21); text(Vector2(a + 190, y), r[1], 19, soft, font, 4); text(Vector2(a + 370, y), r[2], 19, soft, font, 4)
 	var b := x - 60; y = top + 186; text(Vector2(b, y), "Moves", 26, Fx.GOLD)

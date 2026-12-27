@@ -21,7 +21,9 @@ void fragment() {
 	} else if (mode == 4 || mode == 5) {
 		float edge = mode == 4 ? 1.0 - r : min(1.0 - abs(p.x), (1.0 - abs(p.y)) * 3.0); float fill = mode == 4 ? r : 1.0 - UV.y;
 		if (edge < 0.0) discard;
-		k = (1.0 - smoothstep(0.02, 0.05, edge)) * 0.9 + (1.0 - smoothstep(t - 0.02, t, fill)) * (0.30 + 0.25 * smoothstep(t - 0.25, t, fill)) + 0.08; ALBEDO = c * k; ALPHA = k * 0.55; k = -1.0;
+		// dark first, so the pink shows on any ground, the red one too; then a crisp fill that grows to the edge; then a white line round it
+		float ex = max(fwidth(edge), 0.0005); float fx = max(fwidth(fill), 0.0005); float grown = clamp((t - fill) / fx + 0.5, 0.0, 1.0); float front = grown * clamp((fill - t + 0.05) / fx + 0.5, 0.0, 1.0); float a = mix(0.42, 0.72, grown); vec3 q = mix(vec3(0.10, 0.01, 0.12), c, mix(0.10, 0.92, grown)); q = mix(q, vec3(1.0, 0.80, 0.86), front); a = mix(a, 0.95, front);
+		float wide = 0.11 / max(length(MODEL_MATRIX[0].xyz), 0.1); float line = clamp((wide - edge) / ex + 0.5, 0.0, 1.0); q = mix(q, vec3(1.0), line); a = mix(a, 1.0, line); float rim = clamp((wide * 0.38 - edge) / ex + 0.5, 0.0, 1.0); q = mix(q, vec3(0.10, 0.01, 0.12), rim); ALBEDO = q * a; ALPHA = a; k = -1.0;
 	} else if (mode == 6) { ALBEDO = tint.rgb * tint.a * (1.0 - smoothstep(0.45, 1.0, r)); ALPHA = tint.a * (1.0 - smoothstep(0.45, 1.0, r)); k = -1.0; }
 	else if (mode == 7) {
 		float g = texture(grain, vec2(UV.x * 0.35 - t * 0.4 + seed, UV.y * 1.6)).r; float wd = pow(UV.x, 0.5); float d = abs(p.y) / max(wd, 0.001); if (d > 1.0) discard;

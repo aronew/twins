@@ -38,11 +38,11 @@ func _warm_up() -> void:
 		fx.slash(at, Vector3.RIGHT, "cut0", 2, Color.WHITE, 9); fx.ghost(kit.rig); fx.burst(at, 9, Color.WHITE); fx.puff(at, 3); fx.chips(at, 9, Color.WHITE); fx._draw_bits()
 		for f in foes: fx.wreck(f.rig, Vector3.RIGHT, Vector3.UP); fx.wreck(f.rig, Vector3.RIGHT)
 		for w: Array in fx.wrecks: for q: Array in w[0]: q[0].global_position = at
-		shots.fire(at, Vector3.RIGHT, 0, "kit", at, true); shots.fire(at, Vector3.RIGHT, 0, "echo", at, false); shots.foe_fire(at, Vector3.RIGHT, true); shots.show_all(); echo.visible = true; echo.wire.visible = true; echo.wire.position = at
+		shots.fire(at, Vector3.RIGHT, 0, "kit", at, true); shots.fire(at, Vector3.RIGHT, 0, "echo", at, false); shots.foe_fire(at, Vector3.RIGHT, true); shots.show_all(); rides.warm(at, true); echo.visible = true; echo.wire.visible = true; echo.wire.position = at
 	elif _warm == 5: fx.light(at, Fx.CYAN, 1, 9, 40); power.lamp.visible = true; power.lamp.position = at; fx.gush(at, Vector3.RIGHT, 1, 9); fx.stain(at, 1); fx.bleed(at, 3); fx._draw_bits()
 	elif _warm == 8: env.glow_enabled = false; post.visible = false
 	elif _warm == 11: power.lamp.visible = false; for l: Array in fx.lamps: l[0].visible = false
-	elif _warm == 14: env.glow_enabled = true; post.visible = true; fx.clear(); fx._draw_bits(); shots.clear(); shots.show_all(); echo.reset(); echo.visible = false; echo.wire.visible = false; hud.cover = false
+	elif _warm == 14: rides.warm(at, false); env.glow_enabled = true; post.visible = true; fx.clear(); fx._draw_bits(); shots.clear(); shots.show_all(); echo.reset(); echo.visible = false; echo.wire.visible = false; hud.cover = false
 
 # --- the place
 
@@ -278,8 +278,19 @@ func _wipe() -> void:
 func practice() -> void:
 	mode = "practice"; world.home(); _wipe(); cards.close(); deck.empty(true); cards.show_held(); chain = 0; meter = T.v.twin_need   # both supers are there to be tried at once
 	kit.reset(Vector3(-5, 0, 2.5))
-	for q: Array in [["beetle", 1.2, .2], ["beetle", 3.4, 1.6], ["beetle", 3.0, -1.6], ["mite", -1.0, -4.8], ["mite", .2, -5.8], ["mite", 1.2, -4.6], ["mite", -8.8, -1.2], ["shell", -1.6, 6.4], ["mite", 18.6, -3.0], ["mite", 19.8, -4.4], ["mite", 20.4, -2.6], ["mite", -19.0, 2.0], ["mite", -20.2, 3.0]]: spawn(q[0], Vector3(q[1], 0, q[2]), true)
-	spawn("beetle", Vector3(8.6, 0, -2.6), false, true)
+	_dummies()
+
+## Things to hit in practice, wherever you are.
+func _dummies() -> void:
+	for q: Array in [["beetle", 1.2, .2], ["beetle", 3.4, 1.6], ["beetle", 3.0, -1.6], ["mite", -1.0, -4.8], ["mite", .2, -5.8], ["mite", 1.2, -4.6], ["mite", -8.8, -1.2], ["shell", -1.6, 6.4], ["mite", 18.6, -3.0], ["mite", 19.8, -4.4], ["mite", 20.4, -2.6], ["mite", -19.0, 2.0], ["mite", -20.2, 3.0]]:
+		var at: Vector3 = home + Vector3(q[1], 0, q[2]); if ground(at) >= 0 and push_out(at, .8).is_equal_approx(at): spawn(q[0], at, true)
+	spawn("beetle", home + Vector3(8.6, 0, -2.6), false, true)
+
+## Practice: open two ways on straight away. Again for two others.
+func try_rides() -> void:
+	if mode != "practice" or rides.busy(): return
+	for f in foes: _bury(f)
+	foes.clear(); comebacks.clear(); shots.clear(); if rides.on.is_empty(): world.enter(world.here); world.only(world.here); rides.open()
 
 func start_fight() -> void:
 	mode = "fight"; promise = ""; world.home(); _wipe(); deck.empty(false); cards.show_held(); cards.deal(deck.offer(), "Choose your super"); meter = T.v.twin_need * .5; kit.reset(Vector3(0, 0, 3)); fight = 1; wave = 0; wave_wait = .8; kills = 0; clear_t = 0
@@ -304,6 +315,7 @@ var _wave_size := 6
 func arrive(what: String) -> void:
 	between = false; promise = what
 	if mode == "fight": fight += 1; wave = 0; wave_wait = .55; hud.say(world.LOOKS[world.look].name)
+	elif mode == "practice": _dummies()
 
 func _next_wave() -> void:
 	wave += 1; var hard := fight - 1; var list: Array = []
@@ -440,6 +452,7 @@ func _tap(k: Key) -> void:
 		KEY_TAB: hud.toggle_panel()
 		KEY_V: if not paused: next_super()
 		KEY_G: if not paused: next_guns()
+		KEY_C: if not paused: try_rides()
 		KEY_T: if not paused: _switch()
 		KEY_F: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
 	if cards.open:
