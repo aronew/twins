@@ -1,0 +1,162 @@
+[
+{
+"name": "canopy_big",
+"rect": [
+0,
+0,
+619,
+166
+],
+"kind": "billow",
+"pivot": [
+260,
+150
+],
+"move": 5.5,
+"foot": 445
+},
+{
+"name": "canopy_mid",
+"rect": [
+761,
+0,
+985,
+90
+],
+"kind": "billow",
+"pivot": [
+870,
+60
+],
+"move": 5.0,
+"foot": 300
+},
+{
+"name": "canopy_low",
+"rect": [
+0,
+271,
+281,
+443
+],
+"kind": "billow",
+"pivot": [
+110,
+430
+],
+"move": 5.0,
+"foot": 470
+},
+{
+"name": "banner_left",
+"rect": [
+360,
+187,
+442,
+360
+],
+"kind": "cloth",
+"pivot": [
+396,
+200
+],
+"move": 7.0,
+"foot": 400
+},
+{
+"name": "banner_mid",
+"rect": [
+698,
+71,
+767,
+236
+],
+"kind": "cloth",
+"pivot": [
+731,
+86
+],
+"move": 7.0,
+"foot": 325
+},
+{
+"name": "vine_gate",
+"rect": [
+384,
+118,
+472,
+250
+],
+"kind": "hang",
+"pivot": [
+425,
+140
+],
+"move": 5.0,
+"foot": 395
+},
+{
+"name": "vine_pillar",
+"rect": [
+602,
+0,
+712,
+169
+],
+"kind": "hang",
+"pivot": [
+665,
+10
+],
+"move": 5.0,
+"foot": 330
+},
+{
+"name": "vine_wall",
+"rect": [
+287,
+241,
+363,
+362
+],
+"kind": "hang",
+"pivot": [
+320,
+255
+],
+"move": 4.0,
+"foot": 410
+},
+{
+"name": "castle",
+"rect": [
+1041,
+0,
+1497,
+248
+],
+"kind": "float",
+"pivot": [
+0,
+0
+],
+"move": 5.0,
+"foot": 0
+},
+{
+"name": "lone",
+"rect": [
+1535,
+716,
+1672,
+928
+],
+"kind": "float",
+"pivot": [
+0,
+0
+],
+"move": 5.0,
+"foot": 0
+}
+]

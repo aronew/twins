@@ -11,6 +11,6 @@ void fragment() {
 	if (mode == 0) { float k = smoothstep(core - 0.06, core + 0.06, f); ALBEDO = mix(color * energy, vec3(1.7), k);
 		// dark rim: pink alone has no brightness contrast on the coral and lilac floors
 		ALBEDO = mix(vec3(0.10, 0.01, 0.12), ALBEDO, smoothstep(rim_at - 0.05, rim_at + 0.05, f)); ALPHA = alpha; }
-	else if (mode == 1) { float y = 1.0 - abs(UV.y * 2.0 - 1.0); float k = pow(UV.x, 1.6) * smoothstep(0.0, 0.5, y); ALBEDO = mix(color * energy, vec3(1.8), smoothstep(0.55, 0.95, y) * UV.x * hot); ALPHA = k * alpha; }
+	else if (mode == 1) { float y = 1.0 - abs(UV.y * 2.0 - 1.0); float k = pow(max(UV.x, 0.0), 1.6) * smoothstep(0.0, 0.5, y); ALBEDO = mix(color * energy, vec3(1.8), smoothstep(0.55, 0.95, y) * UV.x * hot); ALPHA = k * alpha; }
 	else { ALBEDO = color * energy; ALPHA = (0.42 + 0.58 * pow(1.0 - f, 1.4)) * alpha; }
 }

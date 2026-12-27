@@ -6,7 +6,7 @@ The camera never turns, so the player only ever sees each rock, tree, and wall f
 
 ![Mockup above, Godot below](images/mockup_vs_paint_test.webp)
 
-*Top: your mockup. Bottom: a live Godot scene. The background is your own painting projected onto simple geometry. The fennec, beetles, bullets, shadows, and effects are live 3D. There is also a [3.5-second clip](images/paint_test_clip.mp4) of it in motion.*
+*Top: your mockup. Bottom: a live Godot scene. The background is your own painting projected onto simple geometry. The fennec, beetles, bullets, shadows, and effects are live 3D. Watch the [7-second clip](images/alive_test_clip.mp4) to see the island move.*
 
 ---
 
@@ -18,7 +18,7 @@ The camera never turns, so the player only ever sees each rock, tree, and wall f
 |---|---|---|
 | **Environment** | Simple 3D shapes, painted over from the game camera, with the paint projected back on | Looks exactly as painted, because it *is* the painting |
 | **Characters** | Full 3D with flat shading and ink outlines | They turn, aim, and animate in every direction |
-| **Motion** | Godot moves leaves, water, and clouds inside the painting | Stops it looking like a flat picture |
+| **Motion** | The painting is cut into pieces, and each piece moves by itself | Makes the island feel alive. See [section 5](#a-living-island) |
 | **Light and shadow** | Live. Characters cast shadows on the paint, and gunfire lights it up | Glues the two halves together |
 
 This is a proven method. [Disco Elysium](https://discoelysium.com/devblog/2016/08/18/tiling-of-the-world) paints over 3D renders and projects them back from the camera, and so does [Lunarium](https://80.lv/articles/how-lunarium-blends-hand-painted-2d-art-with-3d-environments), a Hades-inspired action game.
@@ -35,14 +35,18 @@ This is a proven method. [Disco Elysium](https://discoelysium.com/devblog/2016/0
 | **Krita** | Painting the environment, effect frames, portraits, icons |
 | **Godot** | Projecting the paint, live shadows and light, wind, water, glow |
 
-### What the paint test proves, and what it doesn't
+### What the tests prove, and what they don't
 
-**Proven:** across the two thirds of the frame with no characters or HUD, the average colour difference from the mockup is 8 out of 255. Live shadows, coloured light from gunfire, moving water, and walking behind painted stone all work.
+**Proven:**
+
+- **The match.** Across the two thirds of the frame with no characters or HUD, the still version differs from the mockup by 8 out of 255 on average. The moving version differs by 15, because its leaves, water, and light are never in exactly the painted place.
+- **A moving camera.** The camera zooms in and follows the hero, and the ruins, floor, and far islands slide past each other like real objects.
+- **Living surroundings.** Wind, water, birds, leaves, and plants that react to the hero.
 
 **Not proven yet:**
 
-- **A moving camera.** The test camera is still. When it scrolls, tall objects can reveal unpainted strips behind them, so each piece must be painted a little past its edges.
 - **Reuse.** This background is one finished picture. We can't paint a whole new picture for each of 36 islands. The plan is a **painted kit** of about 40 pieces per biome (arches, walls, crystals, bushes, ground patches), arranged into many islands. Since the camera never turns, each piece only needs painting from one side.
+- **A long camera move.** The test moves about a sixth of a screen. Further than that, it would run out of painting.
 - **Frame rate.** The machine I rendered on has no graphics card.
 
 ---
@@ -113,9 +117,12 @@ Sampled from your mockups. Each biome gets one main colour, one opposite, and on
 1. **Block out** the piece in Blender with simple shapes at the right size.
 2. **Render** it from the game camera.
 3. **Paint over** that render in Krita. This is where the beauty comes from, so spend the time here.
-4. **Paint past the edges** by about 10%, so nothing blank shows when the camera scrolls.
-5. **Mark what moves** in a second image: leaves in red, falling water in green, clouds in blue.
-6. **Project** the painting back onto the shape in Godot. It now blocks, hides, and takes shadows like a real object.
+4. **Keep what moves on its own Krita layer:** each tree crown, banner, vine, and far island. Paint what is behind it too.
+5. **Paint past the edges** by about 10%, so nothing blank shows when the camera scrolls.
+6. **Mark the small movers** in a second image: how far plants bend in red, falling water in green, glass in blue.
+7. **Project** the painting back onto the shape in Godot. It now blocks, hides, and takes shadows like a real object.
+
+In the test a script cut the finished mockup apart and guessed what was behind each piece. Painting in layers from the start is less work and looks better.
 
 Light comes from the same side in every painting, or the pieces won't sit together.
 
@@ -138,9 +145,46 @@ First animation set: idle, run (8 directions), aim (blended on top), shoot left,
 - One glowing part shows where the attack comes from.
 - Body colours stay darker than the floor, so they never compete with bullets.
 
-### Foliage
+### A living island
 
-Painted, like the rest of the environment, with the wind added in Godot. Grass and bushes the player can run through or cut stay as real 3D leaves.
+Every island needs all three kinds of motion. The third matters most, because it makes the world feel like it knows you're there.
+
+| Kind | In the test | How it works |
+|---|---|---|
+| **Always moving** | Tree crowns billow, banners ripple, vines swing | Each is its own cut-out that bends from where it is held |
+| | Grass, corals, and ferns sway | They bend from the root: nothing at the foot, everything at the tip |
+| | Gusts cross the island | One wind for everything, so a gust visibly travels from left to right |
+| | Waterfalls | Drawn strokes run down over the painted water |
+| | Far islands and sky | Islands bob slowly, the sky drifts |
+| **Now and then** | Crystals glint, light runs round the gate, a cloud's shadow passes, leaves fall | Timed, so the eye always finds something new |
+| **Reacting to you** | Plants lean away as the hero passes, and hardest on a dash | The hero's last few steps push the plants aside |
+| | Fallen leaves whirl up around the hero | |
+| | Birds peck, then burst into the air when the hero comes close | |
+| | A kill sends a ring through the grass | |
+
+**Rules:**
+
+- **Hold every drawing for two frames** (12 a second) in the surroundings, while the hero and camera stay perfectly smooth. This is what makes it feel drawn.
+- **Quiet in the middle, busy at the rim.** Motion on the fighting floor must never hide a bullet.
+- **When a hit freezes time, the wind and water freeze too.**
+
+### What we learned from Dead Sols
+
+Dead Sols rebuilds its mockups so well because of five habits. We use the first four.
+
+| Habit in Dead Sols | What it means here |
+|---|---|
+| **Everything is a separate object.** Nothing is a flat backdrop, so anything can move | The painting is cut into pieces |
+| **Its places are planned from the picture as numbers:** where each thing stands, how tall, how deep | The floor and back walls of the test are measured from the mockup the same way |
+| **Drawings are held, never smooth.** Water, leaves, and strokes move in steps | The 12-a-second rule above |
+| **The world reacts.** Its pigeons scatter and its leaves whirl up | Both are in the test, using its bird and leaf drawings |
+| **Colour comes from a table, not a painting.** Each material has a lit, shaded, underside, and ink colour | We don't copy this one |
+
+**Why not copy it completely?** Dead Sols' mockups are flat colour with thin ink, so flat colours match them closely. The Coral Canopy mockup has brushwork on every stone and leaf, and flat colour would lose it. That is what my first all-3D test got wrong.
+
+Dead Sols' plants stand still, apart from falling leaves. The swaying here is new, and could go back the other way.
+
+**Also worth borrowing later:** Dead Sols plays every room as a plain grid until it's fun, and only then builds the art. We should do the same with islands.
 
 ### Effects
 
@@ -197,7 +241,7 @@ The all-3D scene is over on triangles, with clouds alone at more than 40% of the
 
 ## 8. Run the tests
 
-Both live in `prototypes/look_test`. They are throwaway proofs, so delete the folder whenever you like. The shaders are the part worth keeping.
+All three live in `prototypes/look_test`. They are throwaway proofs, so delete the folder whenever you like. The shaders are the part worth keeping.
 
 Import the project once first:
 
@@ -205,7 +249,13 @@ Import the project once first:
 godot --headless --path prototypes/look_test --import
 ```
 
-The painted version:
+The living island, which plays in a loop:
+
+```bash
+godot --path prototypes/look_test res://alive_test.tscn
+```
+
+The still painted version:
 
 ```bash
 godot --path prototypes/look_test res://paint_test.tscn
@@ -219,6 +269,11 @@ godot --path prototypes/look_test
 
 | File | What it does |
 |---|---|
+| `alive_test.gd` | The living island: wind, birds, leaves, moving camera |
+| `shaders/place.gdshader` | Floor, walls, and cliff, with bending plants, water strokes, and glints |
+| `shaders/piece.gdshader` | A cut-out piece that moves: crown, banner, vine, far island, sky |
+| `painted/cut_pieces.py` | Cuts a clean painting into those pieces |
+| `dead_sols_shapes.gd` | The bird and leaf drawings from Dead Sols |
 | `shaders/painted.gdshader` | Projects a painting onto geometry, with live shadow, light, wind, and water |
 | `shaders/toon.gdshader` | Flat shading for characters |
 | `shaders/ghost.gdshader` | Echo's see-through body |

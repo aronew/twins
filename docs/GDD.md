@@ -333,6 +333,12 @@ Story comes in small pieces: a line from Echo mid-fight, gossip at the noodle st
 
 **A twist worth keeping in reserve:** your first win swaps them. Echo comes back, Kit is the one who fades, and you play on as Echo with a different dash and the night running backwards. It pays off the title and gives people a reason to keep going.
 
+### The islands are alive
+
+Wind crosses every island in gusts you can follow with your eyes. Plants lean away as you run past, and hardest when you dash. Birds scatter, fallen leaves whirl up, and a kill sends a ring through the grass. When a big hit freezes time, the wind freezes with it.
+
+None of it may hide a bullet, so the busy parts stay at the rim. How it's done is in [ART_PIPELINE.md](ART_PIPELINE.md#a-living-island).
+
 ---
 
 ## 12. Plan

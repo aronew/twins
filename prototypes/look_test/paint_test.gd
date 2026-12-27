@@ -6,6 +6,7 @@ extends "res://look_test.gd"
 const PX := Vector2(1672, 941)      # size of the painting
 const DIST := 36.0                  # hero stands about 14% of screen height, as in the mockup
 var cam: Camera3D
+var eye: Transform3D               # where the painting was made from. The camera may move away from it
 
 func _ready() -> void:
 	rng.seed = 11
@@ -21,7 +22,7 @@ func _ready() -> void:
 
 func _camera_and_light() -> void:
 	cam = Camera3D.new(); add_child(cam); cam.fov = CAM_FOV; cam.near = 5; cam.far = 200
-	var p := deg_to_rad(CAM_PITCH); cam.position = Vector3(0, sin(p), cos(p)) * DIST; cam.look_at(Vector3.ZERO); cam.current = true
+	var p := deg_to_rad(CAM_PITCH); cam.position = Vector3(0, sin(p), cos(p)) * DIST; cam.look_at(Vector3.ZERO); cam.current = true; eye = cam.global_transform
 	var sun := DirectionalLight3D.new(); add_child(sun); sun.look_at_from_position(Vector3(2.4, 8, -1.4), Vector3.ZERO)   # shadows fall left, like the painted ones
 	sun.shadow_enabled = true; sun.shadow_blur = .5; sun.directional_shadow_max_distance = 60; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	var e := Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = Color("ccadfb"); e.tonemap_mode = Environment.TONE_MAPPER_LINEAR
@@ -32,10 +33,10 @@ func _camera_and_light() -> void:
 
 ## Painting pixel -> world point on the horizontal plane at height h.
 func at(x: float, y: float, h := 0.0) -> Vector3:
-	var d := _ray(x, y); return cam.position + d * ((h - cam.position.y) / d.y)
+	var d := _ray(x, y); return eye.origin + d * ((h - eye.origin.y) / d.y)
 func _ray(x: float, y: float) -> Vector3:
 	var t := tan(deg_to_rad(CAM_FOV) * .5); var v := Vector3((x / PX.x * 2 - 1) * t * PX.x / PX.y, (1 - y / PX.y * 2) * t, -1)
-	return (cam.global_basis * v).normalized()
+	return (eye.basis * v).normalized()
 
 func _painting() -> void:
 	var vp := Projection.create_perspective(CAM_FOV, PX.x / PX.y, 5, 200) * Projection(cam.global_transform.affine_inverse())
@@ -48,7 +49,7 @@ func _painting() -> void:
 			[455, [1402,455, 1402,428, 1418,415, 1418,300, 1440,272, 1500,268, 1560,288, 1556,320, 1540,330, 1540,415, 1568,440, 1568,480]]]:
 		var pts := PackedVector2Array(); for i in range(0, c[1].size(), 2): pts.append(Vector2(c[1][i], c[1][i + 1]))
 		var z := at(PX.x * .5, c[0]).z; var v := PackedVector3Array()
-		for q in pts: var d := _ray(q.x, q.y); v.append(cam.position + d * ((z - cam.position.z) / d.z))
+		for q in pts: var d := _ray(q.x, q.y); v.append(eye.origin + d * ((z - eye.origin.z) / d.z))
 		_poly(v, Geometry2D.triangulate_polygon(pts), _sm("painted", p.merged({"receives_shadow": 0.0})))
 
 func _poly(v: PackedVector3Array, idx: PackedInt32Array, m: Material) -> void:
