@@ -514,7 +514,7 @@ In the mockup, the pink floor circles are pale against the lilac stone. In the g
 
 **Kit** is a fennec courier with too much luggage. **Echo**, Kit's twin, vanished when the Sunkeeper swallowed the sun. Now, when Kit moves fast enough, Echo flickers back for a moment and a half. *(Both names are placeholders.)*
 
-Story comes in small pieces: a line from Echo mid-fight, gossip at the noodle stall, a new face at the Roost. Nothing stops the action.
+Story comes in small pieces: a line from Echo mid-fight, gossip at the noodle stall, a new face at home. Nothing stops the action.
 
 **A twist worth keeping in reserve:** your first win swaps them. Echo comes back, Kit is the one who fades, and you play on as Echo with a different dash and the night running backwards. It pays off the title and gives people a reason to keep going.
 
@@ -576,7 +576,7 @@ One Coral Canopy island at final quality: finished hero and animation, two enemi
 
 ### Milestone 3: Vertical slice
 
-All of Coral Canopy: 6 islands, 5 enemies, 4 guns, 27 cards, 3 fusions, a mini-boss, all three rides, a basic Roost.
+All of Coral Canopy: 6 islands, 5 enemies, 4 guns, 27 cards, 3 fusions, a mini-boss, all three rides, the home island.
 
 **Pass when** strangers finish a run and start another without being asked. This is also the demo.
 
