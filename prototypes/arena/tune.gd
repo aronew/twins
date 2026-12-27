@@ -1,0 +1,122 @@
+extends RefCounted
+## Every number you can feel, in one place. The panel in the game (Tab) shows these as sliders.
+## Row: key, label, start value, lowest, highest, step.
+
+const GROUPS := {
+	"Running": [
+		["run", "Run speed", 7.5, 4.0, 12.0, 0.1],
+		["run_up", "Time to full speed", 0.06, 0.0, 0.3, 0.01],
+		["run_down", "Time to stop", 0.05, 0.0, 0.3, 0.01],
+		["iso_up", "Boost for up and down", 1.15, 1.0, 1.5, 0.01],
+	],
+	"Dash and leap": [
+		["dash_len", "Dash length", 5.0, 2.0, 9.0, 0.1],
+		["dash_time", "Dash time", 0.16, 0.06, 0.4, 0.01],
+		["dash_charges", "Dashes in a row", 2, 1, 5, 1],
+		["dash_back", "Time to get one back", 0.9, 0.2, 2.0, 0.05],
+		["dash_safe", "Safe time in a dash", 0.13, 0.0, 0.3, 0.01],
+		["dash_after", "Speed kept after a dash", 1.4, 1.0, 2.0, 0.05],
+		["leap_len", "Longest leap", 9.0, 5.0, 14.0, 0.5],
+		["leap_speed", "Leap speed", 17.0, 8.0, 30.0, 0.5],
+		["leap_high", "Leap height", 2.6, 0.5, 5.0, 0.1],
+		["falling", "Falling: 0 never, 1 dashes, 2 always", 1, 0, 2, 1],
+	],
+	"Guns": [
+		["spark_dmg", "Twin Sparks damage", 10, 2, 40, 1],
+		["spark_rate", "Twin Sparks shots a second", 5.0, 1.0, 12.0, 0.5],
+		["clap_dmg", "Thunderclap damage per pellet", 8, 2, 30, 1],
+		["clap_rate", "Thunderclap shots a second", 1.1, 0.4, 4.0, 0.1],
+		["shot_speed", "Shot speed", 27.0, 10.0, 60.0, 1.0],
+		["aim_help", "Gamepad aim help (degrees)", 8.0, 0.0, 25.0, 1.0],
+		["kick", "Camera kick", 0.05, 0.0, 0.3, 0.01],
+	],
+	"Blade": [
+		["cut_wind", "First cut lands after", 0.07, 0.0, 0.3, 0.01],
+		["cut_gap", "Time between cuts", 0.22, 0.1, 0.5, 0.01],
+		["cut_rest", "Rest after the third", 0.24, 0.0, 0.6, 0.01],
+		["cut_dmg", "Cut damage", 30, 5, 100, 1],
+		["cut_dmg3", "Third cut damage", 50, 5, 150, 1],
+		["cut_reach", "Reach", 2.2, 1.0, 4.0, 0.1],
+		["cut_arc", "Arc (degrees)", 120, 40, 360, 5],
+		["cut_step", "Step toward the enemy", 1.5, 0.0, 4.0, 0.1],
+		["slash_dmg", "Dash slash damage", 50, 10, 150, 5],
+		["launch", "Launch speed", 8.2, 3.0, 14.0, 0.2],
+		["juggle", "Lift from each shot", 2.4, 0.0, 6.0, 0.1],
+	],
+	"Slam": [
+		["slam_hold", "Hold time for a slam", 0.28, 0.15, 0.6, 0.01],
+		["slam_dmg", "Slam damage", 80, 10, 250, 5],
+		["slam_size", "Slam size", 3.0, 1.0, 6.0, 0.1],
+		["meteor_dmg", "Meteor damage, longest leap", 160, 40, 400, 5],
+		["meteor_size", "Meteor size, longest leap", 5.0, 2.0, 9.0, 0.1],
+	],
+	"Gun and blade loop": [
+		["daze_at", "Gun damage that dazes (share of health)", 0.4, 0.1, 1.0, 0.05],
+		["daze_time", "Daze time", 1.5, 0.3, 4.0, 0.1],
+		["daze_cut", "Cuts on a dazed enemy", 2.0, 1.0, 4.0, 0.1],
+		["load_max", "Most charged shots", 6, 0, 12, 1],
+		["load_dmg", "Charged shot damage", 2.0, 1.0, 5.0, 0.1],
+		["load_push", "Charged shot push", 9.0, 0.0, 25.0, 0.5],
+	],
+	"Echo": [
+		["echo_time", "Echo stays (Crossfire, Blade Dance)", 1.5, 0.5, 5.0, 0.1],
+		["echo_long", "Echo stays (other styles)", 3.0, 0.5, 8.0, 0.1],
+		["echo_rate", "Fire rate while Echo is out", 1.2, 1.0, 2.0, 0.05],
+		["cross_dmg", "Crossfire damage", 1.5, 1.0, 3.0, 0.1],
+		["cross_angle", "Crossfire angle", 60, 20, 170, 5],
+		["dance_dmg", "Blade Dance damage per mark", 50, 10, 200, 5],
+		["bounce_dmg", "Ricochet damage", 2.0, 1.0, 5.0, 0.1],
+		["thread_dmg", "Thread: yank damage", 60, 10, 200, 5],
+		["encore_back", "Encore: seconds repeated", 3.0, 1.0, 5.0, 0.5],
+		["rally_dmg", "Tag Team: kick damage", 30, 5, 100, 5],
+	],
+	"Shared ideas": [
+		["ringouts", "Ring-outs: 1 on, 0 off", 1, 0, 1, 1],
+		["slip", "Slipstream: 1 on, 0 off", 1, 0, 1, 1],
+		["slip_time", "Slipstream time", 0.55, 0.1, 1.5, 0.05],
+		["slip_slow", "Slipstream speed of the world", 0.3, 0.05, 1.0, 0.05],
+		["twin_dmg", "Twin Strike damage", 260, 50, 800, 10],
+		["twin_need", "Twin Strike: points to fill", 30, 5, 100, 1],
+	],
+	"Impact": [
+		["freeze", "Hit freeze", 1.0, 0.0, 3.0, 0.1],
+		["shake", "Camera shake", 1.0, 0.0, 3.0, 0.1],
+		["sound", "Volume", 0.8, 0.0, 1.0, 0.05],
+		["zoom", "Camera distance", 41.0, 28.0, 60.0, 1.0],
+	],
+	"Enemies": [
+		["foe_speed", "Enemy speed", 1.0, 0.0, 2.0, 0.1],
+		["foe_hp", "Enemy health", 1.0, 0.2, 4.0, 0.1],
+		["bullet", "Enemy bullet speed", 6.0, 2.0, 14.0, 0.5],
+		["warn", "Warning before an attack", 1.0, 0.3, 2.0, 0.1],
+	],
+}
+const FILE := "user://feel.cfg"
+
+static var v: Dictionary = fresh()
+
+static func fresh() -> Dictionary:
+	var d := {}
+	for g: String in GROUPS:
+		for r: Array in GROUPS[g]: d[r[0]] = float(r[2])
+	return d
+
+static func save() -> void:
+	var c := ConfigFile.new(); var f := fresh()
+	for k: String in v:
+		if not is_equal_approx(v[k], f[k]): c.set_value("feel", k, v[k])
+	c.save(FILE)
+
+static func load_saved() -> void:
+	var c := ConfigFile.new()
+	if c.load(FILE) != OK or not c.has_section("feel"): return
+	for k: String in c.get_section_keys("feel"):
+		if v.has(k): v[k] = float(c.get_value("feel", k))
+
+## The numbers that were changed, as text to paste to someone.
+static func changed() -> String:
+	var out := ""; var f := fresh()
+	for g: String in GROUPS:
+		for r: Array in GROUPS[g]:
+			if not is_equal_approx(v[r[0]], f[r[0]]): out += "%s: %s (was %s)\n" % [r[1], String.num(v[r[0]], 2), String.num(f[r[0]], 2)]
+	return out if out != "" else "Nothing changed yet."

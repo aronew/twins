@@ -1,0 +1,153 @@
+extends Node
+## Plays every move by itself and checks the result. Run: godot --headless --path . res://tests.tscn
+
+const Arena := preload("res://arena.gd"); const T := preload("res://tune.gd"); const H := 1.0 / 120
+var A; var bad := 0; var good := 0
+
+func check(what: String, ok: bool, extra: Variant = "") -> void:
+	if ok: good += 1
+	else: bad += 1
+	print("  ", "ok   " if ok else "FAIL ", what, "" if str(extra) == "" else "   (%s)" % str(extra))
+
+func fresh(style := "cross") -> void:
+	if A: A.free()
+	T.v = T.fresh(); seed(7); A = Arena.new(); A.auto = false; add_child(A); T.v = T.fresh(); A.paused = false; A.hud.menu = false; A._wipe(); A.mode = "test"; A.style = style; A.kit.reset(Vector3.ZERO); A.kit.safe = 0
+
+func foe(kind: String, x: float, z := 0.0, idle := true) -> Node3D:
+	var f: Node3D = A.spawn(kind, Vector3(x, 0, z), idle); f.state = f.MOVE; f.visible = true; return f
+
+## Run for a time. what holds: fire, blade, move, aim_at; presses happen on the first step.
+func go(sec: float, what := {}) -> void:
+	var n := roundi(sec / H)
+	for i in n:
+		var it: Dictionary = Arena.nothing(); var at: Vector3 = what.get("at", A.kit.pos + A.kit.aim * 5); it.aim_at = Vector3(at.x, .6, at.z); var a: Vector3 = at - A.kit.pos; a.y = 0; it.aim = a.normalized() if a.length() > .1 else A.kit.aim
+		it.move = what.get("move", Vector3.ZERO); it.fire = what.get("fire", false); it.blade = what.get("blade", false)
+		if i == 0: for k: String in ["fire_p", "blade_p", "dash_p", "swap_p", "twin_p"]: it[k] = what.has(k)
+		A.step(H, it)
+		if i % 2 == 0: A.show_all(H * 2)
+
+func until(cond: Callable, limit: float, what := {}) -> float:
+	var t := 0.0
+	while t < limit and not cond.call(): go(H, what); t += H
+	return t
+
+func _ready() -> void:
+	var t0 := Time.get_ticks_msec()
+	# parts can run side by side: -- moves, or -- play dance
+	var a := OS.get_cmdline_user_args()
+	if a.is_empty() or a[0] == "moves": _moving(); _guns(); _blade(); _combos(); _air_and_slams(); _styles(); _shared(); _foes()
+	if a.is_empty() or a[0] == "play": _soak([a[1]] if a.size() > 1 else ["cross", "dance", "bounce", "thread", "encore", "tag"])
+	print("%d passed, %d failed, %.1f s" % [good, bad, (Time.get_ticks_msec() - t0) * .001]); get_tree().quit(1 if bad else 0)
+
+func _moving() -> void:
+	print("Moving"); fresh(); go(.10, {"move": Vector3.RIGHT}); check("full speed within 0.1 s", A.kit.vel.length() > 7.4, A.kit.vel.length()); go(.08); check("stops within 0.08 s", A.kit.vel.length() < .1, A.kit.vel.length())
+	fresh(); A.kit.aim = Vector3.RIGHT; go(.2, {"dash_p": 1, "at": Vector3(9, 0, 0)}); check("a dash covers 5 m", absf(A.kit.pos.x - 5.0) < .5, A.kit.pos.x); check("Echo stands where it began", A.echo.on and A.echo.pos.length() < .1); check("one dash left", A.kit.charges < 1.3, A.kit.charges)
+	go(1.2); check("Echo fades after 1.5 s", A.echo.on); go(.2); check("  and is gone", not A.echo.on)
+	fresh(); go(3, {"move": Vector3.RIGHT}); check("walking stops at the edge", A.ground(A.kit.pos) == 0 and A.kit.state == A.kit.FREE, A.kit.pos.x)
+	go(.7, {"dash_p": 1, "move": Vector3(1, 0, -.2)}); check("a dash over the edge leaps to the next island", A.ground(A.kit.pos) == 1, A.kit.pos)
+	fresh(); A.kit.pos = Vector3(8.5, 0, 6.5); go(.3, {"dash_p": 1, "move": Vector3(1, 0, 1)}); check("a dash into nothing falls", A.kit.state == A.kit.FALL or A.kit.state == A.kit.LEAP, A.kit.state); go(1.0); check("  and pops back on land", A.kit.state == A.kit.FREE and A.ground(A.kit.pos) == 0)
+	fresh(); T.v.falling = 0; A.kit.pos = Vector3(8.5, 0, 6.5); go(.5, {"dash_p": 1, "move": Vector3(1, 0, 1)}); check("with falling off, it stops at the edge", A.ground(A.kit.pos) == 0 and A.kit.state == A.kit.FREE)
+	fresh(); go(.05, {"blade_p": 1, "blade": true}); go(.02, {"dash_p": 1, "move": Vector3.UP * 0 + Vector3.RIGHT}); check("a dash cancels a cut", A.kit.state == A.kit.DASH and A.kit.cut_t < 0)
+	fresh(); go(.16, {"dash_p": 1, "move": Vector3.RIGHT}); A.frozen = .1; go(.04, {"dash_p": 1, "move": Vector3.RIGHT}); go(.10, {"move": Vector3.RIGHT}); check("a press during a freeze still counts", A.kit.state == A.kit.DASH)
+
+func _guns() -> void:
+	print("Guns"); fresh(); var f := foe("shell", 5); f.armour = false; f.full = 5000; f.hp = 5000; go(4, {"fire": true, "at": Vector3(5, 0, 0)}); check("both guns do about 100 a second", absf((5000 - f.hp) / 4 - 100) < 12, (5000 - f.hp) / 4)
+	fresh(); f = foe("beetle", 5); var t := until(func() -> bool: return not is_instance_valid(f) or f.gone, 5, {"fire": true, "at": Vector3(5, 0, 0)}); check("guns kill a beetle in about 1.8 s", t > 1.5 and t < 2.2, t)
+	fresh(); f = foe("beetle", 5); t = until(func() -> bool: return f.dazed > 0, 3, {"fire": true, "at": Vector3(5, 0, 0)}); check("40% of its health in shots dazes it", f.hp <= 109 and f.hp > 80, f.hp)
+	# same start, but dash in and cut once it sees stars
+	fresh(); f = foe("beetle", 5); t = until(func() -> bool: return f.dazed > 0, 3, {"fire": true, "at": Vector3(5, 0, 0)}); go(.10, {"dash_p": 1, "at": f.pos, "move": Vector3.RIGHT}); t += .10; var i := 0
+	while is_instance_valid(f) and not f.gone and t < 4: go(H, {"blade": true, "blade_p": 1} if i % 12 == 0 else {"at": f.pos}); t += H; i += 1
+	check("mixing gun and blade is faster", t < 1.5, t)
+
+func _blade() -> void:
+	print("Blade"); fresh(); var f := foe("beetle", 1.7); go(.09, {"blade_p": 1, "at": f.pos}); check("the first cut lands in 0.07 s for 30", absf(f.hp - 150) < 1, f.hp); check("  and charges a shot", A.kit.loaded == 1)
+	fresh(); f = foe("beetle", 3.0); go(.2, {"blade_p": 1, "at": f.pos}); check("you step in to reach it", f.hp < 180, f.hp)
+	fresh(); f = foe("shell", 2.0); f.facing = Vector3.LEFT; go(.2, {"blade_p": 1, "at": f.pos}); check("a shield stops the blade from the front", f.hp == 500, f.hp)
+	fresh(); f = foe("shell", 2.0); f.facing = Vector3.RIGHT; T.v.foe_speed = 0; go(.1, {"blade_p": 1, "at": f.pos}); check("  but not from behind", f.hp < 500, f.hp)
+	fresh(); f = foe("beetle", 3.0); var g := foe("mite", 4.6); go(.2, {"dash_p": 1, "blade_p": 1, "move": Vector3.RIGHT}); check("a dash slash cuts everything in the path", f.hp <= 130 and g.hp <= 10, [f.hp, g.hp]); check("  and is counted", A.counts.has("slash"))
+	fresh(); f = foe("beetle", 3.0); go(.2, {"dash_p": 1, "move": Vector3.RIGHT}); go(.05, {"blade_p": 1}); check("pressing Blade just after the dash also works", f.hp <= 130, f.hp)
+	fresh(); f = foe("beetle", 8); A.shots.foe_fire(Vector3(2.6, 0, 0), Vector3.LEFT, true); go(.09, {"at": f.pos}); go(.6, {"blade_p": 1, "at": f.pos}); check("a cut sends a diamond back", A.counts.has("return") and f.hp < 180, f.hp)
+	fresh(); A.shots.foe_fire(Vector3(2.0, 0, 0), Vector3.LEFT, false); go(.3, {"blade_p": 1, "at": Vector3(5, 0, 0)}); check("a round bullet ignores the blade", A.kit.safe > 0)
+
+func _cuts(n: int, at: Vector3) -> void:
+	for i in n: go(.10, {"blade_p": 1, "at": at, "blade": true}); go(.12, {"at": at})
+
+func _combos() -> void:
+	print("Combos"); fresh(); var f := foe("beetle", 1.7); f.full = 900; f.hp = 900; _cuts(3, f.pos); go(.1); check("the third cut launches", f.pos.y > .3 and A.counts.has("launch"), f.pos.y)
+	var top: float = 0.0; var air := 0.0
+	while f.pos.y > 0 and air < 5: go(H, {"fire": true, "at": f.pos}); air += H; top = maxf(top, f.pos.y)
+	check("shots hold it in the air", air > 1.6 and A.counts.has("juggle"), "%.1f s, %.1f m" % [air, top])
+	fresh(); f = foe("beetle", 1.7); f.full = 900; f.hp = 900; _cuts(3, f.pos); go(1.1); check("without shots it is down within a second", f.pos.y == 0, f.pos.y)
+	fresh(); f = foe("beetle", 1.7); f.full = 900; f.hp = 900; var g := foe("beetle", 5.0); _cuts(3, f.pos); go(.16, {}); go(.10, {"dash_p": 1, "blade_p": 1, "move": Vector3.RIGHT, "at": Vector3(9, 0, 0)}); go(.5); check("Dash, Blade on a launched enemy spikes it", A.counts.has("spike"), A.counts); check("  into its friend", g.hp < 180, g.hp); check("  and you land on your feet", A.kit.state == A.kit.FREE and A.kit.pos.y == 0)
+	fresh(); f = foe("beetle", 1.7); f.full = 900; f.hp = 900; _cuts(2, f.pos); var x: float = f.pos.x; var kx: float = A.kit.pos.x; go(.3, {"fire_p": 1, "fire": true, "at": f.pos}); check("cut, cut, Fire is a gun-cut", A.counts.has("guncut")); check("  it throws the enemy", f.pos.x > x + 1.0, f.pos.x - x); check("  and slides you back", A.kit.pos.x < kx - 1.0, A.kit.pos.x - kx)
+
+func _air_and_slams() -> void:
+	print("Slams"); fresh(); var m: Array = []
+	for i in 4: m.append(foe("mite", 2.6 + i * .8, (i % 2) * 1.6 - .8)); m[i].full = 400; m[i].hp = 400
+	go(.30, {"blade_p": 1, "blade": true, "at": Vector3(3, 0, 0)}); check("holding Blade starts a slam", A.kit.state == A.kit.SLAM); go(.40, {"blade": true, "at": Vector3(3, 0, 0)}); check("it hits everything around", m.all(func(f: Node3D) -> bool: return f.hp < 400)); go(.12); check("small ones pop up", m[0].pos.y > .4, m[0].pos.y); check("it charges three shots", A.kit.loaded >= 3, A.kit.loaded)
+	go(1.0, {"fire": true, "at": m[2].pos}); check("charged shots play pinball", A.counts.has("pinball"), A.counts)
+	fresh(); var f := foe("mite", 18.5, -3.2); f.full = 900; f.hp = 900; A.kit.pos = Vector3(10.2, 0, -1.5); go(.1, {"dash_p": 1, "move": Vector3(1, 0, -.25)}); go(.7, {"blade_p": 1}); check("Blade in a leap is a meteor", A.counts.has("meteor") and f.hp < 830, f.hp)
+	print("Edges"); fresh(); f = foe("mite", 10.4); f.push(Vector3(14, 0, 0)); go(1.2); check("a hard shove off the edge is a ring-out", A.counts.has("ring") and A.kills == 1)
+	fresh(); T.v.ringouts = 0; f = foe("mite", 10.4); f.push(Vector3(14, 0, 0)); go(1.2); check("  unless ring-outs are off", is_instance_valid(f) and not f.gone and A.ground(f.pos) == 0)
+
+func _styles() -> void:
+	print("Crossfire"); fresh("cross"); var f := foe("shell", 2.5); f.facing = Vector3.LEFT; T.v.foe_speed = 0; A.kit.aim = Vector3.RIGHT; go(.20, {"dash_p": 1, "move": Vector3.RIGHT}); go(.5, {"fire": true, "at": f.pos}); check("caught between you, it is crossfired", A.counts.has("cross")); check("  and its armour cracks", not f.armour)
+	fresh("cross"); f = foe("shell", 5.0); f.armour = false; f.full = 9000; f.hp = 9000; go(.18, {"dash_p": 1, "move": Vector3.LEFT}); go(.6, {"fire": true, "at": f.pos}); check("both on one side is not a Crossfire", not A.counts.has("cross"))
+	fresh("cross"); go(.2, {"dash_p": 1, "move": Vector3.RIGHT}); var p: Vector3 = A.kit.pos; go(.02, {"swap_p": 1}); check("Swap trades places", A.kit.pos.distance_to(Vector3.ZERO) < .3 and A.echo.pos.distance_to(p) < .3); go(.05, {"swap_p": 1}); check("  once for each Echo", A.kit.pos.distance_to(Vector3.ZERO) < .3)
+	fresh("cross"); f = foe("beetle", 2.4); f.full = 9000; f.hp = 9000; go(.2, {"dash_p": 1, "move": Vector3.RIGHT}); var hp: float = f.hp; _cuts(2, f.pos); check("Echo shoots what you cut", A.dealt.echo > 0 and f.hp < hp - 60, A.dealt.echo)
+	print("Blade Dance"); fresh("dance"); var m: Array = []
+	for i in 5: m.append(foe("beetle", 1.6 + i * .75, (i % 2) * .8 - .4)); m[i].full = 2000; m[i].hp = 2000
+	go(.2, {"dash_p": 1, "blade_p": 1, "move": Vector3.RIGHT}); check("a dash slash marks the crowd", m.all(func(q: Node3D) -> bool: return q.marks == 1)); var before: float = m[0].hp; var t := H; go(.07); go(H, {"swap_p": 1}); check("Swap starts it, and the enemies hold still", A.echo.dancing and A.hold); t += until(func() -> bool: return not A.echo.dancing, 3); check("everyone is cut at once", m.all(func(q: Node3D) -> bool: return q.hp <= 1871), [before, m.map(func(q: Node3D) -> float: return q.hp)]); check("  in under a second", t < 1.0, t); check("  and time moves again", not A.hold)
+	fresh("dance"); go(.1, {"swap_p": 1}); check("with no marks, Swap does nothing", not A.echo.dancing and not A.hold)
+	print("Ricochet"); fresh("bounce"); f = foe("beetle", 0, 5.0); go(.2, {"dash_p": 1, "move": Vector3.RIGHT}); go(1.0, {"fire": true, "at": Vector3(0, 0, 0)}); check("shooting Echo hits an enemy off to the side", f.hp < 100 or f.gone, f.hp); check("  for double damage", A.dealt.echo > A.dealt.gun)
+	print("Thread"); fresh("thread"); m = [foe("beetle", 2, 1.0), foe("beetle", 2.5, 2.0), foe("mite", 3, 1.5)]; go(.2, {"dash_p": 1, "move": Vector3.RIGHT}); go(.75, {"move": Vector3(-.35, 0, 1).normalized()}); var caught := m.filter(func(q: Node3D) -> bool: return is_instance_valid(q) and not q.gone and q.tangled > 0); check("the string tangles what it sweeps", caught.size() >= 2, caught.size())
+	var spread: float = m[0].pos.distance_to(m[1].pos); m[1].pos += Vector3(-2, 0, 3); go(.02, {"swap_p": 1}); go(.45); check("Swap yanks them together", A.counts.has("style") and m[0].pos.distance_to(m[1].pos) < 2.6, m[0].pos.distance_to(m[1].pos)); spread = 0
+	print("Encore"); fresh("encore"); f = foe("shell", 6); f.armour = false; f.full = 9000; f.hp = 9000; go(1.5, {"fire": true, "at": f.pos}); go(.2, {"dash_p": 1, "move": Vector3(0, 0, 1)}); hp = A.dealt.echo; go(2.0); check("Echo replays your shots", A.dealt.echo > hp + 60, A.dealt.echo - hp); check("  while you rest", not A.kit.firing)
+	fresh("encore"); go(1.0); go(1.0, {"move": Vector3.RIGHT}); go(1.6); p = A.kit.pos; go(.02, {"swap_p": 1}); check("Swap takes you back three seconds", A.kit.pos.x < p.x - 2, "%.1f to %.1f" % [p.x, A.kit.pos.x])
+	print("Tag Team"); fresh("tag"); f = foe("beetle", 6.4); f.full = 9000; f.hp = 9000; go(.2, {"dash_p": 1, "move": Vector3.RIGHT}); go(.12, {"blade_p": 1, "at": f.pos}); check("a cut kicks it to Echo", f.ball.get("to", "") == "echo", f.ball.get("to", "")); go(.45); check("Echo kicks it back", f.ball.get("to", "") == "kit"); var n := 0
+	for i in 400:
+		if f.ball.get("to", "") == "kit" and f.ball.t > .6 and A.kit.cut_t < 0: go(H, {"blade_p": 1, "at": f.pos}); n += 1
+		else: go(H, {"at": f.pos})
+	check("you can keep a rally going", A.echo.rally >= 4, A.echo.rally); hp = f.hp; go(.02, {"swap_p": 1}); go(.3); check("Swap spikes it", f.hp < hp - 100 and A.echo.the_ball == null, hp - f.hp)
+
+func _shared() -> void:
+	print("Shared ideas"); fresh(); A.shots.foe_fire(Vector3(1.6, 0, 0), Vector3.LEFT, false); go(.12, {"dash_p": 1, "move": Vector3.RIGHT}); check("dashing through a bullet slows the world", A.slip_t > 0 and A.counts.has("slip")); check("  and Echo stays longer", A.echo.left > 2.5, A.echo.left); check("  and it did not hurt", A.stain == 0)
+	fresh(); A.shots.foe_fire(Vector3(1.5, 0, 0), Vector3.LEFT, false); A.mode = "fight"; A.clear_t = 0; A.wave = 1; go(.4); check("a bullet costs a heart", A.kit.hearts == 2, A.kit.hearts)
+	fresh(); var m: Array = [foe("beetle", 3), foe("shell", -3), foe("mite", 0, 4)]; m[0].full = 900; m[0].hp = 900; go(.05, {"twin_p": 1}); check("Twin Strike needs a full bar", A.twin_t < 0); A.score(99); go(1.2, {"twin_p": 1}); check("  then hits everyone", m[0].hp < 700 and A.counts.has("twin"), m[0].hp); check("  and lets go of time", not A.hold and A.twin_t < 0)
+
+func _foes() -> void:
+	print("Fairness"); fresh(); A.mode = "fight"; A.wave = 1; A.kit.hearts = 99
+	for i in 8: foe("beetle", 6.5 * cos(i * .78), 6.5 * sin(i * .78), false)
+	for i in 6: foe("mite", 5.5 * cos(i), 5.5 * sin(i), false)
+	var most := 0; var early := 0.0; var first := 0.0; T.v.dash_charges = 0
+	for i in 1200:
+		var n := 0
+		for f: Node3D in A.foes: if f.attacking(): n += 1
+		most = maxi(most, n); A.kit.safe = 1; go(H); if A.shots.theirs.size() and first == 0: first = i * H
+	check("never more than three attack at once", most <= 3 and most > 0, most); early = first; check("they do shoot", early > 0, early)
+	fresh(); var f := foe("beetle", 5, 0, false); f.wait = 0; A.mode = "fight"; var t := until(func() -> bool: return f.state == f.WARN, 3); t = until(func() -> bool: return A.shots.theirs.size() > 0, 3); check("a beetle warns for at least 0.4 s", t >= .4, t)
+	fresh(); f = foe("shell", 5, 0, false); f.wait = 0; f.facing = Vector3.LEFT; A.mode = "fight"; until(func() -> bool: return f.state == f.WARN, 3); t = until(func() -> bool: return f.state == f.STRIKE, 3); check("a charge warns for at least 0.7 s", t >= .7, t)
+	fresh(); f = foe("shell", 0, 0, false); f.pos = Vector3(5.4, 0, -1.5); f.facing = Vector3(0, 0, 1); A.kit.pos = Vector3(5.4, 0, 6); f.wait = 0; A.mode = "fight"; go(2.2); check("bait it into a rock and it is dazed", f.dazed > 0, f.pos)
+
+## A clumsy player mashes everything, in every style, through real fights. Nothing may break.
+func _soak(which: Array) -> void:
+	print("Long play")
+	for s: String in which:
+		fresh(s); A.start_fight(); var lost := 0; var stuck := 0.0; var worst := 0; var long := 0.0; var off := 0
+		for i in 1100:   # about 75 seconds each; after 20 it stops dying, to see the later waves
+			if i == 300: A.start_fight()
+			if i > 300: A.kit.hearts = 99
+			var f: Node3D = A.closest(A.kit.pos, 40); var at: Vector3 = f.pos if f else Vector3.ZERO; var w := {"at": at, "move": Vector3(randf() - .5, 0, randf() - .5).normalized(), "fire": randf() < .7}; var r := randf()
+			if r < .22: w.blade_p = 1; w.blade = true
+			elif r < .30: w.blade = true
+			elif r < .48: w.dash_p = 1
+			elif r < .60: w.swap_p = 1
+			elif r < .62: w.twin_p = 1
+			elif r < .64: w.fire_p = 1
+			go(.07, w); if A.kit.state == A.kit.DOWN: lost += 1; go(.8); go(.05, {"fire_p": 1, "fire": true})
+			worst = maxi(worst, A.foes.size()); if A.hold: stuck += .07; long = maxf(long, stuck)
+			else: stuck = 0
+			if A.kit.state == A.kit.FREE and A.ground(A.kit.pos) < 0:
+				off += 1; if off < 4: print("     off the ground at ", A.kit.pos, " swing ", A.kit.swing, " since dash ", A.kit.since_dash, " slid ", A.kit.slid, " safe ", A.kit.safe)
+			if not is_finite(A.kit.pos.x + A.kit.pos.y) or A.kit.pos.length() > 60: check(s + ": position went wrong", false, A.kit.pos); break
+		check("%s holds up" % s, long < 2.0 and off == 0 and A.kills + lost > 0, "kills %d, downs %d, island %d wave %d, most enemies %d, longest hold %.1f s, off the ground %d" % [A.kills, lost, A.fight, A.wave, worst, long, off])

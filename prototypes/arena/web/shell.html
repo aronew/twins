@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twins feel test</title>
+<meta name="claude:search" content="A playable grey-box arena for Twins, a fast isometric twin-stick shooter roguelite. Run, shoot, cut, slam, leap between islands and try six fighting styles with a ghostly twin, in practice or in waves of enemies. Plain lilac shapes, comic lettering and sliders for every number. A combat prototype or move playground.">
+<style>
+html,body{margin:0;height:100%;background:#332b54;color:#fffaf2;overflow:hidden;font:600 18px/1.5 Figtree,system-ui,sans-serif;touch-action:none}
+canvas{display:block;outline:none;position:absolute;inset:0}
+#wait{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:24px;background:#332b54}
+#wait h1{margin:0;font-size:clamp(48px,10vw,96px);line-height:1;font-style:italic;font-weight:900;letter-spacing:.02em}
+#bar{width:min(420px,76vw);height:14px;background:#17102a;border-radius:7px;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:#1fdcff}
+#wait p{margin:0;max-width:34em}
+#give{position:absolute;inset:0;display:grid;place-items:center;background:#17102acc;padding:16px}
+#give[hidden]{display:none}
+#give form{width:min(560px,100%);box-sizing:border-box;background:#1f1738;border-radius:14px;padding:22px;display:grid;gap:14px}
+#give label{font-size:22px}
+#give textarea{box-sizing:border-box;width:100%;height:220px;resize:none;background:#120c22;color:#fffaf2;border:1px solid #6d5fa3;border-radius:8px;padding:12px;font:500 16px/1.5 ui-monospace,monospace}
+#give div{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#give button{font:inherit;padding:10px 20px;border:0;border-radius:8px;background:#1fdcff;color:#17102a;cursor:pointer}
+#give button+button{background:#4a3d78;color:#fffaf2}
+#give :focus-visible{outline:3px solid #ffbe2e;outline-offset:2px}
+</style>
+$GODOT_HEAD_INCLUDE
+</head>
+<body>
+<canvas id="canvas" tabindex="0">This page needs a browser that can draw 3D.</canvas>
+<div id="wait"><h1>TWINS</h1><div id="bar"><i></i></div><p id="say" role="status">Loading the arena, about 40 MB the first time</p><p id="touch" hidden>You need a keyboard and mouse, or a gamepad. There are no touch controls yet.</p></div>
+<div id="give" hidden><form><label for="text">Your changes</label><textarea id="text" readonly></textarea><div><button type="button" id="copy">Copy</button><button type="button" id="done">Back to the game</button><span id="how" role="status"></span></div></form></div>
+<script src="$GODOT_URL"></script>
+<script src="game.js"></script>
+<script>
+{
+const config = $GODOT_CONFIG, say = document.getElementById('say'), bar = document.querySelector('#bar i'), wait = document.getElementById('wait');
+if (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) document.getElementById('touch').hidden = false;
+const fail = e => { console.error(e); say.textContent = 'The arena could not start: ' + (e && e.message || e); };
+// The engine is one 39 MB file. It is stored as two parts, so here they are read back as one.
+const real = window.fetch.bind(window);
+window.fetch = (what, opt) => {
+	const url = String(what && what.url || what);
+	if (url.split('?')[0].endsWith('.pck')) return Promise.resolve(new Response(Uint8Array.from(atob(window.GAME), c => c.charCodeAt(0))));
+	if (!url.split('?')[0].endsWith('.wasm') || /part\d\.wasm/.test(url)) return real(what, opt);
+	const parts = ['part1.wasm', 'part2.wasm'].map(p => real(p).then(r => { if (!r.ok) throw new Error('a file is missing (' + p + ')'); return r; }));
+	parts.forEach(p => p.catch(() => {}));
+	const body = new ReadableStream({ async start(out) {
+		try { for (const p of parts) { const read = (await p).body.getReader(); for (;;) { const { done, value } = await read.read(); if (done) break; out.enqueue(value); } } out.close(); } catch (e) { out.error(e); fail(e); }
+	} });
+	return Promise.resolve(new Response(body, { headers: { 'Content-Type': 'application/wasm' } }));
+};
+const missing = Engine.getMissingFeatures({ threads: false });
+if (missing.length) fail('this browser is missing ' + missing.join(', '));
+else new Engine(config).startGame({ onProgress: (now, all) => { if (all > 0) { bar.style.width = Math.min(100, now / all * 100) + '%'; if (now >= all) say.textContent = 'Starting'; } } }).then(() => { wait.remove(); document.getElementById('canvas').focus(); }, fail);
+addEventListener('contextmenu', e => { if (e.target.id !== 'text') e.preventDefault(); });
+// The slider numbers, in a box that can be copied by hand if the browser refuses the button.
+const at = id => document.getElementById(id), shut = () => { at('give').hidden = true; at('canvas').focus(); };
+window.giveText = t => { at('text').value = t; at('how').textContent = ''; at('give').hidden = false; at('text').focus(); at('text').select(); };
+at('copy').onclick = async () => {
+	let ok = false; try { await navigator.clipboard.writeText(at('text').value); ok = true; } catch (e) { at('text').focus(); at('text').select(); try { ok = document.execCommand('copy'); } catch (e2) { ok = false; } }
+	at('how').textContent = ok ? 'Copied. Paste it in the chat.' : 'Press Ctrl+C (Cmd+C on a Mac) to copy.'; if (!ok) { at('text').focus(); at('text').select(); }
+};
+at('done').onclick = shut; at('give').onkeydown = e => { if (e.key === 'Escape') shut(); };
+}
+</script>
+</body>
+</html>

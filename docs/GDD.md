@@ -95,7 +95,7 @@ Three ideas would be shared by every style. None is decided yet:
 | Fire | Right trigger | Left mouse |
 | Dash | Left trigger | Space |
 | Blade | Right bumper | Right mouse |
-| Swap with Echo | Left bumper | Left Shift |
+| Swap with Echo | Left bumper | Q or Left Shift |
 | Bomb | Click the right stick | E |
 | Interact | A / Cross | F |
 
@@ -103,6 +103,7 @@ Three ideas would be shared by every style. None is decided yet:
 - Gun and blade share one hand, trigger and bumper, so switching between them is a flick of a finger.
 - The bomb gave up its bumper to the blade. If a stick click is too slow for a panic button, the slam takes over the bomb's job.
 - One of your mockups puts the dash on R. That takes a finger off movement at the worst moment, so it moves to Space.
+- Swap is on Q as well as Shift, because pressing Shift five times quickly makes Windows offer Sticky Keys.
 - Everything can be remapped.
 - **Up on the stick is up on the screen**, not up along the isometric grid.
 
@@ -133,7 +134,7 @@ There is no jump button. Movement itself carries you across, at three scales:
 
 1. **Leap.** Dash over an edge and the dash becomes an arc of up to 9 m. You land with a burst that pushes small enemies back. Arenas made of several small islets are built around this.
 2. **Skylane.** Clear an island and its Wind Gate opens (the crystal ring in your Coral Canopy mockup). Run through and you are thrown to the next island in a 2 to 3 second flight that you steer, collecting gems on the way. This hides loading and is the "wow" moment between fights.
-3. **Fall.** Missing a leap is a slip, not a death. You pop back at the edge half a second later. It costs one heart in a fight and nothing outside one.
+3. **Fall.** Missing a leap is a slip, not a death. You pop back at the edge half a second later. It costs one heart in a fight and nothing outside one. Walking stops at an edge, so only a dash can take you over it.
 
 Leaps are forgiving: 0.12 s of grace after leaving the edge, and if you would land within 1.2 m of solid ground, the game pulls you onto it.
 
@@ -423,11 +424,20 @@ Each milestone ends with a test. We don't move on until it passes.
 
 Two Coral Canopy scenes in Godot: one all 3D, one painted. The painted one matches the mockup's environment, so that is the direction. [ART_PIPELINE.md](ART_PIPELINE.md) lists what is still open.
 
-### Milestone 1: Prove the feel
+### Milestone 1: Prove the feel. *Built, waiting for players*
 
-Grey boxes only. One arena, running, dashing, leaping, Echo, two guns, the blade, slams, two styles (Crossfire and Blade Dance), two enemies, and live sliders for every number in sections 4 and 5.
+Grey boxes only: [`prototypes/arena`](../prototypes/arena/README.md). It has running, dashing, leaping, Echo, two guns, the blade, every combo in section 5, all six fighting styles, Twin Strike, three enemies, a practice ground, waves, and live sliders for the numbers in sections 4 and 5.
 
-**Pass when:**
+[Watch the 31-second clip](images/arena_clip.mp4). It is scripted, so it shows what each move does, not how it feels.
+
+**What building it changed:**
+- The slam also pops standard enemies, only lower than small ones, so it always has a visible result.
+- The slam wipes nearby bullets, so the arena has no bomb. If nobody misses the bomb, cut it.
+- A third, small enemy was added, because slams and Pinball need a crowd.
+
+**Still to decide by playing:** which styles to keep. Six was right for trying, and probably too many to finish.
+
+**Pass when** (none of this has been tested with people yet):
 - Five people who have never seen it play for ten minutes, and at least four ask for another go.
 - They dash *toward* enemies without being told to.
 - They can say where Echo is when you pause the game and ask.
