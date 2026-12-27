@@ -1,0 +1,410 @@
+# TWINS: Game Design Document
+
+*Working title, taken from the repo name. Version 0.1, December 2026.*
+
+> You are half of a pair. Every time you dash, your lost twin steps out of the wind behind you and opens fire.
+
+**In one line:** a fast isometric twin-stick roguelite where you leap between sky islands with two guns, and every dash leaves your twin behind to catch enemies in a crossfire.
+
+| | |
+|---|---|
+| Genre | Isometric twin-stick shooter, roguelite |
+| Players | Solo first. Local two-player is a planned stretch goal (see [Open decisions](#13-open-decisions)) |
+| Platform | PC and Steam Deck first, consoles later |
+| Engine | Godot 4, Forward+ renderer |
+| Run length | 25 to 35 minutes |
+| Look | Cel-shaded 3D that reads like a painted anime panel. See [ART_PIPELINE.md](ART_PIPELINE.md) |
+
+All numbers in this document are starting values to tune by playing. They are here so the first prototype has something concrete to be wrong about.
+
+![Coral Canopy look test, rendered in Godot](images/look_test_coral_canopy.webp)
+
+*Rendered in Godot from Blender models. It is a first test, not final art.*
+
+---
+
+## 1. Pillars
+
+Every feature has to serve at least one of these. If it serves none, we cut it.
+
+1. **Movement is a weapon.** Dashing is how you attack, not only how you escape. Standing still should feel wrong.
+2. **Two guns, two bodies.** Positioning yourself and your twin is the skill that separates a new player from a great one.
+3. **Clean chaos.** The screen can be full, but you always know what will hurt you. Any paused frame should look like a poster.
+4. **Every island is worth landing on.** The next jump should always show you somewhere you want to be.
+
+### What "AAA" means here
+
+A small team can match AAA **feel** and **finish**. It cannot match AAA **volume**. So we make fewer things and polish them much further: three biomes, about ten guns, one hero, and nothing in the game that feels unfinished.
+
+---
+
+## 2. The hook: Echo
+
+Your mockups already show it: dual pistols, and a cyan ghost of the fennec behind the dash. This turns that ghost into the core mechanic.
+
+**You carry two guns, Kit's and Echo's.**
+
+| State | What happens |
+|---|---|
+| Normal | Kit holds both guns and alternates shots, left and right |
+| You dash | Echo appears where the dash **started**, holding the second gun |
+| For 1.5 s | You fire your gun. Echo fires the other one from its own position, at the point you are aiming at |
+| Swap (optional) | Press Swap to trade places with Echo, once per Echo |
+| Echo fades | The second gun snaps back into Kit's hand |
+
+**Crossfire.** When both guns hit the same enemy within 0.3 s from angles at least 60° apart, the enemy is *Crossfired*. That hit does +50% damage, cracks armour, and plays a sound you will learn to love.
+
+Why this works:
+
+- **It rewards courage.** Dashing away leaves Echo and you on the same side, so there is no Crossfire. Dashing *past* an enemy pins it between you.
+- **It makes the second gun a real choice.** A shotgun in Echo's hands means dashing through enemies to leave it at their backs. A sniper means dashing sideways to hold a long angle.
+- **It has a low floor and a high ceiling.** A new player dashes, a friend appears, and more bullets come out. An expert uses Swap to place both bodies.
+- **It looks like the title.**
+
+A quick search found no other shooter built on this exact idea, but that was one search, not a proper market check.
+
+**The big risk** is that players can't track two bodies in a busy fight. Milestone 1 exists to answer that. If it fails, the fallback is simpler: Echo repeats your last two seconds of movement and shots, with no Swap.
+
+---
+
+## 3. Controls
+
+| Action | Gamepad | Keyboard and mouse |
+|---|---|---|
+| Move | Left stick | WASD |
+| Aim | Right stick | Mouse |
+| Fire | Right trigger | Left mouse |
+| Dash | Left trigger | Space |
+| Swap with Echo | Left bumper | Right mouse |
+| Bomb | Right bumper | E |
+| Interact | A / Cross | F |
+
+- Both thumbs stay on the sticks, so every combat action is on a trigger or bumper.
+- One of your mockups puts the dash on R. That takes a finger off movement at the worst moment, so it moves to Space.
+- Everything can be remapped.
+- **Up on the stick is up on the screen**, not up along the isometric grid.
+
+---
+
+## 4. Movement feel
+
+This is the first thing we build and the last thing we stop tuning.
+
+| Setting | Start value | Why |
+|---|---|---|
+| Run speed | 7.5 m/s | Crosses the screen in about 2.3 s |
+| Time to full speed | 0.06 s | Feels instant, still has a hint of weight |
+| Time to stop | 0.05 s | You stop where you meant to |
+| Turning | Instant | Weight belongs in the animation, never in the controls |
+| Dash | 5 m in 0.16 s | Longer than any normal enemy is wide |
+| Dash charges | 2, each back in 0.9 s | Two lets you go in and get out |
+| Invulnerable during dash | First 0.13 s | Generous, but you can still dash into trouble |
+| Speed after a dash | 1.4x, fading over 0.15 s | Chained dashes flow together |
+| Input buffer | 0.12 s | A slightly early press still counts |
+| Dash cancels | Everything | The player is never locked in an animation |
+
+**Isometric correction.** At our camera angle, one metre up the screen covers half as many pixels as one metre sideways. Vertical movement will look slow even when it isn't. We test a 10 to 20% vertical boost to run and dash in Milestone 1 and keep whatever feels even.
+
+### Jumping between islands
+
+There is no jump button. Movement itself carries you across, at three scales:
+
+1. **Leap.** Dash over an edge and the dash becomes an arc of up to 9 m. You land with a burst that pushes small enemies back. Arenas made of several small islets are built around this.
+2. **Skylane.** Clear an island and its Wind Gate opens (the crystal ring in your Coral Canopy mockup). Run through and you are thrown to the next island in a 2 to 3 second flight that you steer, collecting gems on the way. This hides loading and is the "wow" moment between fights.
+3. **Fall.** Missing a leap is a slip, not a death. You pop back at the edge half a second later. It costs one heart in a fight and nothing outside one.
+
+Leaps are forgiving: 0.12 s of grace after leaving the edge, and if you would land within 1.2 m of solid ground, the game pulls you onto it.
+
+---
+
+## 5. Combat feel
+
+| Event | Response |
+|---|---|
+| Every shot | Muzzle flash for 2 frames, gun kick, 0.05 m camera nudge backwards, tiny pitch change in the sound |
+| Bullet hits enemy | White flash for 0.05 s, small squash, sparks away from the hit. **No freeze**, because rapid-fire guns would stutter |
+| Crossfire | 0.04 s freeze, bright two-note chime, a cyan line joins the two impact points |
+| Enemy dies | 0.05 s freeze, body breaks into 4 to 6 chunky pieces, gems fly out and home in on you |
+| Last enemy in a fight | 0.35 s of slow motion and a gentle zoom |
+| You get hit | 0.1 s freeze, nearby bullets are cleared, 1 s of safety, colour drains for a moment |
+| Near miss | A bullet passing close makes a soft whoosh, so dodging feels good even when nothing connects |
+
+**Limits that protect the feel**
+
+- No freeze longer than 0.1 s, and never two within 0.25 s.
+- Screen shake is a small directional push, capped at 0.25 m, with a slider down to zero.
+- Player controls keep working during every freeze and slow-motion moment.
+- From button press to visible reaction in 3 frames or fewer at 60 fps.
+
+**Aim help.** Mouse aim is raw. On a gamepad, aim slows near a target and bends up to 8° toward it. Mouse aim is measured at gun height rather than floor height. In an isometric view, that mistake makes shots visibly miss.
+
+### Bullet language
+
+One rule above all others: **hot pink with a white core means danger, everywhere, always.** Nothing else in a play area may use that pink.
+
+I measured your mockups against it and found a problem to design around. A contrast of 1.0 means two colours have identical brightness.
+
+| Floor | White core | Pink ring | Cyan player shot |
+|---|---|---|---|
+| Coral Canopy | 3.2 | **1.1** | 2.3 |
+| Neon Monsoon | 8.3 | 2.4 | 6.1 |
+| Sunforge | 3.6 | **1.0** | 2.6 |
+
+On two of the three floors the pink ring vanishes for anyone who relies on brightness, which includes many colour-blind players. So every hostile bullet has **a white core, a pink ring, and a thin dark rim**, plus a small shadow on the floor. The look test above already uses this.
+
+Shape carries meaning too:
+
+- **Round:** dodge it.
+- **Diamond:** you can shoot it down.
+- **Floor circle:** leave before it fills.
+
+Player shots can be any colour except pink or red.
+
+---
+
+## 6. The run
+
+**A run is one night in the sky.** The sun has gone out. You start in late afternoon, cross the storm at night, and relight the dawn. That gives your three mockups a natural order.
+
+| | Biome | Time | What it asks of you |
+|---|---|---|---|
+| 1 | **Coral Canopy** | Golden afternoon | Learn to dash *through* enemies |
+| 2 | **Neon Monsoon** | Rainy night | Handle curved shots, water, and tight walkways |
+| 3 | **Sunforge** | Sunrise | Everything at once, in open arenas |
+
+Each biome is six to eight islands, then a boss. After each island, two or three Wind Gates open. Each shows the reward waiting on the other side, so the route is your choice.
+
+| Island | What you get |
+|---|---|
+| Fight | A charm, gems, or a gun, as shown on the gate |
+| Elite | One tough enemy, a better reward |
+| Trial | A 30-second movement challenge, no combat |
+| Night Market | The noodle stall from your Monsoon mockup: buy, heal, hear gossip |
+| Shrine | A bargain: something strong at a cost |
+| Boss | A big reward and the next biome |
+
+**Building islands.** Each fight island is hand-made, then varied: enemy groups, cover, and open edges change between visits. Fully random layouts would cost us the composed look of the mockups. Target for release is 12 fight islands per biome.
+
+**Fights** come in two or three waves, 40 to 70 seconds in total. The next wave arrives when the current one is about 80% cleared, so there is no hunting for the last beetle.
+
+---
+
+## 7. Guns
+
+You always carry two. Order matters: the first is Kit's, the second is Echo's.
+
+| Gun | Feel | Best in |
+|---|---|---|
+| **Twin Sparks** (starter) | Quick, accurate pistols | Either |
+| **Thunderclap** | Short shotgun, huge kick | Echo's hands, at their backs |
+| **Longwing** | Slow piercing sniper | Echo's hands, holding an angle |
+| **Hummer** | Very fast, wide spray | Kit's |
+| **Skipstone** | Shots bounce off walls | Small arenas |
+| **Lantern Lobber** | Arcing explosives | Echo's, for area control |
+| **Threadneedle** | A beam runs between Kit and Echo and burns what crosses it | Both, changes how you move |
+| **Boomerang Sun** | Disc flies out and returns to whoever is closer | Swap players |
+
+There is no reloading. Guns differ in rhythm, range, and what they ask of your position. The vertical slice ships with four: Twin Sparks, Thunderclap, Longwing, Threadneedle.
+
+**Bombs** are the panic button and combo starter: two charges, refilled by kills. A bomb clears nearby pink bullets.
+
+---
+
+## 8. Builds
+
+During a run you collect **charms**. Each belongs to a family and attaches to one of four slots: **Kit's gun, Echo's gun, Dash, or Bomb.**
+
+| Family | Idea | Example in the Dash slot |
+|---|---|---|
+| **Spark** | Lightning jumps between enemies | Dashing through an enemy electrifies it |
+| **Tide** | Slow, soak, push | The dash leaves water that carries bullets away |
+| **Bloom** | Healing and growing things | Echo leaves a turret flower when it fades |
+| **Ember** | Burn that spreads | The dash path catches fire |
+| **Gale** | Speed becomes damage | Each dash charges your next shot |
+| **Echo** | More of your twin | Your second dash leaves a second Echo |
+
+Six families across four slots gives 24 charms. Owning two families can unlock a **Fusion**: Spark and Tide make soaked enemies conduct lightning to everything wet. Release target is 12 fusions. The vertical slice needs three families and three fusions.
+
+**Rules for charms**
+
+- Each one must change what you *do*, not only a number.
+- You should be able to describe your build in one sentence by the end of biome 1.
+- Every family needs one charm that makes people laugh the first time they see it.
+
+### Between runs
+
+- **Unlock variety first**: new guns, charms, and bombs join the pool.
+- **Raw power stays small**: permanent upgrades add 25% strength at most, so wins feel earned.
+- **The Roost**, your home island, visibly grows as you rescue people from the storm.
+- **Storm Levels** add difficulty in layers for experts.
+
+---
+
+## 9. Enemies
+
+Each enemy teaches one thing. A fight becomes interesting when two lessons conflict.
+
+### Coral Canopy
+
+| Enemy | Attack | What it teaches |
+|---|---|---|
+| **Bristle Beetle** (in your mockup) | Stops, glows, fires a fan of 4 | Dash through the gaps |
+| **Shellback** | Shield in front, slow charge | Its back is open: use Echo |
+| **Pop Spore** | Drifts in and bursts | Shoot it near its friends |
+| **Reed Sniper** | Thin aim line, then one fast shot | Break line of sight |
+| **Burrower** | Ring on the floor, then erupts | Keep moving |
+
+### Neon Monsoon
+
+| Enemy | Attack | What it teaches |
+|---|---|---|
+| **Lantern Jelly** (in your mockup) | Curving chains of bullets | Read the curve, not the bullet |
+| **Puddle Eel** | Electrifies wet ground | Watch the floor |
+| **Paper Kite** | Swoops across the arena | Lead your shots |
+| **Bell Monk** | Shields allies until its bell breaks | Choose targets |
+| **Mirror Carp** | Copies your last dash | Think before dashing |
+
+### Sunforge
+
+| Enemy | Attack | What it teaches |
+|---|---|---|
+| **Cog Hound** | Bites in pairs from both sides | They crossfire *you* |
+| **Mirror Post** | Bends beams around the arena | Turn it and use it yourself |
+| **Solar Drone** | Slow, dense rings | Find the gap early |
+| **Foundry Golem** | Heavy armour, floor slams | Crossfire cracks armour |
+
+**Fairness**
+
+- Every attack has a warning you can see and hear: at least 0.4 s for bullets, 0.7 s for floor attacks.
+- No more than three enemies attack at the same instant. The rest reposition.
+- Enemies off-screen never fire.
+- Normal bullets travel at about 6 m/s, slower than you run. Snipers are the exception and always show a line first.
+
+### Starting damage maths
+
+A full set of guns does about 100 damage per second alone, 120 with Echo out, and up to 180 while landing Crossfires.
+
+| Target | Health | Time to kill, no upgrades |
+|---|---|---|
+| Small | 60 | 0.6 s |
+| Standard (beetle) | 180 | 1.8 s |
+| Heavy | 500 | 5 s |
+| Elite | 1,400 | 14 s |
+| Sunkeeper | 24,000 | 2 to 2.5 min with a normal build (about 170 damage per second) |
+
+---
+
+## 10. The Sunkeeper
+
+The boss of the Sunforge, built directly from your mockup. It is a guardian that drank the sun and has been burning up ever since.
+
+**Five petals, five attacks.** Each solar petal powers one attack. You can shoot petals off or ignore them and go for the face.
+
+| Petal | Attack it powers |
+|---|---|
+| Top | Spiral arms of bullets |
+| Upper left | Sunbeam circles on the floor |
+| Upper right | A sweeping beam |
+| Lower left | Leaping slam |
+| Lower right | Calls Solar Drones |
+
+- **Break a petal** and that attack stops, but the remaining ones speed up slightly.
+- **Leave it** and the fight stays slower but busier.
+
+So the player sets their own difficulty without opening a menu.
+
+**Three phases**
+
+1. **Bloom (100 to 65%).** One attack at a time. The core on its back is open to Crossfire.
+2. **Noon (65 to 30%).** Two attacks overlap. The floor heats from the edge inwards, so the arena shrinks.
+3. **Eclipse (30 to 0%).** The light goes out. Only bullets, your guns, and Echo glow. Echo now stays out for as long as you keep hitting.
+
+The final hit is a forced Crossfire: time stops, both twins fire, and the sun comes back on across the whole sky.
+
+In the mockup, the pink floor circles are pale against the lilac stone. In the game they need the same dark rim as bullets, plus a ring that visibly fills up.
+
+---
+
+## 11. World and story
+
+**Kit** is a fennec courier with too much luggage. **Echo**, Kit's twin, vanished when the Sunkeeper swallowed the sun. Now, when Kit moves fast enough, Echo flickers back for a moment and a half. *(Both names are placeholders.)*
+
+Story comes in small pieces: a line from Echo mid-fight, gossip at the noodle stall, a new face at the Roost. Nothing stops the action.
+
+**A twist worth keeping in reserve:** your first win swaps them. Echo comes back, Kit is the one who fades, and you play on as Echo with a different dash and the night running backwards. It pays off the title and gives people a reason to keep going.
+
+---
+
+## 12. Plan
+
+Each milestone ends with a test. We don't move on until it passes.
+
+### Milestone 0: Prove the look. *Done, first pass*
+
+One Coral Canopy scene built in Blender and rendered in Godot. It works. [ART_PIPELINE.md](ART_PIPELINE.md) lists what still separates it from the mockups.
+
+### Milestone 1: Prove the feel
+
+Grey boxes only. One arena, running, dashing, leaping, Echo, two guns, two enemies, and live sliders for every number in sections 4 and 5.
+
+**Pass when:**
+- Five people who have never seen it play for ten minutes, and at least four ask for another go.
+- They dash *toward* enemies without being told to.
+- They can say where Echo is when you pause the game and ask.
+
+**If it fails,** change the hook here, while it costs nothing.
+
+### Milestone 2: One beautiful minute
+
+One Coral Canopy island at final quality: finished hero and animation, two enemies, sound, HUD.
+
+**Pass when** a 15-second clip shown with no explanation makes people ask what the game is.
+
+### Milestone 3: Vertical slice
+
+All of Coral Canopy: 6 islands, 5 enemies, 4 guns, 12 charms, 3 fusions, a mini-boss, one Skylane, a basic Roost.
+
+**Pass when** strangers finish a run and start another without being asked. This is also the demo.
+
+### Milestone 4: The full night
+
+Neon Monsoon, Sunforge, the Sunkeeper, the remaining guns and charms, story, Storm Levels.
+
+### Milestone 5: Finish
+
+Balance, performance on Steam Deck, accessibility, and a lot of small fixes. This is where "AAA feel" is really won.
+
+### Biggest risks
+
+| Risk | What we do |
+|---|---|
+| Two bodies are confusing | Milestone 1 tests exactly this, with a simpler fallback ready |
+| The art takes too long | Build a small reusable kit per biome, and finish one before starting the next |
+| People say "it's just Windblown" | Lead every trailer with guns and Crossfire, not dashing |
+| Pretty but unreadable | Bullet contrast is checked on every floor before a biome is approved |
+| Scope grows | Anything new has to replace something on this list |
+
+**On Windblown.** Its full release is set for [March 4, 2027](https://store.steampowered.com/app/1911610/Windblown/), so players will compare the two. Learn from its clarity and pace, and differ on guns, Echo, and tone. Its developers have also said that a co-op penalty they shipped was ["a bit too punishing"](https://www.pcgamesn.com/windblown/too-extreme), a useful warning about harsh failure states.
+
+---
+
+## 13. Open decisions
+
+These are yours. My suggestion comes first.
+
+1. **Is Echo the hook?** I'd say yes, and let Milestone 1 prove it. Everything else here can survive changing it, but the name and the builds would shift.
+2. **Solo or co-op?** Solo first. Then local two-player where player two *is* Echo, which fits the title perfectly. Online play is a major cost at every stage, so it should be a deliberate choice made after the slice.
+3. **How hard?** Three hearts, as in your mockups, with a gentle first biome and Storm Levels for experts.
+4. **Names.** TWINS, Kit, and Echo are placeholders. The title needs a trademark and store search before anything goes public.
+
+### Idea pool
+
+Not in the plan. Parked here so they aren't lost.
+
+- A cat captain who ferries you to secret islands
+- Weather that changes a whole run: high wind lengthens leaps, thunder strikes tall things
+- Photo mode with manga panel frames and sound-effect lettering
+- A daily run where everyone gets the same islands
+- Scarves as the main cosmetic, since the scarf is always on screen
+- Kill-streak splash panels, like a manga page tearing across the screen
+- A rival pair of twins who hunt you mid-run
