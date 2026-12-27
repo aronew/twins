@@ -10,6 +10,7 @@ var A
 var held: MeshInstance3D; var held_mat: ShaderMaterial; var gem: Node3D; var lamp: OmniLight3D; var charge := 0.0
 var balls: Array = []     # [node, material, from, to, age, size, who, crystal or null]
 var patches: Array = []   # [middle, reach, time left, who, look]
+var follow: Array = []    # [time to wait, where, look]: the other supers you hold
 var spikes: Array = []    # [node, age, delay, life, full size]
 var _ice: Array = []      # crystal meshes, made once
 var _solid: ShaderMaterial; var _dark: ShaderMaterial
@@ -20,15 +21,16 @@ func setup(arena) -> void:
 	held = _node(0); held_mat = held.material_override; held.visible = false; add_child(held); gem = _cluster(true); gem.visible = false; add_child(gem)
 	lamp = OmniLight3D.new(); lamp.omni_range = 11; lamp.omni_attenuation = 1.2; lamp.visible = false; add_child(lamp)
 
-func look() -> int: return clampi(int(T.v.nova_look), 0, 2)
-func title() -> String: return NAMES[look()]
+## The super you hold. If you hold more, the others follow it.
+func look() -> int: return A.deck.supers[0] if A.deck.supers.size() else 0
+func title() -> String: return NAMES[look()] + ("" if A.deck.supers.size() < 2 else " + " + NAMES[A.deck.supers[1]] if A.deck.supers.size() == 2 else " + 2")
 ## The colour of the sparks and light that go with it.
 func tone(who := "kit", l := -1) -> Color: return A.echo.HUE if who == "echo" else [Fx.CYAN, WIND, ICE][look() if l < 0 else l]
-func other(who := "kit") -> Color: return Fx.VIOLET if who == "kit" and look() == STAR else Fx.WHITE
+func other(who := "kit", l := -1) -> Color: return Fx.VIOLET if who == "kit" and (look() if l < 0 else l) == STAR else Fx.WHITE
 
-func _node(mode: int, hue := 0.0) -> MeshInstance3D:
+func _node(mode: int, hue := 0.0, l := -1) -> MeshInstance3D:
 	var n := MeshInstance3D.new(); n.mesh = A.fx._quad; var m := ShaderMaterial.new(); m.shader = SH; m.render_priority = 2
-	for k: Array in [["mode", mode], ["seed", randf()], ["hue", hue], ["look", look()]]: m.set_shader_parameter(k[0], k[1])
+	for k: Array in [["mode", mode], ["seed", randf()], ["hue", hue], ["look", look() if l < 0 else l]]: m.set_shader_parameter(k[0], k[1])
 	n.material_override = m; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; return n
 
 func _shard(i: int, m: Material) -> MeshInstance3D:
@@ -40,8 +42,8 @@ func _cluster(spear: bool) -> Node3D:
 	return o
 
 ## A piece that lives for a while. Effects keeps its time and clears it away.
-func put(mode: int, xf: Transform3D, life: float, hue := 0.0, flat := false) -> Array:
-	var n := _node(mode, hue); if flat: n.mesh = A.fx._flat
+func put(mode: int, xf: Transform3D, life: float, hue := 0.0, flat := false, l := -1) -> Array:
+	var n := _node(mode, hue, l); if flat: n.mesh = A.fx._flat
 	A.fx.add_child(n); n.global_transform = xf; var a := [n, n.material_override, 0.0, life]; A.fx.live.append(a); return a
 
 func _facing(size: float) -> Basis: return A.cam.global_basis.scaled(Vector3.ONE * size)
@@ -57,13 +59,19 @@ func step(dt: float) -> void:
 		A.fx.burst(p, 2, tone(b[6]) if randf() < .6 else other(b[6]), 5, -v, .10, 2)
 		if k >= 1:
 			b[0].queue_free(); if b[7]: b[7].queue_free()
-			balls.remove_at(i); blast(b[3], b[5], b[6])
+			balls.remove_at(i); blast(b[3], b[5], b[6], look()); if b[6] == "kit": for j in range(1, A.deck.supers.size()): follow.append([.42 * j, b[3], A.deck.supers[j]])
+	for i in range(follow.size() - 1, -1, -1):
+		var q: Array = follow[i]; q[0] -= dt
+		if q[0] <= 0: follow.remove_at(i); blast(q[1], .9, "kit", q[2], .6)
 	for i in range(patches.size() - 1, -1, -1):
 		var q: Array = patches[i]; q[2] -= dt
-		if q[2] <= 0: patches.remove_at(i); continue
-		if randf() < dt * 26: var a := randf() * TAU; var l: float = sqrt(randf()) * q[1]; A.fx.bits.append([q[0] + Vector3(cos(a) * l, .2, sin(a) * l), Vector3(-sin(a) * 6, randf_range(2, 5), cos(a) * 6) if q[4] == WIND_ else Vector3(randf() - .5, randf_range(3, 6), randf() - .5), tone(q[3], q[4]) if randf() < .6 else other(q[3]), 0.0, randf_range(.4, .8), .045, 1.5, randf()])
+		if q[2] <= 0:
+			patches.remove_at(i); if q[4] == ICE_ and A.deck.n("shatter"): _shatter(q[0], q[1], q[3])
+			continue
+		if q[4] == WIND_ and A.deck.n("hunt"): _hunt(q, dt)
+		if randf() < dt * 26: var a := randf() * TAU; var l: float = sqrt(randf()) * q[1]; A.fx.bits.append([q[0] + Vector3(cos(a) * l, .2, sin(a) * l), Vector3(-sin(a) * 6, randf_range(2, 5), cos(a) * 6) if q[4] == WIND_ else Vector3(randf() - .5, randf_range(3, 6), randf() - .5), tone(q[3], q[4]) if randf() < .6 else other(q[3], q[4]), 0.0, randf_range(.4, .8), .045, 1.5, randf()])
 		for f: Node3D in A.near(q[0], q[1] * (1.35 if q[4] == WIND_ else 1.0)):
-			if not f.up(): f.grip(.5, q[3])
+			if not f.up(): f.grip(.5, q[3], q[4])
 			var d: Vector3 = q[0] - f.pos; d.y = 0
 			if q[4] == WIND_ and f.kind != "shell": var l := d.length(); var to := d / maxf(l, .1); f.vel = f.vel.lerp(to * minf(maxf(l - .8, 0) * 5.0, 9.0) + to.cross(Vector3.UP) * minf(l * 2.5, 4.0), 1.0 - exp(-dt * 12)); f.stun(.06)   # drawn in and round, slower near the middle
 			if q[4] == ICE_ and not f.up(): f.stun(.15)                                                       # held where it stands
@@ -72,31 +80,48 @@ func step(dt: float) -> void:
 		if t > s[3]: A.fx.chips(s[0].global_position + Vector3(0, .5, 0), 5, Color(.50, .90, 1.0), 5, Vector3.ZERO, .24); A.fx.burst(s[0].global_position + Vector3(0, .6, 0), 3, ICE, 6, Vector3.ZERO, .05); s[5].queue_free(); spikes.remove_at(i)
 
 ## Everything near is thrown, and goes on being hurt. Shields split.
-func blast(at: Vector3, size: float, who: String) -> void:
-	var l := look(); var r: float = T.v.nova_size * size; var hue := 1.0 if who == "echo" else 0.0; var c := tone(who); var c2 := other(who); var z: Vector3 = A.cam.global_basis.z; var up: Vector3 = A.cam.global_basis.y; at.y = 0; A.cut_plane = Vector3.ZERO
-	var near := 7.0 * size; var shrink: float = 1.0 - near / float(T.v.zoom); put(6, Transform3D(_facing(r * shrink * (1.30 if l != ICE_ else 1.05)), at + up * r * .34 * shrink + z * near), .62 if l != ICE_ else .40, hue)
-	put(4, Transform3D(Basis().scaled(Vector3(r * 1.8, 1, r * 1.8)), at + Vector3(0, .09, 0)), .46, hue, true); A.fx.ring(at, r * 1.9, Fx.WHITE, .34)
-	var s := put(2, Transform3D(Basis().scaled(Vector3(r * 1.0, 1, r * 1.0)), at + Vector3(0, .05, 0)), T.v.nova_last + .5, hue, true)
+func blast(at: Vector3, size: float, who: String, l: int, strong := 1.0) -> void:
+	var r: float = T.v.nova_size * size; var hue := 1.0 if who == "echo" else 0.0; var c := tone(who, l); var c2 := other(who, l); var z: Vector3 = A.cam.global_basis.z; var up: Vector3 = A.cam.global_basis.y; at.y = 0; A.cut_plane = Vector3.ZERO
+	var near := 7.0 * size; var shrink: float = 1.0 - near / float(T.v.zoom); put(6, Transform3D(_facing(r * shrink * (1.30 if l != ICE_ else 1.05)), at + up * r * .34 * shrink + z * near), .62 if l != ICE_ else .40, hue, false, l)
+	put(4, Transform3D(Basis().scaled(Vector3(r * 1.8, 1, r * 1.8)), at + Vector3(0, .09, 0)), .46, hue, true, l); A.fx.ring(at, r * 1.9, Fx.WHITE, .34)
+	var s := put(2, Transform3D(Basis().scaled(Vector3(r * 1.0, 1, r * 1.0)), at + Vector3(0, .05, 0)), T.v.nova_last + .5, hue, true, l); var parts: Array = [s[0]]
 	for q: Array in A.outline: if ((Vector2(at.x, at.z) - (q[0] as Vector2)) / Vector2(q[1], q[2])).length() < 1.05: s[1].set_shader_parameter("isle", Vector4(q[0].x, q[0].y, q[1], q[2])); s[1].set_shader_parameter("turn", q[3] * .3)
-	if l == WIND_: put(3, Transform3D(A.cam.global_basis.scaled(Vector3(r * .62, r * .60, 1)), at + up * r * .54 + z * .2), T.v.nova_last + .3, hue)
+	if l == WIND_: parts.append(put(3, Transform3D(A.cam.global_basis.scaled(Vector3(r * .62, r * .60, 1)), at + up * r * .54 + z * .2), T.v.nova_last + .3, hue, false, l)[0])
 	elif l == STAR:
-		for i in int(9 * size * (.6 if A.simple else 1.0)): var a := randf() * TAU; var q := sqrt(randf_range(.05, 1.0)) * r * .75; var p := at + Vector3(cos(a) * q, 0, sin(a) * q); if A.ground(p) >= 0: put(3, Transform3D(A.cam.global_basis.scaled(Vector3(.7, 1.3, 1)), p + up * 1.2 + z * .1), T.v.nova_last * randf_range(.7, 1.05), hue)
+		for i in int(9 * size * (.6 if A.simple else 1.0)): var a := randf() * TAU; var q := sqrt(randf_range(.05, 1.0)) * r * .75; var p := at + Vector3(cos(a) * q, 0, sin(a) * q); if A.ground(p) >= 0: put(3, Transform3D(A.cam.global_basis.scaled(Vector3(.7, 1.3, 1)), p + up * 1.2 + z * .1), T.v.nova_last * randf_range(.7, 1.05), hue, false, l)
 	else: _burst_ice(at, r, size)
 	A.fx.star(at + Vector3(0, 1, 0), r * .9, Fx.WHITE, .14); A.fx.burst(at + Vector3(0, .4, 0), int(44 * size), c, r * 6.5, Vector3.ZERO, .10, 9); A.fx.burst(at + Vector3(0, .4, 0), int(30 * size), c2, r * 4.5, Vector3.ZERO, .11, 12); A.fx.chips(at, int(24 * size), Color(.26, .26, .38) if l != ICE_ else Color(.45, .85, 1.0), r * 2.4, Vector3.ZERO, .26)
 	A.fx.light(at + Vector3(0, 1.5, 0), c, 10 * size, .5, r * 4.0)
 	A.sfx.play("nova" if who == "kit" else "meteor", 1.25 if who == "kit" else .8); if l == ICE_: A.sfx.play("crack", 1.0, .7)
 	if who == "kit": A.impact(at + Vector3(0, 1, 0), [Color(.30, .26, 1.0), Color(.06, .56, .60), Color(.10, .55, 1.0)][l])
 	A.freeze(.10 if who == "kit" else .05, true); A.kick(Vector3(0, 0, .6 * size)); A.punch = maxf(A.punch, 2.3 * size); A.roll = .03 * size; A.rumble(1, .4); A.shots.clear_near(at, r * 1.5)
-	patches.append([at, r * .80, T.v.nova_last, who, l])
+	patches.append([at, r * .80, T.v.nova_last, who, l, parts]); if who == "kit": A.deck.super_hit(at, l)
 	for f: Node3D in A.near(at, r):
 		if f.ball.size(): continue
 		var d: Vector3 = f.pos - at; d.y = 0; var q := d.length(); d = d / q if q > .1 else Vector3.RIGHT
 		if f.armour: f.crack()
-		f.hurt(T.v.nova_dmg * size * lerpf(1.0, .6, clampf(q / r, 0, 1)), "nova", f.pos - d, who)
+		f.hurt(T.v.nova_dmg * size * strong * lerpf(1.0, .6, clampf(q / r, 0, 1)), "nova", f.pos - d, who)
 		if f.gone: continue
-		f.grip(T.v.nova_last + .6, who); f.stun(.4); f.popped = l == STAR
+		f.grip(T.v.nova_last + .6, who, l); f.stun(.4); f.popped = l == STAR
 		if l == ICE_: f.stun(T.v.nova_last * .6)
 		else: f.push(d * (8 if l == STAR else 0)); f.launch(7.0 if f.kind == "mite" else 5.6)
+
+## The twister leaves for the nearest one it has not caught, and never leaves the island.
+func _hunt(q: Array, dt: float) -> void:
+	var to: Node3D; var best := 99.0
+	for f: Node3D in A.foes: var l: float = Vector2(f.pos.x - q[0].x, f.pos.z - q[0].z).length(); if not f.gone and not f.waiting() and f.kind != "shell" and l > 1.6 and l < best: best = l; to = f
+	if not to: return
+	var d: Vector3 = to.pos - q[0]; d.y = 0; var next: Vector3 = A.back_on(q[0] + d.normalized() * minf(5.5 * dt, best)); next.y = 0
+	for p in q[5]: if is_instance_valid(p): p.global_position += next - q[0]
+	q[0] = next
+
+func _shatter(at: Vector3, r: float, who: String) -> void:
+	for s: Array in spikes: if s[0].global_position.distance_to(at) < r * 1.4: s[3] = 0.0
+	put(6, Transform3D(_facing(r * 1.1), at + A.cam.global_basis.y * r * .3 + A.cam.global_basis.z * 5), .40, 0.0, false, ICE_); put(4, Transform3D(Basis().scaled(Vector3(r * 2.0, 1, r * 2.0)), at + Vector3(0, .09, 0)), .4, 0.0, true, ICE_)
+	A.fx.chips(at + Vector3(0, .6, 0), 34, Color(.50, .90, 1.0), r * 4.0, Vector3.ZERO, .34); A.fx.burst(at + Vector3(0, .6, 0), 40, ICE, r * 6, Vector3.ZERO, .09, 8); A.fx.light(at + Vector3(0, 1, 0), ICE, 7, .25, r * 4); A.sfx.play("crack", 1.1, .8); A.sfx.play("boom", .9, 1.2); A.freeze(.07, true); A.kick(Vector3(0, 0, .4)); A.punch = maxf(A.punch, 1.3); A.cut_plane = Vector3.ZERO
+	for f: Node3D in A.near(at, r * 1.2):
+		var d: Vector3 = f.pos - at; d.y = 0; d = d.normalized() if d.length() > .1 else Vector3.RIGHT; f.hurt(T.v.nova_dmg * .7, "nova", f.pos - d, who)
+		if not f.gone: f.push(d * 7); f.stun(.4); f.launch(6.5 if f.kind == "mite" else 5.0); f.popped = true
 
 ## Crystals break out of the floor from the middle outwards, leaning away from it.
 func _burst_ice(at: Vector3, r: float, size: float) -> void:
@@ -133,4 +158,4 @@ func clear() -> void:
 		b[0].queue_free()
 		if b[7]: b[7].queue_free()
 	for s: Array in spikes: s[5].queue_free()
-	balls.clear(); patches.clear(); spikes.clear(); held.visible = false; gem.visible = false; lamp.visible = false
+	balls.clear(); follow.clear(); patches.clear(); spikes.clear(); held.visible = false; gem.visible = false; lamp.visible = false

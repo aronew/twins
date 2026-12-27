@@ -79,6 +79,7 @@ func animate(dt: float, vel: Vector3, spin := 0.0) -> void:
 	match mood:
 		"dash": _to([Vector3(0, .58, -.12), Vector3(-.75, 0, 0), Vector3(-.42, 0, 0), Vector3(.85, 0, 0), Vector3(.40, .88, .50), Vector3(-.40, .88, .50), Vector3(.12, .16, .72), Vector3(-.14, .14, -.42)], 34)
 		"leap": var k := smoothstep(.1, .9, mood_k); _to([Vector3(0, .84, 0), Vector3(-.35, 0, 0), Vector3(-.15, .2, 0), Vector3(.3, 0, 0), Vector3(.52, 1.12, .12), Vector3(-.50, 1.25, -.05), Vector3(.14, .42, .34 - .5 * k), Vector3(-.14, .56, -.38 + .3 * k)], 18)
+		"zip": var aim_ := want[HR] as Vector3; _to([Vector3(0, .88, .06), Vector3(-.42, 0, 0), Vector3(-.10, 0, 0), Vector3(.45, 0, 0), aim_ if firing else Vector3(.13, 1.74, -.05), Vector3(-.13, 1.74, -.05), Vector3(.13, .34 + sin(_time * 7) * .04, .52), Vector3(-.13, .46 + cos(_time * 7) * .04, .62)], 20)
 		"fall": _to([Vector3(0, .84, 0), Vector3(.3, 0, 0), Vector3(.2, 0, 0), Vector3(-.4, 0, 0), Vector3(.55, 1.5, 0), Vector3(-.55, 1.5, 0), Vector3(.2, .3, -.3), Vector3(-.2, .3, .2)], 16)
 		"slam": _to([Vector3(0, .90, 0), Vector3(-.2, 0, 0), Vector3(.25, 0, 0), Vector3(.1, 0, 0), Vector3(.12, 1.72, .12), Vector3(-.10, 1.66, .10), Vector3(.14, .40, .34), Vector3(-.14, .52, -.20)], 30)
 		"land": _to([Vector3(0, .42, -.10), Vector3(-.62, .25, 0), Vector3(-.30, 0, 0), Vector3(.55, 0, 0), Vector3(.30, .42, -.62), Vector3(-.58, .80, .42), Vector3(.24, .05, .46), Vector3(-.20, .05, -.36)], 40)

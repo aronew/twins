@@ -1,27 +1,16 @@
 // The super, and every burst of energy: clean flat shapes with crisp edges. No fire, no noise. One quad each.
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, blend_premul_alpha;
-uniform int mode = 0;   // 0 the ball, 1 a burst, 2 the floor, 3 rising (star: light, wind: a twister), 4 a ring, 5 muzzle, 6 the big blast, 7 around an enemy it caught
+#include "energy.gdshaderinc"
+uniform int mode = 0;   // 0 the ball, 1 a burst, 2 the floor, 3 rising (star: light, wind: a twister), 4 a ring, 5 muzzle, 6 the big blast, 7 around an enemy it caught, 8 a flying edge, 9 a line that goes on cutting
 uniform int look = 0;   // 0 Twinstar, 1 Cyclone, 2 Crystalfall
 uniform float t = 0.0; uniform float seed = 0.0; uniform float tail = 0.0; uniform float hue = 0.0;   // 0 the super's own, 1 violet for Echo, 2 cyan for Kit, 3 gold for finishers
 uniform vec4 isle = vec4(0.0); uniform float turn = 0.0; varying vec3 w; varying flat float asp;
-const vec3 CY = vec3(0.16, 0.76, 1.0); const vec3 VI = vec3(0.56, 0.36, 1.0); const vec3 CY2 = vec3(0.62, 0.95, 1.0); const vec3 VI2 = vec3(0.82, 0.70, 1.0); const vec3 WHITE = vec3(1.12, 1.14, 1.2); const vec3 INK = vec3(0.10, 0.08, 0.30);
 void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; asp = length(MODEL_MATRIX[0].xyz) / max(length(MODEL_MATRIX[1].xyz), 0.001); }
 
 int tint() { return hue > 2.5 ? 3 : hue > 1.5 ? 2 : hue > 0.5 ? 1 : look == 1 ? 4 : 2; }
 vec3 low() { int c = tint(); return c == 1 ? VI : c == 2 ? CY : c == 3 ? vec3(1.0, 0.80, 0.22) : vec3(0.13, 0.66, 0.70); }
 vec3 mid() { int c = tint(); return c == 1 ? VI2 : c == 2 ? CY2 : c == 3 ? vec3(1.0, 0.94, 0.62) : vec3(0.58, 0.96, 0.90); }
-float hash(float n) { return fract(sin(n * 12.9898 + 4.1) * 43758.5453); }
-void lay(inout vec3 c, inout float a, vec3 col, float m) { m = clamp(m, 0.0, 1.0); c = mix(c, col, m); a = mix(a, 1.0, m); }
-float cut(float x) { return clamp(x / max(fwidth(x), 0.0005) + 0.5, 0.0, 1.0); }   // a crisp edge on any smooth value
-vec2 rot(vec2 p, float a) { return vec2(p.x * cos(a) + p.y * sin(a), p.y * cos(a) - p.x * sin(a)); }
-// Arms winding out from the middle. Positive inside an arm.
-float arms(vec2 p, float n, float wind, float spin) { return sin(n * atan(p.y, p.x) + wind * log(length(p) + 0.06) + spin); }
-// A long sharp sliver along +y, from a to b.
-float sliver(vec2 p, float a, float b, float wide) { float u = clamp((p.y - a) / (b - a), 0.0, 1.0); return p.y < a || p.y > b ? -0.05 : wide * (u < 0.3 ? u / 0.3 : (1.0 - u) / 0.7) - abs(p.x); }
-// An arc of a circle that starts thick at angle 0 and tapers away behind it. Positive inside.
-float arc(vec2 p, float R, float wide, float head, float len) { float d = mod(head - atan(p.y, p.x), 6.28318) / len; return d > 1.0 ? -0.05 : wide * (1.0 - d) - abs(length(p) - R); }
-
 void fragment() {
 	vec2 p = vec2(UV.x * 2.0 - 1.0, 1.0 - UV.y * 2.0); float r = length(p); vec3 c = vec3(0.0); float a = 0.0; float s = seed * 37.0; float px = max(fwidth(UV.y) * 2.0, 0.0005); float T = TIME;
 	if (mode == 0) {
@@ -36,7 +25,7 @@ void fragment() {
 			for (int i = 0; i < 4; i++) lay(c, a, i % 2 == 0 ? WHITE : mid(), arc(rot(q * vec2(1.0, 1.0 + 0.5 * float(i % 2)), float(i) * 0.8), R + 0.10 + 0.07 * float(i), 0.040, -T * (17.0 - float(i) * 2.0) + float(i) * 1.7, 2.4) / px + 0.5);
 		} else {
 			// two halves chasing each other, one for each twin
-			lay(c, a, INK, (R + 0.03 - d) / px + 0.5); float in_ = clamp((R - d) / px + 0.5, 0.0, 1.0); float b = arms(q, 1.0, 3.4, T * 14.0); float two = arms(q, 2.0, 6.8, T * 28.0 + 1.5708); lay(c, a, mix(VI, CY, cut(b)), in_); lay(c, a, mix(VI2, CY2, cut(b)), cut(two + 0.10) * in_); lay(c, a, WHITE, cut(two - 0.62) * in_); lay(c, a, WHITE, (R * (0.30 + 0.03 * sin(T * 40.0)) - d) / px + 0.5);
+			orb(c, a, q, R, T, px);
 			if (tail < 0.5) for (int i = 0; i < 2; i++) { vec2 o = rot(q, i == 0 ? 0.5 : -0.6) * vec2(1.0, 2.1); lay(c, a, i == 0 ? CY2 : VI2, arc(o, 0.72, 0.065, T * (i == 0 ? 11.0 : -11.0) + s, 2.6) / px + 0.5); }
 		}
 	} else if (mode == 1) {
@@ -83,6 +72,13 @@ void fragment() {
 	} else if (mode == 7) {
 		// what it caught wears two comets, circling
 		for (int i = 0; i < 2; i++) { vec2 q = rot(p, i == 0 ? 0.35 : -0.35) * vec2(1.0, 2.5); float k = arc(q, 0.80, 0.11, T * (i == 0 ? 10.0 : -10.0) + s, 2.8); lay(c, a, look == 0 ? (i == 0 ? CY : VI) : low(), k / px + 0.5); lay(c, a, WHITE, (k - 0.045) / px + 0.5); }
+	} else if (mode == 8) {
+		// a cut that has left the blade: a crescent, bright along its front
+		float k = min(1.30 - length(p - vec2(-0.42, 0.0)), length(p - vec2(-0.86, 0.0)) - 1.36) * (1.0 - smoothstep(0.72, 1.0, t)); lay(c, a, INK, (k + 0.030) / px); lay(c, a, low(), k / px + 0.5); lay(c, a, mid(), min(k, 1.25 - k - length(p - vec2(-0.42, 0.0))) / px + 0.5); lay(c, a, WHITE, min(k, length(p - vec2(-0.42, 0.0)) - 1.17) / px + 0.5);
+		for (int i = 0; i < 4; i++) { float y = (hash(float(i) + s) - 0.5) * 1.5; float l = 0.30 + 0.35 * hash(float(i) * 3.0 + s); lay(c, a, mid(), sliver(vec2(p.y - y, -p.x), 0.05 + abs(y) * 0.5, 0.05 + abs(y) * 0.5 + l, 0.022 * (1.0 - t)) / px + 0.5); }
+	} else if (mode == 9) {
+		vec2 q = vec2(p.x * asp, p.y); float live = (1.0 - smoothstep(0.70, 1.0, t)) * smoothstep(0.0, 0.04, t); float end_ = asp - abs(q.x); float k = 0.16 * live * smoothstep(0.0, 1.2, end_) * (0.86 + 0.14 * sin(q.x * 9.0 - T * 30.0)) - abs(q.y); lay(c, a, low(), k / px + 0.5); lay(c, a, WHITE, (k - 0.055) / px + 0.5);
+		float n = floor(q.x * 1.1); float h = hash(n + s + floor(T * 11.0)); vec2 v = rot(vec2(fract(q.x * 1.1) - 0.5, q.y), 0.5 + h * 1.4); lay(c, a, mid(), h > 0.45 && end_ > 0.6 ? sliver(vec2(v.x, v.y), -0.85, 0.85, 0.045 * live) / px + 0.5 : 0.0);   // small cuts flickering along it
 	} else if (mode == 5) {
 		// a hard flash: one long point forward, two short ones, a white ball at the barrel
 		float x = UV.x * 1.9 - 0.22; float g = 1.0 - t * 0.6; vec2 q = vec2(p.y, x); float long_ = 1.05 + 0.45 * hash(s); float side = 0.50 + 0.25 * hash(s + 3.0); float py = max(fwidth(UV.x) * 2.0, px);

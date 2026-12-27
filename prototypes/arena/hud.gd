@@ -3,7 +3,7 @@ extends Control
 
 const T := preload("res://tune.gd"); const Fx := preload("res://fx.gd"); const Echo := preload("res://echo.gd")
 const INK := Color(.02, .04, .10); const PAPER := Color(1, .98, .95); const HEART := Color(1.0, .36, .42)
-const MOVES := [["daze", "Daze", "Shoot one enemy until it sparks"], ["launch", "Launch", "Blade, Blade, Blade"], ["air", "Air combo", "Launch, then keep pressing Blade"], ["juggle", "Juggle", "Launch, then hold Fire on it"], ["spike", "Spike", "Launch, then Dash and Blade"], ["guncut", "Gun-cut", "Blade, Blade, then tap Fire"], ["slash", "Dash slash", "Dash, and Blade during it"], ["slam", "Slam", "Hold Blade"], ["pinball", "Pinball", "Slam, then Fire at what flew up"], ["meteor", "Meteor", "Dash off an edge to another island, Blade in the air"], ["return", "Bullet cut", "Blade a pink diamond as it arrives"], ["cross", "Crossfire", "Dash past an enemy and keep firing"], ["slip", "Slipstream", "Dash through a bullet at the last moment"], ["ring", "Ring-out", "Knock one off the edge"], ["nova", "Super", "Half a gold bar, then E or click the right stick"], ["dive", "Super dive", "Blade, right after you throw it"], ["style", "", ""], ["twin", "Twin Strike", "A full gold bar, then R or both bumpers"]]
+const MOVES := [["daze", "Daze", "Shoot one enemy until it sparks"], ["launch", "Launch", "Blade, Blade, Blade"], ["air", "Air combo", "Launch, then keep pressing Blade"], ["juggle", "Juggle", "Launch, then hold Fire on it"], ["spike", "Spike", "Launch, then Dash and Blade"], ["guncut", "Gun-cut", "Blade, Blade, then tap Fire"], ["slash", "Dash slash", "Dash, and Blade during it"], ["slam", "Slam", "Hold Blade"], ["pinball", "Pinball", "Slam, then Fire at what flew up"], ["meteor", "Meteor", "Dash off an edge to another island, Blade in the air"], ["return", "Bullet cut", "Blade a pink diamond as it arrives"], ["cross", "Crossfire", "Dash past an enemy and keep firing"], ["slip", "Slipstream", "Dash through a bullet at the last moment"], ["ring", "Ring-out", "Knock one off the edge"], ["nova", "Super", "Half a gold bar, then E or click the right stick"], ["dive", "Super dive", "Blade, right after you throw it"], ["style", "", ""], ["ride", "Ride", "Clear an island, then pick a way on"], ["twin", "Twin Strike", "A full gold bar, then R or both bumpers"]]
 var A
 var font: FontVariation; var slant: FontVariation; var says: Array = []; var shown := 0; var bump := 0.0; var ticks := {}
 var menu := true; var cover := false; var plain := false; var caption := ""; var panel: PanelContainer; var note: Label; var sliders := {}
@@ -29,6 +29,7 @@ func _heart(c: Vector2, r: float, full: bool) -> void:
 	var p := PackedVector2Array(); for i in 28: var a := TAU * i / 28; p.append(c + Vector2(16 * pow(sin(a), 3), -(13 * cos(a) - 5 * cos(2 * a) - 2 * cos(3 * a) - cos(4 * a))) * r / 16)
 	draw_colored_polygon(p, HEART if full else Color(.3, .26, .42)); p.append(p[0]); draw_polyline(p, INK, 4, true)
 
+func _plate(p: Vector2, w: float, h: float, c: float) -> PackedVector2Array: return PackedVector2Array([p + Vector2(-w, -h), p + Vector2(w - c, -h), p + Vector2(w, -h + c), p + Vector2(w, h), p + Vector2(-w + c, h), p + Vector2(-w, h - c)])
 func at(p: Vector3) -> Vector2: return A.cam.unproject_position(p)
 
 func _draw() -> void:
@@ -43,16 +44,24 @@ func _draw() -> void:
 			for i in f.marks: var q := p + Vector2((i - (f.marks - 1) * .5) * 11, -13); draw_line(q + Vector2(-5, 7), q + Vector2(5, -7), Color(INK, .8), 5, true); draw_line(q + Vector2(-5, 7), q + Vector2(5, -7), Echo.HUE.lightened(.35), 2.5, true)
 	# by the hero: dashes and charged shots, where your eyes already are
 	if kit.state != kit.DOWN and A.twin_t < 0:
-		var p := at(Vector3(kit.pos.x, 0, kit.pos.z)) + Vector2(0, 26); var n := int(T.v.dash_charges)
+		var p := at(Vector3(kit.pos.x, 0, kit.pos.z)) + Vector2(0, 26); var n := int(A.dashes_max())
 		for i in n: var q := p + Vector2((i - (n - 1) * .5) * 20, 0); var k := clampf(kit.charges - i, 0, 1); draw_rect(Rect2(q - Vector2(9, 2.5), Vector2(18, 5)), Color(INK, .7)); draw_rect(Rect2(q - Vector2(8, 1.5), Vector2(16 * k, 3)), Fx.CYAN if k >= 1 else Color(.5, .6, .75))
 		for i in kit.loaded: var q := p + Vector2((i - (kit.loaded - 1) * .5) * 9, 11); draw_colored_polygon(PackedVector2Array([q + Vector2(0, -4), q + Vector2(3, 0), q + Vector2(0, 4), q + Vector2(-3, 0)]), Fx.GOLD)
+	# the ways on: a sign over each, or at the edge of the screen when it is out of sight
+	if A.rides.on.is_empty() and not A.cards.open:
+		for e: Dictionary in A.rides.list:
+			var a := clampf((e.t - .2) * 4, 0, 1); var p := at(e.at + Vector3(0, 5.0 if e.kind == "zip" else 3.6, 0)); var box := Rect2(Vector2(190, 120), z - Vector2(380, 300)); var out := not box.has_point(p); var q := p.clamp(box.position, box.end); var tint: Color = {"Super": Fx.CYAN, "Echo": Fx.VIOLET, "Blade": Fx.GOLD, "Moves": A.power.ICE, "Body": HEART}[e.group]
+			var name_: String = A.rides.NAMES[e.kind]; var under: String = {"Super": "Super card", "Echo": "Echo card", "Blade": "Blade card", "Moves": "Dash or gun card", "Body": "Heart or gold card"}[e.group]; var w := maxf(slant.get_string_size(name_, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x, font.get_string_size(under, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 22) * .5 + 20
+			draw_colored_polygon(_plate(q, w + 3, 35, 14), Color(tint, a)); draw_colored_polygon(_plate(q, w, 32, 12), Color(.055, .065, .155, a)); text(q + Vector2(0, -3), name_, 26, Color(PAPER, a), slant, 0, 1); text(q + Vector2(11, 20), under, 17, Color(tint.lightened(.35), a), font, 0, 1); var g := q + Vector2(11 - font.get_string_size(under, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x * .5 - 15, 14); draw_colored_polygon(PackedVector2Array([g + Vector2(0, -8), g + Vector2(6, 0), g + Vector2(0, 8), g + Vector2(-6, 0)]), Color(tint, a))
+			var d := (p - q).normalized() if out else Vector2.DOWN; var r := minf((w + 16) / maxf(absf(d.x), .01), 50 / maxf(absf(d.y), .01)) + 4 + sin(A.real * 6) * 4; var m := q + d * r; draw_colored_polygon(PackedVector2Array([m + d * 13, m + d.orthogonal() * 11, m - d.orthogonal() * 11]), Color(tint, a))
+	if A.rides.busy() and A.rides.t < 1.6: text(Vector2(z.x * .5, z.y - 130), {"pad": "Steer to catch the gems", "zip": "Dash to hop to the other cable", "ray": "Walk about, and get off at the other end"}[A.rides.on.kind], 24, Color(PAPER, minf(1, (1.6 - A.rides.t) * 3)), font, 6, 1)
 	# how long the chain is
 	if A.chain != shown: bump = 1.0 if A.chain > shown else 0.0; shown = A.chain
 	bump = move_toward(bump, 0, .12)
 	if A.chain >= 5 and A.chain_t > 0: var a := minf(1, A.chain_t * 3); var p := Vector2(z.x - 60, z.y * .36); text(p, str(A.chain), int(64 + bump * 12), Color(PAPER, a), slant, 6, 2); text(p + Vector2(0, 28), "hits", 20, Color(Fx.CYAN, a), font, 3, 2); draw_rect(Rect2(p.x - 90 * A.chain_t / 1.4, p.y + 40, 90 * A.chain_t / 1.4, 2), Color(Fx.CYAN, a))
 	# top left
 	if A.mode == "fight":
-		for i in 3: _heart(Vector2(48 + i * 44, 46), 16, i < kit.hearts)
+		for i in A.hearts_max(): _heart(Vector2(48 + i * 44, 46), 16, i < kit.hearts)
 		text(Vector2(32, 96), "Island %d   Wave %d of 3" % [A.fight, maxi(A.wave, 1)], 20)
 	elif not plain: text(Vector2(32, 52), "Practice", 32, PAPER, slant); text(Vector2(32, 80), "Nothing here can hurt you. Enemies come back.", 17, SOFT)
 	if A.mode == "practice" and not plain: _moves(z)
@@ -75,7 +84,7 @@ func _draw() -> void:
 
 const SOFT := Color(.78, .85, .95)
 func _keys() -> String:
-	return "D-pad: left and right change style, up changes guns, down starts or stops the fight.  Start: help.  Back: sliders" if A.pad else "1 to 6: style     G: guns     V: super     T: %s     Tab: sliders     Esc: help" % ("start the fight" if A.mode == "practice" else "back to practice")
+	return "D-pad: left and right change style, up changes guns, down starts or stops a run.  Start: help.  Back: sliders" if A.pad else "1 to 6: style     G: guns     " + ("V: super     T: start a run" if A.mode == "practice" else "T: back to practice") + "     Tab: sliders     Esc: help"
 
 ## Practice shows the next few moves to learn. The whole list is on the help screen.
 func _moves(_z: Vector2) -> void:
@@ -85,7 +94,7 @@ func _moves(_z: Vector2) -> void:
 			known += 1
 			if A.real - ticks[m[0]] < 1.6: rows.append([m, true])
 		elif left < 4: left += 1; rows.append([m, false])
-	if rows.is_empty(): text(Vector2(32, 116), "You know every move. Press T and fight.", 19, Fx.GOLD); return
+	if rows.is_empty(): text(Vector2(32, 116), "You know every move. Press T and start a run.", 19, Fx.GOLD); return
 	text(Vector2(32, 122), "Moves to try, %d of %d done" % [known, MOVES.size()], 16, SOFT); var y := 154.0
 	for q: Array in rows: var m := _move(q[0]); text(Vector2(32, y), m[0], 20, Color(.45, 1, .8) if q[1] else PAPER); text(Vector2(32, y + 21), m[1] if not q[1] else "Done", 16, Fx.CYAN.lightened(.4) if not q[1] else Color(.45, 1, .8)); y += 50
 
@@ -97,7 +106,7 @@ func _menu(z: Vector2) -> void:
 	if cover: draw_line(Vector2(2, 2), Vector2(9, 9), INK, 5, true); draw_colored_polygon(PackedVector2Array([Vector2(9, 2), Vector2(16, 2), Vector2(9, 9)]), INK)   # part of the warm-up
 	draw_rect(Rect2(Vector2.ZERO, z), Color(.03, .05, .12, 1.0 if cover else .86)); var x := z.x * .5; var top := z.y * .5 - 430; var soft := Color(.86, .84, .97)
 	text(Vector2(x, top + 84), "TWINS", 92, PAPER, slant, 16, 1); text(Vector2(x, top + 124), "Feel test", 25, Fx.CYAN, font, 6, 1)
-	var rows := [["Move", "W A S D", "Left stick"], ["Aim", "Mouse", "Right stick"], ["Fire", "Left mouse", "Right trigger"], ["Blade", "Right mouse", "Right bumper"], ["Dash", "Space", "Left trigger"], ["Swap", "Q or Left Shift", "Left bumper"], ["Super", "E", "Click right stick"], ["Change super", "V", ""], ["Twin Strike", "R", "Both bumpers"], ["Fighting style", "1 to 6", "D-pad left, right"], ["Guns", "G", "D-pad up"], ["Fight or practice", "T", "D-pad down"], ["Sliders", "Tab", "Back"], ["Fullscreen", "F", ""]]
+	var rows := [["Move", "W A S D", "Left stick"], ["Aim", "Mouse", "Right stick"], ["Fire", "Left mouse", "Right trigger"], ["Blade", "Right mouse", "Right bumper"], ["Dash", "Space", "Left trigger"], ["Swap", "Q or Left Shift", "Left bumper"], ["Super", "E", "Click right stick"], ["Try another super", "V, in practice", ""], ["Twin Strike", "R", "Both bumpers"], ["Fighting style", "1 to 6", "D-pad left, right"], ["Guns", "G", "D-pad up"], ["Run or practice", "T", "D-pad down"], ["Sliders", "Tab", "Back"], ["Fullscreen", "F", ""]]
 	var a := x - 700; var y := top + 186; text(Vector2(a, y), "Controls", 26, Fx.GOLD); text(Vector2(a + 190, y), "Keyboard", 19, soft, font, 4); text(Vector2(a + 370, y), "Gamepad", 19, soft, font, 4)
 	for r: Array in rows: y += 33; text(Vector2(a, y), r[0], 21); text(Vector2(a + 190, y), r[1], 19, soft, font, 4); text(Vector2(a + 370, y), r[2], 19, soft, font, 4)
 	var b := x - 60; y = top + 186; text(Vector2(b, y), "Moves", 26, Fx.GOLD)

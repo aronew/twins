@@ -17,7 +17,7 @@ func _ready() -> void:
 		var n: MultiMeshInstance3D = q[0]; n.multimesh = mm; n.material_override = mat; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.custom_aabb = AABB(Vector3(-90, -30, -90), Vector3(180, 80, 180)); add_child(n)
 
 func fire(p: Vector3, v: Vector3, dmg: float, who: String, from: Vector3, hot: bool) -> void:
-	mine.append([p, v, .62, 3 if hot else 2, dmg, who, from, hot, false])
+	mine.append([p, v, .62, 3 if hot else 2, dmg, who, from, hot, false, false])   # the last two: sent on by Echo, and jumped to a second enemy
 
 func foe_fire(p: Vector3, d: Vector3, diamond: bool) -> void:
 	if theirs.size() < 600: theirs.append([Vector3(p.x, .6, p.z), d * T.v.bullet * (1.2 if diamond else 1.0), 7.0, 1 if diamond else 0, 2, false])
@@ -49,6 +49,7 @@ func step(dt: float, foe_dt: float) -> void:
 						else: f.push(d * (.9 if A.guns.has("clap") else .45))
 						f.lift()
 						if b[8]: A.score(1); A.did("style", f.pos)
+						A.deck.shot_hit(b, f)
 					break
 				# bend up toward an enemy in the air, so juggling looks right
 				elif f.pos.y > .4 and dx * dx + dz * dz < 9: b[0].y = lerpf(b[0].y, f.pos.y + f.r * .8, minf(1, dt * 24))

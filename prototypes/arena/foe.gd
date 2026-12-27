@@ -12,7 +12,7 @@ var gone := false; var idle := false; var turret := false; var home := Vector3.Z
 var gun_in := 0.0; var dazed := 0.0; var stunned := 0.0; var air_t := 0.0; var air_hits := 0; var spiked := false; var spike_dmg := 80.0
 var seen := {}          # who hit it last, when, and from where: this is how a Crossfire is spotted
 var marks := 0; var mark_t := 0.0; var tangled := 0.0; var ball := {}; var bump := 0.0; var popped := false; var warned: Array = []
-var stunt := 0.0; var fizz := 0.0; var gripped := 0.0; var grip_t := 0.0; var gripped_by := "kit"; var aura: MeshInstance3D
+var stunt := 0.0; var fizz := 0.0; var gripped := 0.0; var grip_t := 0.0; var gripped_by := "kit"; var gripped_look := 0; var aura: MeshInstance3D
 
 func setup(arena, kind_: String, at: Vector3) -> void:
 	A = arena; kind = kind_; pos = at; home = at; var k: Array = KINDS[kind]; full = k[0] * T.v.foe_hp; hp = full; r = k[1]; give = k[3]; armour = kind == "shell"
@@ -58,11 +58,11 @@ func _cross(who: String, to_it: Vector3) -> bool:
 func crack() -> void:
 	armour = false; rig.plate.visible = false; A.fx.chips(center() + facing * (r + .4), 22, Color(.62, .67, .82), 9, facing, .30); A.fx.burst(center() + facing * r, 18, Fx.GOLD, 18, facing, .07); A.fx.light(pos + facing * 2, Fx.GOLD, 5, .16); A.sfx.play("crack"); daze(T.v.daze_time); A.freeze(.06); A.punch = maxf(A.punch, .5)
 
-func grip(t: float, who := "kit") -> void:
+func grip(t: float, who := "kit", l := 0) -> void:
 	if gone or waiting() or state == FALLING: return
-	gripped = maxf(gripped, t); gripped_by = who
+	gripped = maxf(gripped, t); gripped_by = who; gripped_look = l
 	if not aura: aura = A.power._node(7); add_child(aura)
-	aura.material_override.set_shader_parameter("hue", 1.0 if who == "echo" else 0.0); aura.material_override.set_shader_parameter("look", A.power.look())
+	aura.material_override.set_shader_parameter("hue", 1.0 if who == "echo" else 0.0); aura.material_override.set_shader_parameter("look", l)
 
 func daze(t: float) -> void:
 	dazed = maxf(dazed, t); gun_in = 0; _calm(); A.sfx.play("daze", .8, 1.0, .02, .08)
@@ -281,9 +281,9 @@ func show_body(dt: float) -> void:
 	elif state == STRIKE and kind != "beetle": c = Fx.PINK * .8
 	elif dazed > 0: c = Fx.CYAN * (.35 + .35 * absf(sin(A.clock * 13 + orbit)))
 	elif tangled > 0: c = Fx.CYAN * .30
-	if gripped > 0 and state != WARN: c = A.power.tone(gripped_by) * (.35 + .20 * sin(A.clock * 21 + orbit))
+	if gripped > 0 and state != WARN: c = A.power.tone(gripped_by, gripped_look) * (.35 + .20 * sin(A.clock * 21 + orbit))
 	if aura:
-		aura.visible = gripped > 0 and A.power.look() != A.power.ICE_; var h := (r + .55) * minf(1, gripped * 3)
+		aura.visible = gripped > 0 and gripped_look != A.power.ICE_; var h := (r + .55) * minf(1, gripped * 3)
 		if aura.visible: aura.global_transform = Transform3D(A.cam.global_basis.scaled(Vector3(h * 1.35, h * 1.35, h)), center() + A.cam.global_basis.z * (r * 1.1))
 	c.a = 1; rig.tell("pulse", c); rig.eye.set_shader_parameter("color", Fx.PINK if attacking() else Color(1, .42, .10) if dazed <= 0 else Color(.2, .3, .4))
 	if dazed > 0:   # its nerves are sparking

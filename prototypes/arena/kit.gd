@@ -3,7 +3,7 @@ extends Node3D
 ## The one rule: a dash cancels anything, and no press is ever lost.
 
 const T := preload("res://tune.gd"); const Hero := preload("res://hero.gd"); const Fx := preload("res://fx.gd")
-enum {FREE, DASH, LEAP, SLAM, SPIKE, FALL, DOWN, AIR, NOVA}
+enum {FREE, DASH, LEAP, SLAM, SPIKE, FALL, DOWN, AIR, NOVA, RIDE}
 const RISE := .17; const HURL := .50; const TOP := 3.2   # the super: seconds up, seconds until the throw, metres high
 const CUTS := ["cut0", "cut1", "cut2"]
 var A   # the arena
@@ -17,13 +17,13 @@ var since_dash := 9.0; var boost := 0.0; var slashing := false; var slash_hit: A
 var cut_i := -1; var cut_t := -1.0; var cut_done := false; var cut_next := false; var cut_dir := Vector3.RIGHT; var combo := 0.0; var cuts_hit := 0; var cutting: Node3D; var slide := Vector3.ZERO; var slide_left := 0.0
 var gun_wait: Array[float] = [0.0, .1]; var target: Node3D; var air_n := 0; var air_t := 0.0; var air_side := Vector3.LEFT; var air_hit := false; var launched: Node3D; var land_t := 0.0; var ghost_t := 0.0; var look := Vector3.RIGHT; var look_t := 0.0; var through: Node3D
 var history: Array = []; var events: Array = []; var clock := 0.0; var last_safe := Vector3.ZERO
-var thrown := false; var diving := false; var mark_at := Vector3.ZERO; var aim_ring: Array = []
+var ride_k := 0.0; var thrown := false; var diving := false; var mark_at := Vector3.ZERO; var aim_ring: Array = []
 
 func setup(arena) -> void:
 	A = arena; rig = Hero.new(); add_child(rig); rig.build("kit")
 
 func reset(p: Vector3) -> void:
-	pos = p; position = p; last_safe = p; vel = Vector3.ZERO; state = FREE; st = 0; hearts = 3; safe = 1.0; charges = T.v.dash_charges; loaded = 0; cut_t = -1; cut_i = -1; combo = 0; history.clear(); missed = false; launched = null; slide_left = 0; rig.swing = ""
+	pos = p; position = p; last_safe = p; vel = Vector3.ZERO; state = FREE; st = 0; hearts = A.hearts_max(); safe = 1.0; charges = A.dashes_max(); loaded = 0; cut_t = -1; cut_i = -1; combo = 0; history.clear(); missed = false; launched = null; slide_left = 0; rig.swing = ""
 
 ## Presses are remembered for a moment, even while the world is frozen.
 func listen(it: Dictionary, rt: float, frozen: bool) -> void:
@@ -45,11 +45,11 @@ func listen(it: Dictionary, rt: float, frozen: bool) -> void:
 
 func busy_cutting() -> bool: return cut_t >= 0 and cut_t < .13 or state == AIR and air_t < .12
 func up() -> bool: return pos.y > .7
-func can_be_hit() -> bool: return safe <= 0 and state != FALL and state != DOWN and state != AIR and state != NOVA and not up()
+func can_be_hit() -> bool: return safe <= 0 and state != FALL and state != DOWN and state != AIR and state != NOVA and state != RIDE and not up()
 
 func step(dt: float, it: Dictionary) -> void:
 	st += dt; clock += dt; since_dash += dt; safe = maxf(0, safe - dt); boost = maxf(0, boost - dt); combo = maxf(0, combo - dt); land_t = maxf(0, land_t - dt)
-	if state != DASH and state != LEAP: charges = minf(T.v.dash_charges, charges + dt / T.v.dash_back)
+	if state != DASH and state != LEAP: charges = minf(A.dashes_max(), charges + dt / T.v.dash_back)
 	if combo <= 0 and cut_t < 0: cut_i = -1; cuts_hit = 0
 	match state:
 		FREE: _free(dt, it)
@@ -63,6 +63,7 @@ func step(dt: float, it: Dictionary) -> void:
 	if state == FREE and A.ground(pos) >= 0: last_safe = Vector3(pos.x, 0, pos.z)
 	if state != FALL and state != DOWN:
 		_guns(dt)
+		if state == RIDE: b_swap = 0; b_twin = 0
 		if b_swap > 0 and A.echo.swap(): b_swap = 0
 		if b_twin > 0 and A.twin_ready() and state != NOVA: b_twin = 0; A.twin_strike()
 		if b_nova > 0 and A.nova_ready() and state in [FREE, DASH, AIR]: _start_nova()
@@ -142,7 +143,7 @@ func _land_cut() -> void:
 	var third := cut_i == 2; var reach: float = T.v.cut_reach * (1.15 if third else 1.0); var arc := deg_to_rad(T.v.cut_arc); var name_: String = CUTS[cut_i]
 	A.fx.slash(pos if not is_instance_valid(through) else Vector3(through.pos.x, .2, through.pos.z) - cut_dir * .7, cut_dir, name_, reach + (.55 if third else .35), Fx.GOLD if third else Fx.CYAN, .27 if third else .20, 1.15 if third else 1.0)
 	events.append(["cut", cut_i, cut_dir])
-	if third: A.fx.scar(pos + cut_dir * .5, pos + cut_dir * (reach + 1.6), .34); A.fx.slash(pos, cut_dir, name_, reach + 1.3, Fx.GOLD, .20, .45)
+	if third: A.deck.third_cut(pos, cut_dir); A.fx.scar(pos + cut_dir * .5, pos + cut_dir * (reach + 1.6), .34); A.fx.slash(pos, cut_dir, name_, reach + 1.3, Fx.GOLD, .20, .45)
 	var hits: Array = A.in_arc(pos, cut_dir, reach, arc); var landed := 0
 	if is_instance_valid(through) and not through.gone and not hits.has(through): hits.append(through)
 	for f: Node3D in hits:
@@ -217,7 +218,7 @@ func _dash(dt: float) -> void:
 	if k >= 1:
 		A.fx.line(from + Vector3(0, .6, 0), pos + Vector3(0, .6, 0), 1.0, Fx.CYAN, .22, 7)
 		if slashing: _slash_show()
-		state = FREE; since_dash = 0; boost = .15; pos = A.keep_on(was, pos, .38, false)
+		A.deck.dashed(from, pos); state = FREE; since_dash = 0; boost = .15; pos = A.keep_on(was, pos, .38, false)
 
 func _slash_path() -> void:
 	for f: Node3D in A.foes:
@@ -352,7 +353,7 @@ func _fall(dt: float) -> void:
 
 func _guns(dt: float) -> void:
 	for i in 2: gun_wait[i] -= dt
-	if not firing or busy_cutting() or state == SLAM or state == SPIKE or state == NOVA or state == AIR and air_n > 0: return
+	if not firing or busy_cutting() or state == SLAM or state == SPIKE or state == NOVA or state == RIDE and A.rides.on.get("kind") != "zip" or state == AIR and air_n > 0: return
 	var both: bool = not A.echo.has_gun()
 	for i in 2:
 		if gun_wait[i] > 0 or i == 1 and not both: continue
@@ -376,14 +377,15 @@ func lose_heart() -> void:
 	if hearts <= 0: state = DOWN; st = 0; A.down()
 
 ## A blade kill keeps you moving: a dash back, and a burst of speed.
-func flow() -> void: charges = minf(T.v.dash_charges, charges + float(T.v.flow)); boost = maxf(boost, .22)
+func flow() -> void: charges = minf(A.dashes_max(), charges + float(T.v.flow)); boost = maxf(boost, .22)
 
 func show_body(dt: float) -> void:
 	position = pos; visible = state != DOWN and not (safe > .15 and state == FREE and A.stain > 0 and fmod(clock, .10) < .03) and not A.twin_gone
 	var on: bool = rig.swinging(); look_t -= dt
 	if look_t > 0: pass
 	else: look = aim
-	if state == AIR: look = cut_dir if air_t < 1 else -air_side
+	if state == RIDE: pass
+	elif state == AIR: look = cut_dir if air_t < 1 else -air_side
 	elif state == DASH or state == LEAP and not firing: look = dir
 	elif on and look_t <= 0 and rig.swing_t < .22: look = cut_dir if rig.swing.begins_with("cut") else dir if rig.swing == "dash" else aim
 	elif look_t <= 0 and not firing and vel.length() > 2: look = vel.normalized()
@@ -395,6 +397,9 @@ func show_body(dt: float) -> void:
 		SPIKE: rig.mood = "slam"; spin = -TAU * smoothstep(0, 1, st / .09)
 		FALL: rig.mood = "fall"; spin = st * 7
 		AIR: rig.mood = "air"
+		RIDE:
+			if A.rides.on.get("kind") == "zip": rig.mood = "zip"
+			else: rig.mood = "land" if A.rides.t < .13 else "leap"; rig.mood_k = ride_k; spin = -TAU * 2.0 * smoothstep(.04, .55, ride_k)
 		NOVA: rig.mood = "slam" if diving else "hurl" if thrown else "nova"; spin = TAU * smoothstep(0.0, .85, st / (RISE + .10)) if not thrown else 0.0; look = dir; look_t = 0
 	if state == FREE and pos.y > .15: rig.mood = "air"
 	if land_t > 0 and state == FREE and not (on and rig.swing_t < .05): rig.mood = "land"

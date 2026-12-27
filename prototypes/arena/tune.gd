@@ -76,7 +76,6 @@ const GROUPS := {
 		["rally_dmg", "Relay: damage per cut", 30, 5, 100, 5],
 	],
 	"Super": [
-		["nova_look", "Which one: 0 Twinstar, 1 Cyclone, 2 Crystalfall", 0, 0, 2, 1],
 		["nova_cost", "Share of the gold bar it costs", 0.5, 0.0, 1.0, 0.05],
 		["nova_dmg", "Blast damage", 170, 20, 600, 10],
 		["nova_size", "Blast size", 4.4, 2.0, 9.0, 0.1],
@@ -100,7 +99,7 @@ const GROUPS := {
 		["shake", "Camera shake", 1.0, 0.0, 3.0, 0.1],
 		["sound", "Volume", 0.8, 0.0, 1.0, 0.05],
 		["fancy", "Glow and lens: 0 off, 1 on, 2 auto", 2, 0, 2, 1],
-		["zoom", "Camera distance", 35.0, 28.0, 60.0, 1.0],
+		["zoom", "Camera distance", 39.0, 28.0, 60.0, 1.0],
 	],
 	"Enemies": [
 		["foe_speed", "Enemy speed", 1.25, 0.0, 2.0, 0.1],

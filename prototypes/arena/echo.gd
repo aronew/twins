@@ -27,9 +27,10 @@ func setup(arena) -> void:
 	A = arena; rig = Hero.new(); rig.twin = true; add_child(rig); rig.build("echo"); visible = false
 	wire = MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(2, 2); wire.mesh = q; wire_mat = ShaderMaterial.new(); wire_mat.shader = Fx.SH; wire_mat.set_shader_parameter("mode", 9); wire_mat.set_shader_parameter("tint", Fx.CYAN); wire_mat.set_shader_parameter("grain", A.fx.grain); wire.material_override = wire_mat; wire.top_level = true; wire.visible = false; wire.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(wire)
 
+var riding := false
 func roams() -> bool: return T.v.echo_moves > 0 and A.style != "encore"
 func has_gun() -> bool: return on and (A.style in ["cross", "dance", "tag"] if not roams() else A.style == "cross")
-func life() -> float: return T.v.echo_time if A.style in ["cross", "dance"] else T.v.echo_long
+func life() -> float: return (T.v.echo_time if A.style in ["cross", "dance"] else T.v.echo_long) * (1 + A.deck.n("stay"))
 
 func appear(p: Vector3) -> void:
 	if dancing or A.style == "encore" and on or the_ball: return
@@ -37,10 +38,17 @@ func appear(p: Vector3) -> void:
 	if A.style == "encore": _rewind_tape()
 
 func leave() -> void:
+	if on and not A.between: A.deck.echo_left(pos)
 	if on and visible: A.fx.ghost(rig, HUE, .28); A.fx.burst(pos + Vector3(0, .9, 0), 5, HUE, 5, Vector3.ZERO, .05)
 	on = false; the_ball = null; rally = 0; _rest(0)
 
 func reset() -> void: on = false; dancing = false; dance.clear(); the_ball = null; rally = 0; A.hold = false; rig.swing = ""; prey = null; last_prey = null; _rest(0)
+
+## A star of Echo's own. Echo steps out beside Kit for it, or throws from where the fight is.
+func throw_star(to: Vector3) -> void:
+	if not on: appear(A.back_on(A.push_out(A.kit.pos - A.kit.aim.cross(Vector3.UP) * 1.4, .4))); rig.global_position = pos
+	if not on: return
+	left = maxf(left, .9); var d := to - pos; d.y = 0; facing = d.normalized() if d.length() > .2 else facing; rig.face(facing); rig.strike("spike", .34, facing); A.power.hurl(rig.global_position + Vector3(0, 1.8, 0), to, .6, "echo"); A.sfx.play("hurl", .8, 1.25)
 
 ## Move there so fast you only see the cut it leaves.
 func blink(to: Vector3, d: Vector3, swing: String, w := .55, life_ := .30) -> void:
@@ -48,6 +56,7 @@ func blink(to: Vector3, d: Vector3, swing: String, w := .55, life_ := .30) -> vo
 
 func step(dt: float) -> void:
 	age += dt; working = false
+	if riding: return
 	if dancing: _dance(dt); return
 	if not on: return
 	left -= dt; high = move_toward(high, hop, dt * (6 if hop < high else 14))
@@ -333,7 +342,7 @@ func show_body(dt: float) -> void:
 	visible = on and not A.twin_gone; wire.visible = on and A.style == "thread" and not dancing
 	if not on: return
 	position = pos + Vector3(0, high, 0); rig.position = Vector3.ZERO; rig.face(facing, dt, 40); var v := (pos - _last) / maxf(dt, .001) if dt > 0 and act == "" else Vector3.ZERO; _last = pos
-	rig.firing = working; rig.mood = "draw" if A.twin_t >= 0 or A.style == "bounce" and (not roams() or act == "" and _watched()) else "dash" if act == "dash" else "air" if high > .1 else "run"; rig.animate(dt if A.twin_t < 0 else A.frame, v.limit_length(16) if v.length() < 60 else Vector3.ZERO)
+	rig.firing = working; rig.mood = ("zip" if A.rides.on.get("kind") == "zip" else "leap") if riding else "draw" if A.twin_t >= 0 or A.style == "bounce" and (not roams() or act == "" and _watched()) else "dash" if act == "dash" else "air" if high > .1 else "run"; rig.animate(dt if A.twin_t < 0 else A.frame, v.limit_length(16) if v.length() < 60 else Vector3.ZERO)
 	rig.scale = Vector3.ONE * lerpf(1.18, 1.0, minf(1, age / .10))
 	if wire.visible:
 		var a: Vector3 = rig.sword_hand(); var b: Vector3 = A.kit.rig.sword_hand(); var d := b - a

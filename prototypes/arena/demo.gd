@@ -12,12 +12,13 @@ func _ready() -> void:
 		if a[i] == "--part": only = a[i + 1]
 		if a[i] == "--only": first = int(a[i + 1]); last = int(a[i + 2])   # stills from this frame to that one
 	T.v = T.fresh(); A = Arena.new(); A.auto = false; add_child(A); T.v = T.fresh(); A.paused = false; A.hud.menu = false; A.hud.plain = true; A.sfx.volume = .8
-	for p: String in ["echo", "nova", "star", "wind", "ice", "combos", "slam", "meteor", "dance", "bounce", "thread", "tag", "twin", "fight"]:
-		if only == "" or only == p: seed(5); A.hud.caption = {"echo": "Echo fights", "nova": "Super", "star": "Twinstar", "wind": "Cyclone", "ice": "Crystalfall", "combos": "Gun and blade", "slam": "Slam and gun-cut", "meteor": "Meteor", "dance": "Blade Dance", "bounce": "Ricochet", "thread": "Thread", "tag": "Relay", "twin": "Twin Strike", "fight": "A real fight, played by a bot"}[p]; await call("_" + p)
+	for p: String in ["echo", "nova", "star", "wind", "ice", "combos", "slam", "meteor", "dance", "bounce", "thread", "tag", "twin", "cards", "pad", "zip", "ray", "pics", "places", "fight"]:
+		if only == "" and not p in ["pics", "places"] or only == p: seed(5); A.hud.caption = {"echo": "Echo fights", "nova": "Super", "star": "Twinstar", "wind": "Cyclone", "ice": "Crystalfall", "combos": "Gun and blade", "slam": "Slam and gun-cut", "meteor": "Meteor", "dance": "Blade Dance", "bounce": "Ricochet", "thread": "Thread", "tag": "Relay", "twin": "Twin Strike", "cards": "Pick a card", "pad": "Jump pad", "zip": "Zipline", "ray": "Sky ray", "pics": "", "places": "", "fight": "A real fight, played by a bot"}[p]; await call("_" + p)
 	get_tree().quit()
 
+var look := 0
 func stage(style: String, at := Vector3.ZERO) -> void:
-	A._wipe(); A.mode = "test"; A.style = style; A.kit.reset(at); A.kit.safe = 0; A.kit.aim = Vector3.RIGHT; A._camera(0, true); A.hud.says.clear(); A.chain = 0; A.kit.rig.swing = ""
+	A._wipe(); A.mode = "test"; A.deck.held.clear(); A.deck.supers = [look]; A.cards.close(); A.cards.show_held(); A.style = style; A.kit.reset(at); A.kit.safe = 0; A.kit.aim = Vector3.RIGHT; A._camera(0, true); A.hud.says.clear(); A.chain = 0; A.kit.rig.swing = ""
 
 func foe(kind: String, x: float, z := 0.0, more := 1.0) -> Node3D:
 	var f: Node3D = A.spawn(kind, Vector3(x, 0, z), true); f.state = f.MOVE; f.visible = true; f.full *= more; f.hp = f.full; return f
@@ -45,9 +46,9 @@ func _echo() -> void:
 	stage("cross", Vector3(-6, 0, 1.0)); var f := foe("beetle", 1.4, 0, 3); foe("mite", 2.4, 1.8); foe("mite", 3.0, -1.6)
 	await go(.2, {"fire": true, "at": f}); await go(.15, {"dash_p": 1, "move": Vector3(.5, 0, 1), "fire": true, "at": f}); await go(1.5, {"fire": true, "at": f, "move": Vector3(.5, 0, -.6)})
 
-func _star() -> void: T.v.nova_look = 0; await _nova()
-func _wind() -> void: T.v.nova_look = 1; await _nova()
-func _ice() -> void: T.v.nova_look = 2; await _nova()
+func _star() -> void: look = 0; await _nova()
+func _wind() -> void: look = 1; await _nova()
+func _ice() -> void: look = 2; await _nova()
 func _nova() -> void:
 	stage("dance", Vector3(-4, 0, 1.4)); for q: Array in [["beetle", 1.4, -.8], ["mite", .4, .9], ["mite", 2.6, .8], ["mite", 3.2, -1.2], ["beetle", 3.4, .4], ["mite", 1.6, -2.6], ["mite", 2.2, 2.0], ["shell", 4.8, -.8]]: foe(q[0], q[1], q[2])
 	A.meter = T.v.twin_need * .5; await go(.25, {"move": Vector3(1, 0, -.2), "at": Vector3(2, 0, 0)}); await go(1.0, {"nova_p": 1, "at": Vector3(2.2, 0, -.2)}); await go(1.7, {"at": Vector3(3, 0, 0)})
@@ -97,5 +98,31 @@ func _twin() -> void:
 
 ## A bot plays a real wave, so you can see the pace with enemies that attack.
 func _fight() -> void:
-	stage("dance"); A.start_fight(); A.fight = 2; A.wave_wait = .05; A.kit.hearts = 3; A.meter = T.v.twin_need * .45; var bot := preload("res://bot.gd").new(); bot.A = A
+	stage("dance"); A.start_fight(); A.cards.t = 9; A.cards.pick(1); A.fight = 2; A.wave_wait = .05; A.kit.hearts = 3; A.meter = T.v.twin_need * .45; var bot := preload("res://bot.gd").new(); bot.A = A
 	for i in 780: await go(1.0 / 60, bot.think(1.0 / 60))
+
+## Every picture, three at a time. Only for looking at them.
+func _pics() -> void:
+	stage("dance"); A.mode = "fight"; var all: Array = A.deck.LIST.keys()
+	for i in range(0, all.size(), 3): A.deck.supers = [0, 1, 2] if i > 2 else []; A.cards.deal(all.slice(i, i + 3), "Pick a card"); await go(1.2)
+
+## The start of a run: three supers dealt, one chosen, and it lands in the corner.
+func _cards() -> void:
+	stage("dance"); A.start_fight(); await go(.75); await go(.35, {"move": Vector3.RIGHT}); await go(.1); await go(.5, {"move": Vector3.LEFT}); await go(.1); await go(.55, {"move": Vector3.LEFT}); await go(.9, {"fire_p": 1})
+
+## Each place, from the middle, from its edges, and from far away. Only for looking at them.
+func _places() -> void:
+	for a in A.world.areas:
+		stage("dance"); A.world.only(a); A.world.place(a, Vector2.ZERO); A.world.enter(a); A.world.tint = A.world.LOOKS[a.look].duplicate(); A.deck.supers = [0]
+		foe("beetle", 2.4, .4); foe("mite", 3.4, -1.4); foe("shell", -2.6, -2.6); A.shots.foe_fire(Vector3(1.4, 0, 1.4), Vector3(-1, 0, .2), false); A.shots.foe_fire(Vector3(1.6, 0, -1.0), Vector3(-1, 0, -.2), true)
+		await go(.2); A.kit.pos = Vector3(-7.4, 0, -6.2); A._camera(0, true); await go(.2); A.kit.pos = Vector3(7.6, 0, 5.6); A._camera(0, true); await go(.2); T.v.zoom = 92.0; A.kit.pos = Vector3(0, 0, 1); A._camera(0, true); await go(.2); T.v.zoom = 39.0
+
+## Clear an island, then ride. The other way on is always a different one.
+func _way(first_: Array, sec: float) -> void:
+	stage("dance", Vector3(first_[2], 0, first_[3])); A.world.home(); A.rides.open([first_[0], first_[1]]); var bot := preload("res://bot.gd").new(); bot.A = A; bot.pick = 0; var over := 0.0
+	for i in int(sec * 60):
+		await go(1.0 / 60, bot.think(1.0 / 60)); if A.rides.list.is_empty(): over += 1.0 / 60
+		if over > 1.1: break
+func _pad() -> void: await _way(["pad", "zip", -1.5, -1.5], 9)
+func _zip() -> void: await _way(["zip", "ray", -1.5, -1.5], 9)
+func _ray() -> void: await _way(["ray", "pad", -1.5, -1.5], 16)
