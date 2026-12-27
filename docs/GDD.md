@@ -4,7 +4,7 @@
 
 > You are half of a pair. Every time you dash, your lost twin steps out of the wind behind you and opens fire.
 
-**In one line:** a fast isometric twin-stick roguelite where you leap between sky islands with two guns, and every dash leaves your twin behind to catch enemies in a crossfire.
+**In one line:** a fast isometric twin-stick roguelite where you leap between sky islands with two guns and a blade, and every dash leaves your twin behind to catch enemies in a crossfire.
 
 | | |
 |---|---|
@@ -65,6 +65,25 @@ A quick search found no other shooter built on this exact idea, but that was one
 
 **The big risk** is that players can't track two bodies in a busy fight. Milestone 1 exists to answer that. If it fails, the fallback is simpler: Echo repeats your last two seconds of movement and shots, with no Swap.
 
+### Fighting styles
+
+You pick one style before each run. A style decides **how Echo fights**. The buttons never change.
+
+| Style | How Echo fights | You hit hardest when | Swap | Status |
+|---|---|---|---|---|
+| **Crossfire** | Stays where you dashed from and shoots what you aim at | An enemy is caught between you | Trade places | The base design above |
+| **Blade Dance** | Your cuts and dash slashes mark enemies | You mark a whole crowd first | Echo races back along your path and cuts every marked enemy at once | **In** |
+| **Ricochet** | Holds up a mirror. Shots that hit Echo bounce to the nearest enemy | You land trick shots | Trade places to change the angle | Idea |
+| **Thread** | A string links you both and tangles what it sweeps over | You circle a group | The string snaps tight and yanks them together | Idea |
+| **Encore** | Repeats your last three seconds of moves and attacks | Past you and present you hit the same enemy | Jump back to where you were | Idea |
+| **Tag Team** | Kicks enemies back to you | You keep the rally going | Echo spikes the enemy into the ground | Idea |
+
+Three ideas would be shared by every style. None is decided yet:
+
+- **Slipstream.** Dash through a bullet at the last moment and the world slows for a beat, while Echo stays out twice as long.
+- **Ring-outs.** Enemies can be knocked off the island. Heavy ones need their armour cracked first.
+- **Twin Strike.** Fighting your style's way fills a meter. Spend it on one huge attack together, shown as a manga panel.
+
 ---
 
 ## 3. Controls
@@ -75,11 +94,14 @@ A quick search found no other shooter built on this exact idea, but that was one
 | Aim | Right stick | Mouse |
 | Fire | Right trigger | Left mouse |
 | Dash | Left trigger | Space |
-| Swap with Echo | Left bumper | Right mouse |
-| Bomb | Right bumper | E |
+| Blade | Right bumper | Right mouse |
+| Swap with Echo | Left bumper | Left Shift |
+| Bomb | Click the right stick | E |
 | Interact | A / Cross | F |
 
-- Both thumbs stay on the sticks, so every combat action is on a trigger or bumper.
+- Both thumbs stay on the sticks, so every combat action is on a trigger, a bumper, or a stick click.
+- Gun and blade share one hand, trigger and bumper, so switching between them is a flick of a finger.
+- The bomb gave up its bumper to the blade. If a stick click is too slow for a panic button, the slam takes over the bomb's job.
 - One of your mockups puts the dash on R. That takes a finger off movement at the worst moment, so it moves to Space.
 - Everything can be remapped.
 - **Up on the stick is up on the screen**, not up along the isometric grid.
@@ -124,6 +146,7 @@ Leaps are forgiving: 0.12 s of grace after leaving the edge, and if you would la
 | Every shot | Muzzle flash for 2 frames, gun kick, 0.05 m camera nudge backwards, tiny pitch change in the sound |
 | Bullet hits enemy | White flash for 0.05 s, small squash, sparks away from the hit. **No freeze**, because rapid-fire guns would stutter |
 | Crossfire | 0.04 s freeze, bright two-note chime, a cyan line joins the two impact points |
+| Third cut, or a slam | 0.05 s freeze, a painted slash or crater, dust and grass thrown outwards |
 | Enemy dies | 0.05 s freeze, body breaks into 4 to 6 chunky pieces, gems fly out and home in on you |
 | Last enemy in a fight | 0.35 s of slow motion and a gentle zoom |
 | You get hit | 0.1 s freeze, nearby bullets are cleared, 1 s of safety, colour drains for a moment |
@@ -137,6 +160,55 @@ Leaps are forgiving: 0.12 s of grace after leaving the edge, and if you would la
 - From button press to visible reaction in 3 frames or fewer at 60 fps.
 
 **Aim help.** Mouse aim is raw. On a gamepad, aim slows near a target and bends up to 8° toward it. Mouse aim is measured at gun height rather than floor height. In an isometric view, that mistake makes shots visibly miss.
+
+### Blade and gun
+
+Melee has to be more than a backup for when enemies get close. The blade and the guns feed each other:
+
+> **Shoot to daze. Cut to charge. Shoot to blast.**
+
+1. **Shoot to daze.** Take 40% of an enemy's health with guns and it is dazed for 1.5 s. Cuts do double damage to it.
+2. **Cut to charge.** Every cut that lands charges one shot, up to six.
+3. **Shoot to blast.** A charged shot does double damage and throws the enemy back.
+
+While you cut, Echo keeps shooting whatever you are cutting. So a blade on one side and bullets on the other is a Crossfire too.
+
+**The moves.** One button, and what you were doing decides the attack.
+
+| Move | How | What happens |
+|---|---|---|
+| **Cut** | Tap Blade, up to three times | Two quick slashes, then an upward one that launches the enemy |
+| **Dash slash** | Blade during a dash | One long cut through everything in your path |
+| **Slam** | Hold Blade | Hop up and crash down where you aim, with a shockwave |
+| **Meteor** | Blade while leaping between islands | The slam, much bigger. The longer the leap, the wider the crater |
+| **Bullet cut** | Blade as a diamond bullet arrives | Sends it back. Round bullets still have to be dodged |
+
+**The combos.** Nothing to memorise. Each one is two moves that naturally follow each other.
+
+| Combo | Press | What happens |
+|---|---|---|
+| **Gun-cut** | Blade, Blade, Fire | A point-blank blast ends the slashes, throws the enemy, and slides you back to safety |
+| **Juggle** | Blade x3, hold Fire | The launch puts it in the air, and your bullets keep it there |
+| **Spike** | Juggle, Dash, Blade | You appear above it and smash it down into its friends |
+| **Pinball** | Slam, Fire | The shockwave pops small enemies up, and charged shots knock them into each other |
+| **Blade Dance** | Dash slash, Dash slash, Swap | In that style: Echo cuts everyone you marked, all at once |
+
+| Setting | Start value | Why |
+|---|---|---|
+| First cut lands | 0.07 s after the press | Feels instant |
+| Three cuts | 30, 30, 50 damage in 0.75 s | About 145 a second. More than a gun, because it is riskier |
+| Reach | 2.2 m, in a 120° arc | Generous, so near misses still hit |
+| Step in | Up to 1.5 m toward the enemy | You never swing at air next to a target |
+| Slam | 80 damage, 3 m wide | Clears a space around you |
+| Meteor | 80 to 160 damage, 3 to 5 m wide | Rewards arriving in style |
+
+**What it takes to feel good**
+
+- A dash cancels any attack, at any moment.
+- Cuts freeze only the enemy and the blade, for 0.05 s. The world freezes for the launch, the slam, and the last cut of a Blade Dance.
+- Only small and standard enemies can be launched. Heavy ones must be dazed first.
+- A launched enemy keeps its shadow on the floor under it. Without that, height is unreadable from this camera.
+- Slash trails are big, bright, and hand-painted. The hero is small on screen, so the slash has to carry the drama. They are never pink.
 
 ### Bullet language
 
@@ -284,7 +356,9 @@ Each enemy teaches one thing. A fight becomes interesting when two lessons confl
 
 A full set of guns does about 100 damage per second alone, 120 with Echo out, and up to 180 while landing Crossfires.
 
-| Target | Health | Time to kill, no upgrades |
+The blade does about 145 up close. Mixing is best: against a beetle, guns alone take 1.8 s, while shooting until it is dazed and then dashing in to cut takes about 1.2 s.
+
+| Target | Health | Time to kill, guns alone |
 |---|---|---|
 | Small | 60 | 0.6 s |
 | Standard (beetle) | 180 | 1.8 s |
@@ -351,12 +425,13 @@ Two Coral Canopy scenes in Godot: one all 3D, one painted. The painted one match
 
 ### Milestone 1: Prove the feel
 
-Grey boxes only. One arena, running, dashing, leaping, Echo, two guns, two enemies, and live sliders for every number in sections 4 and 5.
+Grey boxes only. One arena, running, dashing, leaping, Echo, two guns, the blade, slams, two styles (Crossfire and Blade Dance), two enemies, and live sliders for every number in sections 4 and 5.
 
 **Pass when:**
 - Five people who have never seen it play for ten minutes, and at least four ask for another go.
 - They dash *toward* enemies without being told to.
 - They can say where Echo is when you pause the game and ask.
+- They mix gun and blade in the same fight without being told to.
 
 **If it fails,** change the hook here, while it costs nothing.
 
@@ -386,7 +461,8 @@ Balance, performance on Steam Deck, accessibility, and a lot of small fixes. Thi
 |---|---|
 | Two bodies are confusing | Milestone 1 tests exactly this, with a simpler fallback ready |
 | The art takes too long | Paint a kit of about 40 reusable pieces per biome, and finish one before starting the next |
-| People say "it's just Windblown" | Lead every trailer with guns and Crossfire, not dashing |
+| People say "it's just Windblown" | Melee makes this more likely. Lead every trailer with gun and blade combos and Echo, not dashing |
+| Players use only the gun, or only the blade | The daze and charge loop makes mixing fastest. Milestone 1 checks it |
 | Pretty but unreadable | Bullet contrast is checked on every floor before a biome is approved |
 | Scope grows | Anything new has to replace something on this list |
 
@@ -401,7 +477,8 @@ These are yours. My suggestion comes first.
 1. **Is Echo the hook?** I'd say yes, and let Milestone 1 prove it. Everything else here can survive changing it, but the name and the builds would shift.
 2. **Solo or co-op?** Solo first. Then local two-player where player two *is* Echo, which fits the title perfectly. Online play is a major cost at every stage, so it should be a deliberate choice made after the slice.
 3. **How hard?** Three hearts, as in your mockups, with a gentle first biome and Storm Levels for experts.
-4. **Names.** TWINS, Kit, and Echo are placeholders. The title needs a trademark and store search before anything goes public.
+4. **What pays for melee and styles?** Each needs its own animation and balancing. I'd cut to about six guns and add two more blades later: a hammer built for slams, and a fast pair of daggers.
+5. **Names.** TWINS, Kit, and Echo are placeholders. The title needs a trademark and store search before anything goes public.
 
 ### Idea pool
 
