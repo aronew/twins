@@ -9,7 +9,7 @@ const CUTS := ["cut0", "cut1", "cut2"]
 var A   # the arena
 var rig: Node3D
 var pos := Vector3.ZERO; var vel := Vector3.ZERO; var aim := Vector3.RIGHT; var aim_at := Vector3(5, .6, 0)
-var state := FREE; var st := 0.0; var hearts := 3; var safe := 0.0; var charges := 2.0; var loaded := 0
+var state := FREE; var st := 0.0; var hearts := 5; var safe := 0.0; var charges := 2.0; var loaded := 0
 var b_dash := 0.0; var b_blade := 0.0; var b_swap := 0.0; var b_fire := 0.0; var b_twin := 0.0; var b_nova := 0.0   # presses still waiting to be used
 var held := 0.0; var held_used := false; var firing := false
 var from := Vector3.ZERO; var to := Vector3.ZERO; var dir := Vector3.RIGHT; var dur := .16; var high := 0.0; var missed := false; var meteor := false; var span := 0.0

@@ -101,6 +101,9 @@ const GROUPS := {
 		["fancy", "Glow and lens: 0 off, 1 on, 2 auto", 2, 0, 2, 1],
 		["zoom", "Camera distance", 39.0, 28.0, 60.0, 1.0],
 	],
+	"Staying alive": [
+		["hearts", "Hearts at the start", 5, 1, 10, 1],
+	],
 	"Enemies": [
 		["foe_speed", "Enemy speed", 1.25, 0.0, 2.0, 0.1],
 		["foe_hp", "Enemy health", 1.0, 0.2, 4.0, 0.1],

@@ -326,9 +326,11 @@ A round island with a compass in the middle and four smaller ones on rope bridge
 
 Coming home fills your hearts and your flasks.
 
-### Healing
+### Hearts and healing
 
-You start with **one flask**. It gives back two hearts, and fills up again only at home. A second and a third can be bought for good.
+You start with **five hearts**. Three, as in the mockups, was too few: with three, test bots kept dying on level 1. **Hearts at the start** is a slider in the game (Tab), so it is easy to try another number.
+
+You also start with **one flask**. It gives back two hearts, and fills up again only at home. A second and a third can be bought for good.
 
 ### Two kinds of money
 
@@ -345,7 +347,7 @@ You start with **one flask**. It gives back two hearts, and fills up again only 
 | Start with a card | 40 | A card | 140 |
 | Second flask | 50 | Blade hits 20% harder | 90 |
 | Four cards to choose from | 60 | Guns hit 20% harder | 90 |
-| Fourth heart | 90 | Run 8% faster | 70 |
+| Extra heart | 90 | Run 8% faster | 70 |
 | Third flask | 120 | One more heart | 120 |
 
 ### What you keep
@@ -390,7 +392,7 @@ Everything you gain on a run is a **card**. The first deal is always the three s
 | **Echo** | Stays twice as long. Leaves with a blast |
 | **Dash** | A third dash. A dash leaves a line of light that cuts |
 | **Blade and slam** | The third cut flies off. Every slam hits twice |
-| **Guns and body** | Shots skip to a second enemy. A fourth heart. The gold bar fills twice as fast |
+| **Guns and body** | Shots skip to a second enemy. One more heart. The gold bar fills twice as fast |
 
 At least one card in every deal is about a super until you have them all, so nobody is stuck with the one they started with.
 
@@ -609,7 +611,7 @@ These are yours. My suggestion comes first.
 
 1. **Is Echo the hook?** I'd say yes, and let Milestone 1 prove it. Everything else here can survive changing it, but the name and the builds would shift.
 2. **Solo or co-op?** Solo first. Then local two-player where player two *is* Echo, which fits the title perfectly. Online play is a major cost at every stage, so it should be a deliberate choice made after the slice.
-3. **How hard?** Three hearts and one flask, with a gentle first level and Storm Levels for experts.
+3. **How hard?** Five hearts and one flask, with a gentle first level and Storm Levels for experts.
 4. **Which three looks?** Your newer mockups added two: a yellow-green meadow on purple rock, and crimson ruins in a pink sky. Both now run in the arena as real, lit 3D. The plan pays for three biomes. I'd start with these two and keep Neon Monsoon as the third, because rain at night is the strongest contrast.
 5. **What pays for melee and styles?** Each needs its own animation and balancing. I'd cut to about six guns and add two more blades later: a hammer built for slams, and a fast pair of daggers.
 6. **Names.** TWINS, Kit, and Echo are placeholders. The title needs a trademark and store search before anything goes public.

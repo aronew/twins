@@ -218,7 +218,7 @@ func slipstream(p: Vector3) -> void:
 
 ## Ready, and somebody is there to be hit, so a full bar is never wasted on nobody.
 func twin_ready() -> bool: return meter >= T.v.twin_need and twin_t < 0 and not echo.dancing and foes.any(func(f: Node3D) -> bool: return not f.gone and not f.waiting() and on_screen(f.pos, 0))
-func hearts_max() -> int: return 3 + deck.n("heart") + (int(purse.has("heart")) + int(purse.bought.get("heart", 0)) if mode in ["fight", "home"] else 0)
+func hearts_max() -> int: return int(T.v.hearts) + deck.n("heart") + (int(purse.has("heart")) + int(purse.bought.get("heart", 0)) if mode in ["fight", "home"] else 0)
 func dashes_max() -> float: return T.v.dash_charges + deck.n("dash")
 ## Practice only. On a run your supers come from cards.
 func next_super() -> void:

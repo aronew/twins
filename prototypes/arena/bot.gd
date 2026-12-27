@@ -85,7 +85,7 @@ func think(dt: float) -> Dictionary:
 	if A.kit.state == A.kit.DOWN: if A.kit.st > 1.0: w.fire_p = 1
 	if A.kit.state == A.kit.DOWN or A.flight.busy(): return w
 	if A.mode == "home": return _shop(w)
-	if A.kit.hearts <= 1 and A.kit.flasks > 0 and A.kit.drink <= 0 and A.mode == "fight" and (not f or f.pos.distance_to(A.kit.pos) > 2.6): w.flask_p = 1
+	if A.kit.hearts <= 2 and A.kit.flasks > 0 and A.kit.drink <= 0 and A.mode == "fight" and (not f or f.pos.distance_to(A.kit.pos) > 2.6): w.flask_p = 1
 	if A.kit.drink > 0: w.move = Vector3.ZERO if not f else (A.kit.pos - f.pos).normalized(); return w
 	if not f or A.between and f.pos.distance_to(A.kit.pos) > 6.0: return _travel(w)
 	var d: Vector3 = f.pos - A.kit.pos; d.y = 0; w.at = f.pos; var marks := 0

@@ -8,7 +8,7 @@ const GOODS := {
 	"start": ["Head start", "Every run begins with a card.", 40, ""],
 	"flask": ["Second flask", "Two healing flasks on every run.", 50, ""],
 	"choice": ["Fourth card", "Four cards to choose from, not three.", 60, ""],
-	"heart": ["Fourth heart", "One more heart on every run.", 90, ""],
+	"heart": ["Extra heart", "One more heart on every run.", 90, ""],
 	"flask2": ["Third flask", "Three healing flasks on every run.", 120, "flask"],
 }
 ## For this run only, paid in gems: name, what it does, price, how much the price goes up each time, how many times

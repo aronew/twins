@@ -6,7 +6,7 @@ const INK := Color(.02, .04, .10); const PAPER := Color(1, .98, .95); const HEAR
 const MOVES := [["daze", "Daze", "Shoot one enemy until it sparks"], ["launch", "Launch", "Blade, Blade, Blade"], ["air", "Air combo", "Launch, then keep pressing Blade"], ["juggle", "Juggle", "Launch, then hold Fire on it"], ["spike", "Spike", "Launch, then Dash and Blade"], ["guncut", "Gun-cut", "Blade, Blade, then tap Fire"], ["slash", "Dash slash", "Dash, and Blade during it"], ["slam", "Slam", "Hold Blade"], ["pinball", "Pinball", "Slam, then Fire at what flew up"], ["meteor", "Meteor", "Dash off an edge to another island, Blade in the air"], ["return", "Bullet cut", "Blade a pink diamond as it arrives"], ["cross", "Crossfire", "Dash past an enemy and keep firing"], ["slip", "Slipstream", "Dash through a bullet at the last moment"], ["ring", "Ring-out", "Knock one off the edge"], ["nova", "Super", "Half a gold bar, then E or click the right stick"], ["dive", "Super dive", "Blade, right after you throw it"], ["style", "", ""], ["ride", "Ride", "Clear an island, then pick a way on"], ["twin", "Twin Strike", "A full gold bar, then R or both bumpers"]]
 var A
 var font: FontVariation; var slant: FontVariation; var says: Array = []; var shown := 0; var bump := 0.0; var ticks := {}
-var menu := true; var early := false; var cover := false; var plain := false; var caption := ""; var panel: PanelContainer; var note: Label; var sliders := {}
+var menu := true; var early := false; var had := 0; var cover := false; var plain := false; var caption := ""; var panel: PanelContainer; var note: Label; var sliders := {}
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -109,10 +109,13 @@ func _bottle(c: Vector2, r: float, k: float) -> void:
 	if k > .5: draw_colored_polygon(PackedVector2Array([c + Vector2(-r * .50, r * .15), c + Vector2(-r * .20, -r * .25), c + Vector2(-r * .10, r * .7), c + Vector2(-r * .46, r * .7)]), Color(.80, 1, .90))
 	var l := body.duplicate(); l.append(body[0]); draw_polyline(l, INK, 3, true); draw_rect(Rect2(c + Vector2(-r * .34, -r * 1.02), Vector2(r * .68, r * .56)), INK); draw_rect(Rect2(c + Vector2(-r * .24, -r * .92), Vector2(r * .48, r * .36)), Color(1, .72, .24) if k > .5 else Color(.5, .45, .5))
 
+## Many hearts move closer together. _corner: where the plate in the corner ends.
+func _gap() -> float: return clampf(300.0 / A.hearts_max(), 28, 44)
+func _corner() -> float: return 12 + maxf(276, 44 + A.hearts_max() * _gap() + A.purse.flasks() * 36)
 ## Top left: hearts, flasks, and what you carry.
 func _mine() -> void:
-	var kit = A.kit; var many: int = A.hearts_max(); var flasks: int = A.purse.flasks(); var x := 48.0 + many * 44 + 4; _back(12, 12, maxf(276, x + flasks * 36 - 8), 96)
-	for i in many: _heart(Vector2(48 + i * 44, 46), 16, i < kit.hearts)
+	var kit = A.kit; var many: int = A.hearts_max(); var flasks: int = A.purse.flasks(); var gap := _gap(); var x := 52.0 + many * gap; _back(12, 12, _corner() - 12, 96)
+	for i in many: _heart(Vector2(26 + gap * .5 + i * gap, 46), minf(16, gap * .37), i < kit.hearts)
 	for i in flasks: _bottle(Vector2(x + i * 36, 44), 17, 1.0 if i < kit.flasks else 0.0)
 	for q: String in pops: pops[q] = move_toward(pops[q], 0, .09)
 	_icon("gem", Vector2(44, 88), 9.0 + 4 * pops.gem); text(Vector2(62, 96), str(A.purse.gems), 22, PAPER); _icon("light", Vector2(146, 88), 9.0 + 4 * pops.light); text(Vector2(166, 96), str(A.purse.light), 22, LIGHT.lightened(.4))
@@ -138,7 +141,7 @@ func _map(z: Vector2) -> void:
 ## The guards, with a name and a long bar each.
 func _guards(z: Vector2) -> void:
 	var list: Array = A.run_.guards.filter(func(g: Variant) -> bool: return is_instance_valid(g) and not g.gone); var n := list.size(); if n == 0: return
-	var w := minf(560, (z.x - 620.0) / n - 24)
+	var w := minf(560, (z.x - 2 * maxf(310, _corner() + 12)) / n - 24)
 	for i in n: var g: Node3D = list[i]; var x := z.x * .5 + (i - (n - 1) * .5) * (w + 24) - w * .5; var k := clampf(g.hp / g.full, 0, 1); g.set_meta("slow", lerpf(g.get_meta("slow", 1.0), k, .08)); text(Vector2(x + w * .5, 44), g.TITLES[g.kind], 26, PAPER, slant, 6, 1); draw_rect(Rect2(x - 3, 55, w + 6, 16), Color(INK, .85)); draw_rect(Rect2(x, 58, w * float(g.get_meta("slow")), 10), Color(1, .95, .85, .8)); draw_rect(Rect2(x, 58, w * k, 10), Color(1.0, .30, .42) if g.dazed <= 0 else Fx.CYAN)
 
 ## Where you have come to, large, as the clouds part.
@@ -169,7 +172,7 @@ func _shop(z: Vector2) -> void:
 		w += 72; var o := Vector2(z.x * .5, z.y - 150) + wob; draw_colored_polygon(_plate(o, w * .5 + 3, 61, 18), tint); draw_colored_polygon(_plate(o, w * .5, 58, 16), Color(.055, .065, .155)); text(o + Vector2(0, -20), name_, 30, PAPER, slant, 0, 1); text(o + Vector2(0, 11), what, 21, Color(.86, .90, .98), font, 0, 1); text(o + Vector2(0, 40), how, 18, tint.lightened(.2), font, 0, 1)
 
 ## Is this spot clear of the plate in the corner, and on the screen?
-func _free(p: Vector2, w: float) -> bool: return p.x > w * .5 and p.x < size.x - w * .5 and not (p.y < 130 and p.x - w * .5 < 310)
+func _free(p: Vector2, w: float) -> bool: return p.x > w * .5 and p.x < size.x - w * .5 and not (p.y < 130 and p.x - w * .5 < _corner() + 22)
 
 ## Over the compass: where it takes you, and how far along you are. The big dots are the big fights.
 func _next_level(c: Vector2) -> void:
@@ -232,6 +235,8 @@ func toggle_menu() -> void:
 
 func toggle_panel() -> void:
 	menu = false; panel.visible = not panel.visible; A.paused = panel.visible; A.tapped.clear()
+	if panel.visible: had = A.hearts_max()
+	elif A.kit.state != A.kit.DOWN: A.kit.hearts = clampi(A.kit.hearts + A.hearts_max() - had, 1, A.hearts_max())   # moved the hearts slider: you feel it at once
 	if not panel.visible: T.save(); return
 	note.text = "The game waits while this is open. " + ("Changes are kept." if OS.is_userfs_persistent() else "Changes last until you close the page, so copy the ones you like.")
 	if A.pad: (sliders.values()[0] as HSlider).grab_focus()
