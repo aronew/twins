@@ -482,7 +482,7 @@ Two Coral Canopy scenes in Godot: one all 3D, one painted. The painted one match
 
 Simple shapes, finished motion: [`prototypes/arena`](../prototypes/arena/README.md). It has running, dashing, leaping, Echo, two guns, the blade, every combo in section 5, all six fighting styles, three supers, 15 cards, Twin Strike, three enemies, four floating islands in two looks, three rides between them, a practice ground, and live sliders for the numbers in sections 4 and 5.
 
-[Watch the @@-second clip](images/arena_clip.mp4), with sound. A bot plays the fights and the rides. It shows the pace, not how it feels in your hands.
+[Watch the 37-second clip](images/arena_clip.mp4), with sound. A bot plays the fights and the rides. It shows the pace, not how it feels in your hands.
 
 **What building it changed:**
 - The slam also pops standard enemies, only lower than small ones, so it always has a visible result.

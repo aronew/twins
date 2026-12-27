@@ -42,6 +42,7 @@ func step(dt: float, it: Dictionary) -> void:
 
 func _process(d: float) -> void: if A and A.auto: tick(d)
 func tick(d: float) -> void:
+	visible = not A.hud.menu and not A.hud.panel.visible
 	if out >= 0:
 		out += d
 		if out > .55: close()

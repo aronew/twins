@@ -62,19 +62,21 @@ func _draw() -> void:
 	if A.chain >= 5 and A.chain_t > 0: var a := minf(1, A.chain_t * 3); var p := Vector2(z.x - 60, z.y * .36); text(p, str(A.chain), int(64 + bump * 12), Color(PAPER, a), slant, 6, 2); text(p + Vector2(0, 28), "hits", 20, Color(Fx.CYAN, a), font, 3, 2); draw_rect(Rect2(p.x - 90 * A.chain_t / 1.4, p.y + 40, 90 * A.chain_t / 1.4, 2), Color(Fx.CYAN, a))
 	# top left
 	if A.mode == "fight":
+		_back(12, 12, maxf(250, A.hearts_max() * 44 + 40), 96)
 		for i in A.hearts_max(): _heart(Vector2(48 + i * 44, 46), 16, i < kit.hearts)
 		text(Vector2(32, 96), "Island %d   Wave %d of 3" % [A.fight, maxi(A.wave, 1)], 20)
-	elif not plain: text(Vector2(32, 52), "Practice", 32, PAPER, slant); text(Vector2(32, 80), "Nothing here can hurt you. Enemies come back.", 17, SOFT)
+	elif not plain: _back(12, 12, 440, 80 if A.rides.list.size() else 146 + _to_try() * 50); text(Vector2(32, 52), "Practice", 32, PAPER, slant); text(Vector2(32, 80), "Nothing here can hurt you. Enemies come back.", 17, SOFT)
 	if A.mode == "practice" and not plain and A.rides.list.is_empty(): _moves(z)
 	if caption != "": text(Vector2(40, z.y - 36), caption, 30, PAPER, slant, 5)
 	if plain: return
 	# style and meter
 	var need: float = T.v.twin_need; var bw := 320.0; var b := Vector2(z.x * .5 - bw * .5, z.y - 42); var full: bool = A.meter >= need; var cost: float = T.v.nova_cost; var lit: bool = A.meter >= need * cost and cost > 0
+	var teach: bool = A.mode == "practice"; if teach: var wide := maxf(font.get_string_size(Echo.HOW[A.style], HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x, font.get_string_size(_keys(), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x) + 52; _back(z.x * .5 - wide * .5, z.y - 118, wide, 112)
 	draw_rect(Rect2(b - Vector2(1, 1), Vector2(bw + 2, 6)), Color(INK, .75)); draw_rect(Rect2(b, Vector2(bw * A.meter / need, 4)), Fx.GOLD if lit else Color(.66, .52, .40)); if full and fmod(A.real, .3) > .2: draw_rect(Rect2(b, Vector2(bw, 4)), Color.WHITE)
 	if cost > .02 and cost < .98: draw_rect(Rect2(b + Vector2(bw * cost - 1.5, -4), Vector2(3, 12)), PAPER if lit else Color(.6, .6, .7))
-	text(Vector2(z.x * .5, b.y - (45 if not plain else 14)), Echo.NAMES[A.style], 26, PAPER, slant, 5, 1)
-	if not plain: text(Vector2(z.x * .5, b.y - 20), Echo.HOW[A.style], 17, SOFT, font, 4, 1)
-	if not plain: text(Vector2(z.x * .5, b.y + 28), _keys(), 15, SOFT, font, 4, 1)
+	text(Vector2(z.x * .5, b.y - (45 if teach else 16)), Echo.NAMES[A.style], 26, PAPER, slant, 5, 1)
+	if teach: text(Vector2(z.x * .5, b.y - 20), Echo.HOW[A.style], 17, SOFT, font, 4, 1)
+	if teach: text(Vector2(z.x * .5, b.y + 28), _keys(), 15, SOFT, font, 4, 1)
 	if lit: text(Vector2(b.x - 16, b.y + 7), A.power.title() + ": " + ("click right stick" if A.pad else "E"), 18, Fx.GOLD, font, 4, 2)
 	if full: text(Vector2(b.x + bw + 16, b.y + 7), "Twin Strike: " + ("both bumpers" if A.pad else "R"), 18, Fx.GOLD)
 	if says.size():
@@ -84,6 +86,12 @@ func _draw() -> void:
 	if kit.state == kit.DOWN: text(z * .5 - Vector2(0, 20), "Down", 72, PAPER, slant, 8, 1); text(z * .5 + Vector2(0, 26), "Fire or Dash to go again", 24, SOFT, font, 5, 1)
 
 const SOFT := Color(.78, .85, .95)
+## A dark cut-corner plate, so words can be read on any ground.
+func _back(x: float, y: float, w: float, h: float) -> void: draw_colored_polygon(_plate(Vector2(x + w * .5, y + h * .5), w * .5, h * .5, 16), Color(.055, .065, .155, .66))
+
+## How many rows the list of moves has now.
+func _to_try() -> int: var fresh_ := MOVES.filter(func(m: Array) -> bool: return ticks.has(m[0]) and A.real - ticks[m[0]] < 1.6).size(); return maxi(0, mini(4, MOVES.size() - ticks.size())) + fresh_
+
 func _keys() -> String:
 	return "D-pad: left and right change style, up changes guns, down starts or stops a run.  Start: help.  Back: sliders" if A.pad else "1 to 6: style     G: guns     " + ("V: super     C: rides     T: start a run" if A.mode == "practice" else "T: back to practice") + "     Tab: sliders     Esc: help"
 
@@ -111,7 +119,7 @@ func _menu(z: Vector2) -> void:
 	var a := x - 700; var y := top + 186; text(Vector2(a, y), "Controls", 26, Fx.GOLD); text(Vector2(a + 190, y), "Keyboard", 19, soft, font, 4); text(Vector2(a + 370, y), "Gamepad", 19, soft, font, 4)
 	for r: Array in rows: y += 33; text(Vector2(a, y), r[0], 21); text(Vector2(a + 190, y), r[1], 19, soft, font, 4); text(Vector2(a + 370, y), r[2], 19, soft, font, 4)
 	var b := x - 60; y = top + 186; text(Vector2(b, y), "Moves", 26, Fx.GOLD)
-	for m: Array in MOVES: y += 29; var q := _move(m); var done: bool = ticks.has(m[0]); text(Vector2(b, y), q[0], 20, Color(.45, 1, .8) if done else PAPER); text(Vector2(b + 190, y), q[1], 18, soft, font, 4)
+	for m: Array in MOVES: y += 27; var q := _move(m); var done: bool = ticks.has(m[0]); text(Vector2(b, y), q[0], 20, Color(.45, 1, .8) if done else PAPER); text(Vector2(b + 190, y), q[1], 18, soft, font, 4)
 	var d: Dictionary = A.dealt; var sum: float = d.gun + d.blade + d.echo + d.other; y = top + 778
 	text(Vector2(x, y), "Getting ready" if cover else "Click to play" if not A.pad else "Press A to play", 42, Color.WHITE if fmod(Time.get_ticks_msec() * .001, 1.0) < .6 else Fx.CYAN, slant, 10, 1)
 	if sum > 500: text(Vector2(x, y + 44), "Your damage: guns %d%%, blade %d%%, Echo %d%%.   Dashes toward an enemy: %d%%" % [roundi(d.gun / sum * 100), roundi(d.blade / sum * 100), roundi(d.echo / sum * 100), roundi(100.0 * A.dashes_in / maxi(A.dashes, 1))], 20, PAPER, font, 5, 1)
