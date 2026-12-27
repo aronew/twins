@@ -1,61 +1,123 @@
 extends Node3D
-## Everything that flashes, flies and fades. Shapes are quads with one shader; bits and gems are batched.
+## Everything that flashes, flies and fades: sword arcs, cuts, sparks, dust, light, afterimages, and enemies coming apart.
 
-const SH := preload("res://fx.gdshader")
-const CYAN := Color(.12, .86, 1.0); const GOLD := Color(1.0, .74, .16); const CORAL := Color(1.0, .42, .30); const WHITE := Color(1, 1, 1); const PINK := Color(1.0, .07, .33); const VIOLET := Color(.62, .42, 1.0)
-var live: Array = []        # [node, material, age, life, follow, grow_from, grow_to]
-var bits: Array = []        # [pos, vel, colour, age, life, size, spin, floor]
+const SH := preload("res://fx.gdshader"); const SLASH := preload("res://slash.gdshader"); const GHOST := preload("res://ghost.gdshader"); const BIT := preload("res://bit.gdshader")
+const Hero := preload("res://hero.gd"); const Rig := preload("res://rig.gd")
+const CYAN := Color(.16, .78, 1.0); const GOLD := Color(1.0, .60, .16); const CORAL := Color(1.0, .30, .22); const WHITE := Color(.86, .95, 1); const PINK := Color(1.0, .07, .33); const VIOLET := Color(.55, .40, 1.0); const EMBER := Color(1.0, .42, .10)
+var live: Array = []        # [node, material, age, life]
+var bits: Array = []        # [pos, vel, colour, age, life, width, kind, seed]   kind: 0 spark, 1 dust, 2 chip
 var gems: Array = []        # [pos, vel, age]
-var cam: Camera3D
-var got := 0
-var _bit := MultiMeshInstance3D.new(); var _gem := MultiMeshInstance3D.new(); var _quad := QuadMesh.new(); var _flat := PlaneMesh.new()
+var ghosts: Array = []      # [node, material, age, life]
+var wrecks: Array = []      # [pieces, age, life]   piece: [node, materials, turn axis, turn speed, vel, plane normal]
+var lamps: Array = []       # [light, left, life, strength]
+var cam: Camera3D; var got := 0; var grain: ImageTexture; var isles: Array = []   # [middle, half width, half depth, turn]
+var _spark := MultiMeshInstance3D.new(); var _chip := MultiMeshInstance3D.new(); var _quad := QuadMesh.new(); var _flat := PlaneMesh.new(); var _strip := PlaneMesh.new()
 signal gem_got
 
 func _ready() -> void:
-	_flat.size = Vector2(2, 2); _quad.size = Vector2(2, 2)
-	for q: Array in [[_bit, 700, BoxMesh.new()], [_gem, 160, PrismMesh.new()]]:
-		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.mesh = q[2]; mm.instance_count = q[1]; mm.visible_instance_count = 0
-		var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.vertex_color_use_as_albedo = true
-		var n: MultiMeshInstance3D = q[0]; n.multimesh = mm; n.material_override = m; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.custom_aabb = AABB(Vector3(-90, -30, -90), Vector3(180, 80, 180)); add_child(n)
+	var n := FastNoiseLite.new(); n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH; n.frequency = .035; n.fractal_octaves = 4; var im := n.get_seamless_image(128, 128); im.generate_mipmaps(); grain = ImageTexture.create_from_image(im)
+	_flat.size = Vector2(2, 2); _quad.size = Vector2(2, 2); _strip.size = Vector2(2, 2); _strip.subdivide_width = 47; _strip.custom_aabb = AABB(Vector3(-9, -1, -9), Vector3(18, 2, 18))
+	for q: Array in [[_spark, 900, _quad], [_chip, 260, Rig.spike(.5, 1.0, 3)]]:
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = q[2]; mm.instance_count = q[1]; mm.visible_instance_count = 0
+		var node: MultiMeshInstance3D = q[0]; node.multimesh = mm; node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; node.custom_aabb = AABB(Vector3(-90, -30, -90), Vector3(180, 80, 180)); add_child(node)
+		if node == _spark: var m := ShaderMaterial.new(); m.shader = BIT; m.set_shader_parameter("grain", grain); m.render_priority = 3; node.material_override = m
+		else: var m := StandardMaterial3D.new(); m.vertex_color_use_as_albedo = true; m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED; node.material_override = m
+	for i in 6: var l := OmniLight3D.new(); l.omni_range = 7; l.light_energy = 0; l.visible = false; l.omni_attenuation = 1.4; add_child(l); lamps.append([l, 0.0, 1.0, 0.0])
+	for i in 9:
+		var root := Node3D.new(); root.visible = false; add_child(root); var m := ShaderMaterial.new(); m.shader = GHOST; m.render_priority = 1
+		for k in 56: var g := MeshInstance3D.new(); g.material_override = m; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root.add_child(g)
+		ghosts.append([root, m, 9.0, 1.0])
 
-func _shape(mode: int, xf: Transform3D, life: float, c: Color, flat := true) -> Array:
+func _shape(mode: int, xf: Transform3D, life: float, c: Color, flat := true, power := 1.0) -> Array:
 	var n := MeshInstance3D.new(); n.mesh = _flat if flat else _quad; var m := ShaderMaterial.new(); m.shader = SH
-	m.set_shader_parameter("mode", mode); m.set_shader_parameter("tint", c); m.set_shader_parameter("seed", randf() * 6.0); m.render_priority = 2
+	m.set_shader_parameter("mode", mode); m.set_shader_parameter("tint", c); m.set_shader_parameter("seed", randf() * 6.0); m.set_shader_parameter("grain", grain); m.set_shader_parameter("power", power); m.render_priority = 2
 	n.material_override = m; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n); n.global_transform = xf
-	var a := [n, m, 0.0, life, null]; live.append(a); return a
+	var a := [n, m, 0.0, life]; live.append(a); return a
 
-## A sword arc around p, facing dir. tilt lifts one side so it reads from this camera.
-func arc(p: Vector3, dir: Vector3, reach: float, wide: float, side: float, c := CYAN, tilt := .35, life := .20) -> void:
-	var b := Basis.looking_at(dir, Vector3.UP) * Basis(Vector3.BACK, tilt * side)
-	var a := _shape(0, Transform3D(b.scaled_local(Vector3.ONE * reach), p), life, c); a[1].set_shader_parameter("arc", wide); a[1].set_shader_parameter("side", side)
+## The light of a sword swing. It uses the hero's own swing, so blade and light always agree.
+func slash(p: Vector3, dir: Vector3, swing: String, reach: float, c := CYAN, life := .26, power := 1.0) -> void:
+	var q: Array = Hero.SWINGS[swing]; var n := MeshInstance3D.new(); n.mesh = _strip; var m := ShaderMaterial.new(); m.shader = SLASH; m.render_priority = 2
+	for k: Array in [["a0", q[1]], ["a1", q[2]], ["inner", reach * .16], ["outer", reach], ["tint", c], ["seed", randf()], ["power", power], ["grain", grain]]: m.set_shader_parameter(k[0], k[1])
+	n.material_override = m; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n); n.global_transform = Transform3D(Basis.looking_at(dir, Vector3.UP) * Hero.plane(swing, dir), p + Vector3(0, q[3], 0)); live.append([n, m, 0.0, life])
 
-func line(a: Vector3, b: Vector3, w: float, c := CYAN, life := .24, mode := 1) -> void:
+func line(a: Vector3, b: Vector3, w: float, c := CYAN, life := .24, mode := 1, power := 1.0) -> void:
 	var d := b - a; if d.length() < .05: return
 	var x := d.normalized(); var y := x.cross(cam.global_basis.z).normalized() if cam else Vector3.UP
-	_shape(mode, Transform3D(Basis(x * d.length() * .5, y * w * .5, x.cross(y)), (a + b) * .5), life, c, false)
+	_shape(mode, Transform3D(Basis(x * d.length() * .5, y * w * .5, x.cross(y)), (a + b) * .5), life, c, false, power)
 
-func ring(p: Vector3, r: float, c := WHITE, life := .38) -> void: _shape(2, Transform3D(Basis().scaled(Vector3(r, 1, r)), Vector3(p.x, maxf(p.y, 0) + .06, p.z)), life, c)
+## A thin cut across something, along the way the blade went. Reads as contact.
+func slit(p: Vector3, along: Vector3, size: float, c := CYAN, life := .16) -> void:
+	var d := along.normalized() * size; var o := cam.global_basis.z * 1.2 if cam else Vector3.ZERO; line(p - d + o, p + d + o, .34 * sqrt(size), c, life, 1, 1.3)
+
+func ring(p: Vector3, r: float, c := WHITE, life := .34) -> void: _shape(2, Transform3D(Basis().scaled(Vector3(r, 1, r)), Vector3(p.x, maxf(p.y, 0) + .07, p.z)), life, c)
+func cracks(p: Vector3, r: float, c := GOLD, life := 1.5) -> void:
+	var a := _shape(8, Transform3D(Basis().scaled(Vector3(r, 1, r)), Vector3(p.x, .045, p.z)), life, c)
+	for q: Array in isles: if ((Vector2(p.x, p.z) - (q[0] as Vector2)) / Vector2(q[1], q[2])).length() < 1.05: a[1].set_shader_parameter("isle", Vector4(q[0].x, q[0].y, q[1], q[2])); a[1].set_shader_parameter("turn", q[3] * .3)
 func star(p: Vector3, r: float, c := CYAN, life := .13) -> void:
-	_shape(3, Transform3D((cam.global_basis if cam else Basis()).scaled(Vector3.ONE * r), p + (cam.global_basis.z * .8 if cam else Vector3.ZERO)), life, c, false)
+	_shape(3, Transform3D((cam.global_basis if cam else Basis()).scaled(Vector3.ONE * r * 1.35), p + (cam.global_basis.z * 1.0 if cam else Vector3.ZERO)), life, c, false)
 func warn_circle(p: Vector3, r: float, life: float) -> Array: return _shape(4, Transform3D(Basis().scaled(Vector3(r, 1, r)), p + Vector3(0, .05, 0)), life, PINK)
 func warn_lane(p: Vector3, dir: Vector3, l: float, w: float, life: float) -> Array: return _shape(5, Transform3D(Basis.looking_at(dir, Vector3.UP).scaled_local(Vector3(w * .5, 1, l * .5)), p + dir * l * .5 + Vector3(0, .05, 0)), life, PINK)
 func drop(a: Array) -> void:
 	if a.size() and is_instance_valid(a[0]): a[2] = a[3]
 
-func burst(p: Vector3, n: int, c: Color, speed := 7.0, dir := Vector3.ZERO, size := .13, up := 4.0) -> void:
-	for i in n:
-		if bits.size() > 690: return
-		var a := randf() * TAU; var v := Vector3(cos(a), 0, sin(a)) * randf_range(.3, 1.0) * speed + dir * speed * randf_range(.4, 1.2); v.y = randf_range(.3, 1.0) * up
-		bits.append([p, v, c, 0.0, randf_range(.25, .55), size * randf_range(.6, 1.4), Vector3(randf(), randf(), randf()).normalized(), true])
+func light(p: Vector3, c := CYAN, strength := 3.0, life := .12, reach := 7.0) -> void:
+	var best: Array = lamps[0]
+	for l: Array in lamps: if l[1] < best[1]: best = l
+	best[1] = life; best[2] = life; best[3] = strength; var o: OmniLight3D = best[0]; o.position = p + Vector3(0, .9, 0); o.light_color = c; o.omni_range = reach; o.visible = true; o.light_energy = strength
 
-func puff(p: Vector3, n: int, c := Color(.93, .90, .97), speed := 3.0) -> void:
+## Sparks thrown from p. With a direction they fan out along it, without one they go everywhere.
+func burst(p: Vector3, n: int, c: Color, speed := 9.0, dir := Vector3.ZERO, width := .07, up := 4.0) -> void:
 	for i in n:
-		if bits.size() > 690: return
-		var a := randf() * TAU; bits.append([p + Vector3(0, .1, 0), Vector3(cos(a), .25, sin(a)) * speed * randf_range(.5, 1.0), c, 0.0, randf_range(.25, .45), randf_range(.2, .36), Vector3.UP, false])
+		if bits.size() > 880: return
+		var v: Vector3
+		if dir == Vector3.ZERO: var a := randf() * TAU; v = Vector3(cos(a), randf_range(.1, .9) * up / maxf(speed, 1) * 1.6, sin(a)) * speed * randf_range(.35, 1.0)
+		else: v = (dir.normalized().rotated(Vector3.UP, randf_range(-.55, .55)) + Vector3(0, randf_range(-.1, .6) * up / 6.0, 0)) * speed * randf_range(.4, 1.5)
+		bits.append([p, v, c, 0.0, randf_range(.12, .34), width * randf_range(.6, 1.3), 0, randf()])
+
+func puff(p: Vector3, n: int, c := Color(.52, .60, .74), speed := 3.0) -> void:
+	for i in n:
+		if bits.size() > 880: return
+		var a := randf() * TAU; bits.append([p + Vector3(0, .15, 0), Vector3(cos(a), .18, sin(a)) * speed * randf_range(.5, 1.1), c, 0.0, randf_range(.35, .70), randf_range(.35, .70), 1, randf()])
+
+func chips(p: Vector3, n: int, c: Color, speed := 7.0, dir := Vector3.ZERO, size := .16) -> void:
+	for i in n:
+		if bits.size() > 880: return
+		var a := randf() * TAU; var v := Vector3(cos(a), 0, sin(a)) * randf_range(.3, 1.0) * speed + dir * speed * randf_range(.3, 1.1); v.y = randf_range(2, 7); bits.append([p, v, c.darkened(randf() * .4), 0.0, randf_range(.4, .8), size * randf_range(.6, 1.4), 2, randf()])
 
 func pay(p: Vector3, n: int) -> void:
 	for i in n:
-		if gems.size() < 158: var a := randf() * TAU; gems.append([p + Vector3(0, .6, 0), Vector3(cos(a) * randf_range(2, 5), randf_range(4, 7), sin(a) * randf_range(2, 5)), 0.0])
+		if gems.size() < 158: var a := randf() * TAU; gems.append([p + Vector3(0, .7, 0), Vector3(cos(a), randf_range(.2, .9), sin(a)) * randf_range(4, 9), randf() * -.08])
+
+## An afterimage of a body, exactly as it stands.
+func ghost(rig: Node3D, c := CYAN, life := .22) -> void:
+	var g: Array = ghosts[0]
+	for q: Array in ghosts: if q[2] / q[3] > g[2] / g[3]: g = q
+	var k := 0; var kids: Array = g[0].get_children()
+	for p: MeshInstance3D in rig.parts:
+		if k >= kids.size(): break
+		if p.is_visible_in_tree(): var n: MeshInstance3D = kids[k]; n.mesh = p.mesh; n.global_transform = p.global_transform; n.visible = true; k += 1
+	for i in range(k, kids.size()): kids[i].visible = false
+	g[0].visible = true; g[1].set_shader_parameter("tint", c); g[1].set_shader_parameter("k", 1.0); g[2] = 0.0; g[3] = life
+
+## The enemy comes apart. With a cut direction it falls in two along the blade; without one it is blown away whole.
+func wreck(rig: Node3D, dir: Vector3, cut := Vector3.ZERO, hot := EMBER) -> void:
+	var pieces: Array = []; var at: Vector3 = rig.global_position + Vector3(0, rig.size_ * .85, 0)
+	for s: float in [1.0, -1.0] if cut != Vector3.ZERO else [1.0]:
+		var root := Node3D.new(); add_child(root); root.global_position = at; var copy := {}
+		for m: ShaderMaterial in rig.mats.values():
+			var c: ShaderMaterial = m.duplicate(); c.set_shader_parameter("flash", 0.0); c.set_shader_parameter("pulse", Color.BLACK); c.set_shader_parameter("burn_color", hot); c.next_pass = null; c.set_shader_parameter("sliced", 1.0 if cut != Vector3.ZERO else 0.0); copy[m] = c
+		for p: MeshInstance3D in rig.parts:
+			if not p.is_visible_in_tree(): continue
+			var n := MeshInstance3D.new(); n.mesh = p.mesh; n.material_override = copy[p.material_override]; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root.add_child(n); n.global_transform = p.global_transform
+		var v := dir * randf_range(2.0, 3.5) + cut * s * 2.6 + Vector3(0, 2.4 + s * 1.2, 0) if cut != Vector3.ZERO else dir * 7.0 + Vector3(0, 4.0, 0)
+		pieces.append([root, copy.values(), (dir.cross(Vector3.UP) * -1.0 + cut * .4 * s).normalized(), (2.6 if cut != Vector3.ZERO else 7.0) * (1.0 if s > 0 else .5), v, cut * s])
+	wrecks.append([pieces, 0.0, .62 if cut != Vector3.ZERO else .42]); _planes(wrecks[-1])
+
+func _planes(w: Array) -> void:
+	for q: Array in w[0]:
+		if q[5] == Vector3.ZERO: continue
+		var root: Node3D = q[0]; var n: Vector3 = root.basis * q[5]; var pl := Vector4(n.x, n.y, n.z, n.dot(root.global_position) + .012)
+		for m: ShaderMaterial in q[1]: m.set_shader_parameter("slice", pl)
 
 func step(dt: float, home: Vector3) -> void:
 	var i := live.size() - 1
@@ -64,31 +126,61 @@ func step(dt: float, home: Vector3) -> void:
 		if a[2] >= a[3]: a[0].queue_free(); live.remove_at(i)
 		else: a[1].set_shader_parameter("t", a[2] / a[3])
 		i -= 1
+	for g: Array in ghosts:
+		if g[2] < g[3]: g[2] += dt; g[1].set_shader_parameter("k", 1.0 - g[2] / g[3]); if g[2] >= g[3]: g[0].visible = false
+	for l: Array in lamps:
+		if l[1] > 0: l[1] -= dt; l[0].light_energy = l[3] * maxf(0, l[1] / l[2]); if l[1] <= 0: l[0].visible = false
+	i = wrecks.size() - 1
+	while i >= 0:
+		var w: Array = wrecks[i]; w[1] += dt; var k: float = w[1] / w[2]
+		if k >= 1: for q: Array in w[0]: q[0].queue_free(); 
+		if k >= 1: wrecks.remove_at(i); i -= 1; continue
+		for q: Array in w[0]:
+			var root: Node3D = q[0]; q[4].y -= 15 * dt; q[4] *= 1.0 - 1.6 * dt; root.global_position += q[4] * dt; root.rotate(q[2], q[3] * dt)
+			for m: ShaderMaterial in q[1]: m.set_shader_parameter("burn", smoothstep(.30, 1.0, k))
+		_planes(w); i -= 1
 	i = bits.size() - 1
 	while i >= 0:
 		var b: Array = bits[i]; b[3] += dt
 		if b[3] >= b[4]: bits[i] = bits[-1]; bits.pop_back()
 		else:
-			if b[7]: b[1].y -= 20 * dt
-			else: b[1] *= maxf(0, 1 - 5 * dt)
+			if b[6] == 0: b[1] *= maxf(0, 1 - 5.5 * dt); b[1].y -= 12 * dt
+			elif b[6] == 1: b[1] *= maxf(0, 1 - 4.5 * dt)
+			else: b[1].y -= 24 * dt
 			b[0] += b[1] * dt
-			if b[7] and b[0].y < .06 and b[0].y > -.4 and b[1].y < 0: b[0].y = .06; b[1] = Vector3(b[1].x * .5, -b[1].y * .35, b[1].z * .5)
+			if b[6] != 1 and b[0].y < .05 and b[0].y > -.4 and b[1].y < 0: b[0].y = .05; b[1] = Vector3(b[1].x * .6, -b[1].y * .35, b[1].z * .6)
 		i -= 1
-	var mm := _bit.multimesh; mm.visible_instance_count = bits.size()
-	for k in bits.size():
-		var b: Array = bits[k]; var left: float = 1.0 - b[3] / b[4]; mm.set_instance_transform(k, Transform3D(Basis(b[6], b[3] * 14.0).scaled(Vector3.ONE * b[5] * left), b[0])); mm.set_instance_color(k, b[2])
-	i = gems.size() - 1
+	_draw_bits(); i = gems.size() - 1
 	while i >= 0:
-		var g: Array = gems[i]; g[2] += dt
-		if g[2] < .45: g[1].y -= 16 * dt
-		else: g[1] = g[1].lerp((home + Vector3(0, .8, 0) - g[0]).normalized() * (8 + (g[2] - .45) * 34), minf(1, dt * 12))
+		var g: Array = gems[i]; g[2] += dt; var to: Vector3 = home + Vector3(0, .9, 0) - g[0]
+		if g[2] < .22: g[1] *= maxf(0, 1 - 7 * dt)
+		else: g[1] = g[1].lerp(to.normalized() * (10 + (g[2] - .22) * 60), minf(1, dt * 11))
 		g[0] += g[1] * dt
-		if g[2] < .45: g[0].y = maxf(g[0].y, .2)
-		if g[2] > .45 and g[0].distance_to(home + Vector3(0, .8, 0)) < .6 or g[2] > 3: gems.remove_at(i); got += 1; gem_got.emit()
+		if g[2] > .22 and to.length() < .7 or g[2] > 2.5: gems.remove_at(i); got += 1; gem_got.emit()
 		i -= 1
-	mm = _gem.multimesh; mm.visible_instance_count = gems.size()
-	for k in gems.size(): mm.set_instance_transform(k, Transform3D(Basis(Vector3.UP, gems[k][2] * 7).scaled(Vector3(.24, .34, .16)), gems[k][0])); mm.set_instance_color(k, GOLD)
+
+func _draw_bits() -> void:
+	var z := cam.global_basis.z if cam else Vector3.BACK; var b0 := cam.global_basis if cam else Basis(); var n := 0; var c := 0; var mm := _spark.multimesh; var cm := _chip.multimesh
+	for b: Array in bits:
+		var left: float = 1.0 - b[3] / b[4]
+		if b[6] == 2:
+			if c < 260: cm.set_instance_transform(c, Transform3D(Basis(Vector3(b[7], 1, 1 - b[7]).normalized(), b[3] * 16.0 + b[7] * 9).scaled(Vector3.ONE * b[5] * minf(1, left * 2.5)), b[0])); cm.set_instance_color(c, b[2]); c += 1
+			continue
+		if n >= 890: continue
+		if b[6] == 0: _streak(mm, n, b[0], b[1], b[5] * left, clampf(b[1].length() * .035, .10, .9), z)
+		else: mm.set_instance_transform(n, Transform3D(b0.scaled_local(Vector3.ONE * b[5] * (1.7 - left * .9)), b[0]))
+		mm.set_instance_color(n, b[2]); mm.set_instance_custom_data(n, Color(float(b[6]), minf(1, left * 1.6), b[7], b[7] * 3.7)); n += 1
+	for g: Array in gems:
+		if n >= 890: break
+		_streak(mm, n, g[0], g[1], .085, clampf(g[1].length() * .022, .10, .6), z); mm.set_instance_color(n, GOLD); mm.set_instance_custom_data(n, Color(0, 1, 0, 0)); n += 1
+	mm.visible_instance_count = n; cm.visible_instance_count = c
+
+func _streak(mm: MultiMesh, n: int, p: Vector3, v: Vector3, w: float, l: float, z: Vector3) -> void:
+	var x := v.normalized() if v.length() > .05 else Vector3.RIGHT; var y := x.cross(z); y = y.normalized() if y.length() > .01 else Vector3.UP; mm.set_instance_transform(n, Transform3D(Basis(x * l, y * w, z), p - x * l * .6))
 
 func clear() -> void:
 	for a: Array in live: a[0].queue_free()
-	live.clear(); bits.clear(); gems.clear()
+	for w: Array in wrecks: for q: Array in w[0]: q[0].queue_free()
+	for g: Array in ghosts: g[2] = 9.0; g[0].visible = false
+	for l: Array in lamps: l[1] = 0.0; l[0].visible = false
+	live.clear(); bits.clear(); gems.clear(); wrecks.clear()

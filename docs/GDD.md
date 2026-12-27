@@ -73,16 +73,18 @@ You pick one style before each run. A style decides **how Echo fights**. The but
 |---|---|---|---|---|
 | **Crossfire** | Stays where you dashed from and shoots what you aim at | An enemy is caught between you | Trade places | The base design above |
 | **Blade Dance** | Your cuts and dash slashes mark enemies | You mark a whole crowd first | Echo races back along your path and cuts every marked enemy at once | **In** |
-| **Ricochet** | Holds up a mirror. Shots that hit Echo bounce to the nearest enemy | You land trick shots | Trade places to change the angle | Idea |
-| **Thread** | A string links you both and tangles what it sweeps over | You circle a group | The string snaps tight and yanks them together | Idea |
-| **Encore** | Repeats your last three seconds of moves and attacks | Past you and present you hit the same enemy | Jump back to where you were | Idea |
-| **Tag Team** | Kicks enemies back to you | You keep the rally going | Echo spikes the enemy into the ground | Idea |
+| **Ricochet** | Deflects every shot you fire at them with their blade, into the nearest enemy | You land trick shots | Trade places to change the angle | In the arena |
+| **Thread** | A glowing wire links you both and tangles what it sweeps over | You circle a group | The wire pulls tight and yanks them together | In the arena |
+| **Encore** | Repeats your last three seconds of moves and attacks | Past you and present you hit the same enemy | Jump back to where you were | In the arena |
+| **Relay** | Cuts through the enemy you lifted, then it is your turn. You trade cuts in the air | You keep your turns coming | Both of you cut through it at once | In the arena |
 
-Three ideas would be shared by every style. None is decided yet:
+Echo is always **violet** and you are always **cyan**, so you can tell whose cut or bullet it is without looking for the body.
+
+Three ideas would be shared by every style. All are in the arena, none is decided yet:
 
 - **Slipstream.** Dash through a bullet at the last moment and the world slows for a beat, while Echo stays out twice as long.
 - **Ring-outs.** Enemies can be knocked off the island. Heavy ones need their armour cracked first.
-- **Twin Strike.** Fighting your style's way fills a meter. Spend it on one huge attack together, shown as a manga panel.
+- **Twin Strike.** Fighting your style's way fills a meter. Spend it on one huge attack together: the world goes dark and still, both of you vanish, a cut crosses every enemy on screen, and they all come apart at once. Under 1.3 seconds.
 
 ---
 
@@ -115,11 +117,11 @@ This is the first thing we build and the last thing we stop tuning.
 
 | Setting | Start value | Why |
 |---|---|---|
-| Run speed | 7.5 m/s | Crosses the screen in about 2.3 s |
-| Time to full speed | 0.06 s | Feels instant, still has a hint of weight |
+| Run speed | 8 m/s | Quick, with room for a dash to feel quicker |
+| Time to full speed | 0.05 s | Feels instant, still has a hint of weight |
 | Time to stop | 0.05 s | You stop where you meant to |
 | Turning | Instant | Weight belongs in the animation, never in the controls |
-| Dash | 5 m in 0.16 s | Longer than any normal enemy is wide |
+| Dash | 5 m in 0.13 s | Longer than any normal enemy is wide |
 | Dash charges | 2, each back in 0.9 s | Two lets you go in and get out |
 | Invulnerable during dash | First 0.13 s | Generous, but you can still dash into trouble |
 | Speed after a dash | 1.4x, fading over 0.15 s | Chained dashes flow together |
@@ -145,10 +147,10 @@ Leaps are forgiving: 0.12 s of grace after leaving the edge, and if you would la
 | Event | Response |
 |---|---|
 | Every shot | Muzzle flash for 2 frames, gun kick, 0.05 m camera nudge backwards, tiny pitch change in the sound |
-| Bullet hits enemy | White flash for 0.05 s, small squash, sparks away from the hit. **No freeze**, because rapid-fire guns would stutter |
+| Bullet hits enemy | Pale blue flash for 0.05 s, a jolt away from the shot, sparks. **No freeze**, because rapid-fire guns would stutter |
 | Crossfire | 0.04 s freeze, bright two-note chime, a cyan line joins the two impact points |
-| Third cut, or a slam | 0.05 s freeze, a painted slash or crater, dust and grass thrown outwards |
-| Enemy dies | 0.05 s freeze, body breaks into 4 to 6 chunky pieces, gems fly out and home in on you |
+| Third cut, or a slam | 0.05 s freeze, a gold arc or glowing cracks, dust and stone thrown outwards |
+| Enemy dies | By blade: it splits along the line of your cut, with glowing edges, and burns away. By gun: it is thrown and burns away. Gems fly out and home in on you |
 | Last enemy in a fight | 0.35 s of slow motion and a gentle zoom |
 | You get hit | 0.1 s freeze, nearby bullets are cleared, 1 s of safety, colour drains for a moment |
 | Near miss | A bullet passing close makes a soft whoosh, so dodging feels good even when nothing connects |
@@ -179,6 +181,7 @@ While you cut, Echo keeps shooting whatever you are cutting. So a blade on one s
 | Move | How | What happens |
 |---|---|---|
 | **Cut** | Tap Blade, up to three times | Two quick slashes, then an upward one that launches the enemy |
+| **Air combo** | Keep pressing Blade after the launch | You follow it up: three cuts in the air, then one that drives it into the ground |
 | **Dash slash** | Blade during a dash | One long cut through everything in your path |
 | **Slam** | Hold Blade | Hop up and crash down where you aim, with a shockwave |
 | **Meteor** | Blade while leaping between islands | The slam, much bigger. The longer the leap, the wider the crater |
@@ -188,7 +191,7 @@ While you cut, Echo keeps shooting whatever you are cutting. So a blade on one s
 
 | Combo | Press | What happens |
 |---|---|---|
-| **Gun-cut** | Blade, Blade, Fire | A point-blank blast ends the slashes, throws the enemy, and slides you back to safety |
+| **Gun-cut** | Blade, Blade, Fire. A dash slash counts as the first Blade | A point-blank blast ends the slashes, throws the enemy, and slides you back to safety |
 | **Juggle** | Blade x3, hold Fire | The launch puts it in the air, and your bullets keep it there |
 | **Spike** | Juggle, Dash, Blade | You appear above it and smash it down into its friends |
 | **Pinball** | Slam, Fire | The shockwave pops small enemies up, and charged shots knock them into each other |
@@ -196,10 +199,11 @@ While you cut, Echo keeps shooting whatever you are cutting. So a blade on one s
 
 | Setting | Start value | Why |
 |---|---|---|
-| First cut lands | 0.07 s after the press | Feels instant |
-| Three cuts | 30, 30, 50 damage in 0.75 s | About 145 a second. More than a gun, because it is riskier |
+| First cut lands | 0.045 s after the press | Feels instant |
+| Three cuts | 30, 30, 50 damage in under 0.5 s | Far more than a gun, because it is riskier |
 | Reach | 2.2 m, in a 120° arc | Generous, so near misses still hit |
-| Step in | Up to 1.5 m toward the enemy | You never swing at air next to a target |
+| Step in | A blink up to 5 m to the enemy you aim at | One press always connects, so a fight never stops to walk |
+| Flow | A blade kill gives a dash back and a burst of speed | Killing is how you keep moving |
 | Slam | 80 damage, 3 m wide | Clears a space around you |
 | Meteor | 80 to 160 damage, 3 to 5 m wide | Rewards arriving in style |
 
@@ -209,7 +213,18 @@ While you cut, Echo keeps shooting whatever you are cutting. So a blade on one s
 - Cuts freeze only the enemy and the blade, for 0.05 s. The world freezes for the launch, the slam, and the last cut of a Blade Dance.
 - Only small and standard enemies can be launched. Heavy ones must be dazed first.
 - A launched enemy keeps its shadow on the floor under it. Without that, height is unreadable from this camera.
-- Slash trails are big, bright, and hand-painted. The hero is small on screen, so the slash has to carry the drama. They are never pink.
+- Slash trails are big and bright, and follow the blade exactly. The hero is small on screen, so the slash has to carry the drama. They are never pink.
+
+### Rules for effects
+
+The first version of the arena looked cheesy. These rules came out of fixing that:
+
+- **No words, stars, or comic panels over the action.** The hit has to sell itself.
+- **Every effect follows something real:** the blade's path, the push of a hit, the ground breaking.
+- **Fast in, slow out.** A slash is at full size on its first frame, then thins away.
+- **Never cover the enemy.** A hit tints it and jolts it. You always see what you hit.
+- **Colour has meaning.** Cyan is you, violet is Echo, gold is a finisher, orange is a kill, pink is danger.
+- **The body leads.** Hips, chest, and arm swing before the blade does. Ears, tail, and scarf arrive last.
 
 ### Bullet language
 
@@ -426,7 +441,7 @@ Two Coral Canopy scenes in Godot: one all 3D, one painted. The painted one match
 
 ### Milestone 1: Prove the feel. *Built, waiting for players*
 
-Grey boxes only: [`prototypes/arena`](../prototypes/arena/README.md). It has running, dashing, leaping, Echo, two guns, the blade, every combo in section 5, all six fighting styles, Twin Strike, three enemies, a practice ground, waves, and live sliders for the numbers in sections 4 and 5.
+Simple shapes, finished motion: [`prototypes/arena`](../prototypes/arena/README.md). It has running, dashing, leaping, Echo, two guns, the blade, every combo in section 5, all six fighting styles, Twin Strike, three enemies, a practice ground, waves, and live sliders for the numbers in sections 4 and 5.
 
 [Watch the 31-second clip](images/arena_clip.mp4). It is scripted, so it shows what each move does, not how it feels.
 
@@ -434,6 +449,9 @@ Grey boxes only: [`prototypes/arena`](../prototypes/arena/README.md). It has run
 - The slam also pops standard enemies, only lower than small ones, so it always has a visible result.
 - The slam wipes nearby bullets, so the arena has no bomb. If nobody misses the bomb, cut it.
 - A third, small enemy was added, because slams and Pinball need a crowd.
+- The first version looked cheesy in places and had dead time between moves. The hero, animation, effects, camera, sounds, and pacing were rebuilt, and section 5 now has rules for effects.
+- One press of Blade now carries you to an enemy up to 5 m away, and a blade kill gives back a dash. Fights no longer stop to walk.
+- Tag Team became Relay. Kicking an enemy back and forth read as volleyball, so you now take turns cutting through it.
 
 **Still to decide by playing:** which styles to keep. Six was right for trying, and probably too many to finish.
 
@@ -496,8 +514,7 @@ Not in the plan. Parked here so they aren't lost.
 
 - A cat captain who ferries you to secret islands
 - Weather that changes a whole run: high wind lengthens leaps, thunder strikes tall things
-- Photo mode with manga panel frames and sound-effect lettering
+- Photo mode with manga panel frames
 - A daily run where everyone gets the same islands
 - Scarves as the main cosmetic, since the scarf is always on screen
-- Kill-streak splash panels, like a manga page tearing across the screen
 - A rival pair of twins who hunt you mid-run

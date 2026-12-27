@@ -9,18 +9,15 @@ var rig: Node3D; var kind := "mite"; var pos := Vector3.ZERO; var vel := Vector3
 var hp := 60.0; var full := 60.0; var r := .42; var give := 1.0
 var state := ARRIVE; var st := 0.0; var wait := 1.0; var facing := Vector3.LEFT; var aim := Vector3.LEFT; var turn := 0; var shots_left := 0; var orbit := 1.0
 var gone := false; var idle := false; var turret := false; var home := Vector3.ZERO; var armour := false
-var gun_in := 0.0; var dazed := 0.0; var flash := 0.0; var stunned := 0.0; var air_t := 0.0; var air_hits := 0; var spiked := false; var spike_dmg := 80.0
+var gun_in := 0.0; var dazed := 0.0; var stunned := 0.0; var air_t := 0.0; var air_hits := 0; var spiked := false; var spike_dmg := 80.0
 var seen := {}          # who hit it last, when, and from where: this is how a Crossfire is spotted
 var marks := 0; var mark_t := 0.0; var tangled := 0.0; var ball := {}; var bump := 0.0; var popped := false; var warned: Array = []
-var stars: Node3D; var loop: MeshInstance3D
+var stunt := 0.0; var fizz := 0.0
 
 func setup(arena, kind_: String, at: Vector3) -> void:
 	A = arena; kind = kind_; pos = at; home = at; var k: Array = KINDS[kind]; full = k[0] * T.v.foe_hp; hp = full; r = k[1]; give = k[3]; armour = kind == "shell"
 	rig = Rig.new(); add_child(rig); rig.build(kind); wait = randf_range(.5, 1.6); orbit = 1.0 if randf() < .5 else -1.0; visible = false; position = pos
-	stars = Node3D.new(); add_child(stars); stars.position.y = 1.0 + r * 1.35; stars.visible = false
-	for i in 3: var s := MeshInstance3D.new(); s.mesh = Rig.box(.17, .17, .17); s.material_override = Rig.paint(Color(1, .84, .25)); s.position = Vector3(cos(i * TAU / 3), 0, sin(i * TAU / 3)) * (r * .75 + .1); s.rotation = Vector3(.7, .7, 0); stars.add_child(s)
-	loop = MeshInstance3D.new(); var tm := TorusMesh.new(); tm.inner_radius = r * 1.02; tm.outer_radius = r * 1.18; loop.mesh = tm; loop.material_override = Rig.see_through(Color(.2, .95, 1, .9)); loop.position.y = r * .8; loop.visible = false; add_child(loop)
-	A.fx.ring(pos, r * 2.2, Fx.VIOLET, .55)
+	A.fx.ring(pos, r * 2.4, Fx.VIOLET, .6)
 
 func waiting() -> bool: return state == ARRIVE
 func up() -> bool: return pos.y > .3
@@ -35,14 +32,15 @@ func hurt(dmg: float, how: String, from: Vector3, who: String) -> bool:
 	if gone or waiting() or state == FALLING: return false
 	var to_it := from - pos; to_it.y = 0
 	if armour and how in ["shot", "loaded", "cut"] and dazed <= 0 and to_it.length() > .01 and facing.dot(to_it.normalized()) > .30:
-		A.sfx.play("clang", .7, 1.0, .08, .05); A.fx.burst(center() + facing * r, 3, Color(1, 1, .85), 5, facing); rig.squash(.25)
+		A.sfx.play("clang", .7, 1.0, .08, .05); A.fx.burst(center() + facing * (r + .3), 5, Fx.GOLD, 12, facing, .05); A.fx.star(center() + facing * (r + .4), .7, Fx.WHITE, .08); rig.jolt(-facing, 2)
 		_cross(who, to_it)   # the shield still takes the crossfire: that is what cracks it
 		return false
 	var blade := how in ["cut", "slash", "mark"]
 	if blade and dazed > 0: dmg *= T.v.daze_cut; A.score(.3)
 	if _cross(who, to_it): dmg *= T.v.cross_dmg
-	A.count(how, who, minf(dmg, hp)); hp -= dmg; heavy = how != "shot" and how != "thread"; flash = .07 if heavy else .035; rig.squash(.55 if blade or how == "slam" else .25)
-	if hp <= 0: die((-to_it).normalized() if to_it.length() > .01 else facing, how); return true
+	A.count(how, who, minf(dmg, hp)); hp -= dmg; var heavy := how != "shot" and how != "thread"; var away := (-to_it).normalized() if to_it.length() > .01 else facing
+	if how != "thread": rig.flash(.40 if heavy else .22, Color(.75, .93, 1.0)); rig.jolt(away, (15.0 if heavy else 2.4) * clampf(give, .3, 1.0)); rig.squash(.5 if heavy else .0); A.landed()
+	if hp <= 0: die(away, how, who); return true
 	if how == "shot" or how == "loaded":
 		gun_in += dmg
 		if gun_in >= T.v.daze_at * full and dazed <= 0: daze(T.v.daze_time); A.did("daze", pos)
@@ -58,7 +56,7 @@ func _cross(who: String, to_it: Vector3) -> bool:
 	return true
 
 func crack() -> void:
-	armour = false; rig.plate.visible = false; A.fx.burst(center() + facing * r, 18, Color(.85, .9, 1), 9, facing, .22); A.sfx.play("crack"); A.call_out("ARMOUR CRACKED", pos, Fx.GOLD); daze(T.v.daze_time); A.freeze(.05)
+	armour = false; rig.plate.visible = false; A.fx.chips(center() + facing * (r + .4), 22, Color(.62, .67, .82), 9, facing, .30); A.fx.burst(center() + facing * r, 18, Fx.GOLD, 18, facing, .07); A.fx.light(pos + facing * 2, Fx.GOLD, 5, .16); A.sfx.play("crack"); daze(T.v.daze_time); A.freeze(.06); A.punch = maxf(A.punch, .5)
 
 func daze(t: float) -> void:
 	dazed = maxf(dazed, t); gun_in = 0; _calm(); A.sfx.play("daze", .8, 1.0, .02, .08)
@@ -75,15 +73,24 @@ func push(v: Vector3) -> void: vel += v * give * (1.6 if up() else 1.0) * (2.2 i
 
 ## A charged shot: a shove on the ground, a pinball in the air.
 func fling(v: Vector3) -> void:
-	if up() and popped and light(): vel = v.normalized() * maxf(v.length() * 1.5, 12)
+	if up() and popped and light(): vel = _toward_a_friend(v.normalized()) * maxf(v.length() * 1.7, 15); vy = maxf(vy, 1.0)
 	elif up(): push(v * .12)
 	else: push(v)
+
+## If a friend is roughly that way, go straight for it.
+func _toward_a_friend(d: Vector3) -> Vector3:
+	var best := d; var near_ := 7.0
+	for f: Node3D in A.foes:
+		if f == self or f.gone or f.waiting(): continue
+		var to: Vector3 = f.pos - pos; to.y = 0
+		if to.length() < near_ and d.dot(to.normalized()) > .25: near_ = to.length(); best = to.normalized()
+	return best
 
 func launch(v: float) -> bool:
 	if gone or not light(): return false
 	_calm(); vy = v * (.8 if kind == "shell" else 1.0); pos.y = maxf(pos.y, .05); air_t = 0; air_hits = 0; return true
 
-func hang(t: float) -> void: vy = maxf(vy, 1.5); stunned = maxf(stunned, t)
+func hang(t: float) -> void: vy = maxf(vy, 1.5 if pos.y < 2.0 else .2); stunned = maxf(stunned, t)
 
 func lift() -> void:
 	if not up() or spiked: return
@@ -99,24 +106,28 @@ func mark() -> void:
 
 func tangle() -> void:
 	if gone or waiting() or tangled > 0 and tangled > 2.0 or up(): return
-	if tangled <= 0: A.sfx.play("mark", .7, .8); A.fx.star(center(), .7)
+	if tangled <= 0: A.sfx.play("mark", .7, .8); A.fx.burst(center(), 6, Fx.CYAN, 8, Vector3.ZERO, .05)
 	tangled = 2.6; stunned = maxf(stunned, .15)
 
-func die(dir: Vector3, how: String) -> void:
+## A blade leaves two halves. Anything else blows it away whole.
+func die(dir: Vector3, how: String, who := "kit") -> void:
 	if gone: return
-	gone = true; _calm(); visible = false; var c := Color(.24, .40, .66) if kind == "mite" else Color(.50, .24, .52) if kind == "beetle" else Color(.30, .38, .58)
+	gone = true; _calm(); visible = false; var c := Color(.34, .30, .52) if kind == "mite" else Color(.52, .24, .42) if kind == "beetle" else Color(.34, .40, .60); var n := 5 if kind == "mite" else 10 if kind == "beetle" else 22
 	if how != "ring":
-		var n := 7 if kind == "mite" else 14 if kind == "beetle" else 26
-		A.fx.burst(center(), n, c, 8, dir, .16 + r * .16, 7); A.fx.burst(center(), int(n * .5), c.lightened(.5), 9, dir, .10, 7); A.fx.star(center(), .9 + r * 1.1, Fx.WHITE, .12); A.fx.ring(pos, .8 + r * 1.6); A.fx.pay(pos, 2 if kind == "mite" else 5 if kind == "beetle" else 12)
-	A.sfx.play("pop", 1.0, 1.35 if kind == "mite" else 1.0 if kind == "beetle" else .7, .08, .02); A.freeze(.05 if kind != "mite" else .03); A.kick(dir * .14); A.killed(self)
+		var blade := how in ["cut", "slash", "mark", "twin", "kick"]; rig.show(); rig.flash(0); visible = true; A.fx.wreck(rig, dir, A.cut_plane if blade else Vector3.ZERO); visible = false
+		A.fx.burst(center(), n * 2, Fx.EMBER, 13 + r * 5, dir, .07); A.fx.burst(center(), n, Fx.EMBER, 8, Vector3.ZERO, .06, 6); A.fx.chips(center(), n if not blade else int(n * .4), c, 5, dir, .12 + r * .10); A.fx.light(pos, Fx.EMBER, 3 + r * 2, .16); A.fx.puff(pos, 3 if kind == "mite" else 6, Color(.40, .42, .58), 2 + r * 2)
+		if not blade: A.fx.ring(pos, 1.0 + r * 1.8, Fx.EMBER, .26)
+		A.fx.pay(pos, 2 if kind == "mite" else 5 if kind == "beetle" else 12)
+		if blade and who == "kit" and how != "mark": A.kit.flow()
+	A.sfx.play("pop", .9, 1.3 if kind == "mite" else 1.0 if kind == "beetle" else .7, .08, .02); A.freeze(.05 if kind != "mite" else .03); A.kick(dir * .12); A.killed(self)
 
 # --- moving
 
 func step(dt: float) -> void:
-	st += dt; flash -= dt; stunned -= dt; mark_t -= dt; bump -= dt; tangled = maxf(0, tangled - dt)
+	st += dt; stunned -= dt; mark_t -= dt; bump -= dt; tangled = maxf(0, tangled - dt)
 	if mark_t <= 0: marks = 0
 	if state == ARRIVE:
-		if st > .6: state = MOVE; st = 0; visible = true; rig.squash(1); A.fx.puff(pos, 5)
+		if st > .6: state = MOVE; st = 0; visible = true; rig.squash(1); A.fx.puff(pos, 4); A.fx.ring(pos, r * 2.2, Fx.VIOLET, .22); A.fx.light(pos, Fx.VIOLET, 2.5, .14)
 		return
 	if state == FALLING:
 		vy -= 34 * dt; pos.y += vy * dt; pos += vel * dt * .5
@@ -136,7 +147,7 @@ func _physics(dt: float) -> void:
 		if pos.y <= 0:
 			pos.y = 0; vy = 0; popped = false
 			if spiked:
-				spiked = false; A.shock(pos, 3.0, spike_dmg, "slam", 5.0, false, self); vel *= .15
+				spiked = false; A.shock(pos, 3.0, spike_dmg, "slam", 5.0, false, self); vel *= .15; A.fx.cracks(pos, 2.4, Fx.GOLD)
 				if A.ground(pos) >= 0: hurt(spike_dmg, "slam", pos, "kit")
 			elif A.ground(pos) >= 0: A.fx.puff(pos, 4); stunned = maxf(stunned, .35); rig.squash(.8)
 			if gone: return
@@ -150,7 +161,7 @@ func _physics(dt: float) -> void:
 			if d.length() < r + f.r + .1:
 				bump = .22; f.bump = .22; var v := vel; vel *= .45
 				if popped and up(): A.did("pinball", pos)
-				f.push(v * .8 / maxf(f.give, .3)); A.fx.star((center() + f.center()) * .5, 1.0, Fx.GOLD); A.sfx.play("kick", .9, 1.2)
+				f.push(v * .8 / maxf(f.give, .3)); A.fx.star((center() + f.center()) * .5, 1.1, Fx.GOLD, .10); A.fx.burst((center() + f.center()) * .5, 12, Fx.GOLD, 16, v.normalized()); A.sfx.play("kick", .9, 1.2)
 				if f.up() or f.kind == "mite": f.launch(4.5); f.popped = popped
 				f.hurt(40, "bowl", pos, "bowl"); hurt(20, "bowl", f.pos, "bowl"); break
 		if gone: return
@@ -172,7 +183,6 @@ func _go(want: Vector3, dt: float) -> void:
 	var v: Vector3 = (want + push_).limit_length(1.4) * KINDS[kind][2] * T.v.foe_speed * (.22 if tangled > 0 else 1.0)
 	pos = A.push_out(A.keep_on(pos, pos + v * dt, .3, false), r * .8); _shown = v
 var _shown := Vector3.ZERO
-var heavy := false
 
 func _turn(to: Vector3, dt: float, rate: float) -> void:
 	to.y = 0
@@ -197,7 +207,7 @@ func _think(dt: float) -> void:
 			else:
 				_turn(to, dt, 1.5)
 				if same: _go(facing * (1.0 if far > 3 else .2), dt)
-				if wait <= 0 and far < 9 and facing.dot(to) > .95 and same and A.may_attack(self): _begin(.75); warned = A.fx.warn_lane(pos, facing, 8.5, 2.2, .75 * T.v.warn)
+				if wait <= 0 and far < 9 and facing.dot(to) > .95 and same and A.may_attack(self): _begin(.90); warned = A.fx.warn_lane(pos, facing, 8.5, 2.2, .90 * T.v.warn)
 		WARN:
 			if kind != "shell" and st < wait_for * .7: _turn(to, dt, 8); aim = facing
 			if st >= wait_for: state = STRIKE; st = 0; warned = []; _strike(to)
@@ -231,19 +241,34 @@ func _strike(to: Vector3) -> void:
 	elif kind == "mite": aim = to; A.sfx.play("swing", .4, 1.5)
 	else: A.sfx.play("dash", .9, .6)
 
-func _spit(d: Vector3, diamond: bool) -> void: A.shots.foe_fire(pos + d * (r + .25), d, diamond); A.sfx.play("foe", .8, 1.25 if diamond else 1.0, .05, .05); A.fx.puff(pos + d * r + Vector3(0, .5, 0), 1, Color(1, .75, .85))
+func _spit(d: Vector3, diamond: bool) -> void: A.shots.foe_fire(pos + d * (r + .25), d, diamond); A.sfx.play("foe", .8, 1.25 if diamond else 1.0, .05, .05); A.fx.star(pos + d * (r + .1) + Vector3(0, .6, 0), .55, Fx.PINK, .08); rig.jolt(-d, 1.5)
 
 func _touch(extra: float) -> void:
 	var d: Vector3 = A.kit.pos - pos; d.y = 0
 	if d.length() < r + extra + .2 and A.kit.pos.y < .7: A.kit.hurt(pos)
 
 func show_body(dt: float) -> void:
-	if gone or waiting(): return
-	position = pos; var glow := state == WARN and fmod(st, .16) < .08
-	rig.lit(2 if flash > 0 and heavy else 1 if flash > 0 or glow else 0); rig.face(facing if not up() else facing, dt, 18)
-	var tumble := air_t * 7.0 if up() and not spiked else 0.0
-	if ball.size(): tumble = ball.t * 14.0
-	rig.pose(dt, _shown if not up() else Vector3.ZERO, -.35 * clampf(st / maxf(wait_for, .01), 0, 1) if state == WARN else 0.0, -1, 1, tumble if light() else 0.0)
-	if dazed > 0 and not up(): rig.body.rotation.z = sin(A.clock * 9) * .13
-	stars.visible = dazed > 0; stars.rotation.y += dt * 5; loop.visible = tangled > 0; loop.rotation.y += dt * 4
+	if gone: return
+	if waiting():   # drops in from above, fast
+		visible = st > .44; position = pos + Vector3(0, maxf(0, 1 - (st - .44) / .16) * 9, 0)
+		if visible: rig.pose(dt, Vector3.ZERO, 0, 0)
+		return
+	position = pos; var warn := clampf(st / maxf(wait_for, .01), 0, 1) if state == WARN else 0.0; rig.face(facing, dt, 18)
+	# tumbles when thrown into the air, leans into being carried
+	var tumble := 0.0
+	if ball.size(): stunt += dt * float(ball.get("spin", 4.0)); tumble = stunt
+	elif up() and light(): stunt += dt * (3.0 if vy > 0 else 5.0) * (0.0 if stunned > 0 and air_hits == 0 and vy < 2 else 1.0); tumble = stunt
+	else: stunt = 0
+	if spiked: tumble = 1.2
+	rig.pose(dt, _shown if not up() else Vector3.ZERO, warn if state == WARN else .35 if dazed > 0 or tangled > 0 else 0.0, tumble)
+	var c := Color.BLACK
+	if state == WARN: c = Fx.PINK * (.25 + .9 * warn * warn) if fmod(st, .10) < .06 or warn < .6 else Color.BLACK
+	elif state == STRIKE and kind != "beetle": c = Fx.PINK * .8
+	elif dazed > 0: c = Fx.CYAN * (.35 + .35 * absf(sin(A.clock * 13 + orbit)))
+	elif tangled > 0: c = Fx.CYAN * .30
+	c.a = 1; rig.tell("pulse", c); rig.eye.set_shader_parameter("color", Fx.PINK if attacking() else Color(1, .42, .10) if dazed <= 0 else Color(.2, .3, .4))
+	if dazed > 0:   # its nerves are sparking
+		rig.head.rotation = Vector3(.35, sin(A.clock * 5) * .35, 0); fizz -= dt
+		if fizz <= 0: fizz = randf_range(.05, .14); A.fx.burst(center() + Vector3(randf() - .5, .5, randf() - .5) * r, 2, Fx.CYAN, 6, Vector3.ZERO, .045, 5)
+	else: rig.head.rotation = rig.head.rotation.lerp(Vector3.ZERO, minf(1, dt * 12))
 	if turret: rig.scale = Vector3.ONE * 1.1

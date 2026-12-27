@@ -1,133 +1,116 @@
 extends Node3D
-## Bodies made of plain shapes. Forward is -Z. "kit" is used for the hero and the twin; the rest are enemies.
+## Bodies. Forward is -Z. Each one owns its materials, so it can flash, glow, be sliced and burn away on its own.
+## This file builds and moves the enemies. The hero and the twin add a skeleton in hero.gd.
 
-const INK := Color(0.11, 0.08, 0.2)
-static var _mats := {}
-static var _white: StandardMaterial3D; static var _soft: StandardMaterial3D
-var parts: Array[MeshInstance3D] = []
-var ghost := false
-var body: Node3D; var head: Node3D; var arms: Array[Node3D] = []; var legs: Array[Node3D] = []; var guns: Array[Node3D] = []
-var blade: Node3D; var plate: Node3D; var tail: Array[Node3D] = []
-var _lit := 0; var _walk := 0.0; var _squash := 0.0; var _tail_at: Array[Vector3] = []
+const BODY := preload("res://body.gdshader"); const LINE := preload("res://outline.gdshader")
+static var _mesh := {}
+var mats := {}; var parts: Array[MeshInstance3D] = []; var rim := Color(.55, .75, 1.0); var rim_power := .55
+var body: Node3D; var head: Node3D; var plate: Node3D; var legs: Array[Node3D] = []; var eye: ShaderMaterial; var size_ := 1.0
+var _walk := 0.0; var _squash := 0.0; var _lean := Vector3.ZERO; var _lean_v := Vector3.ZERO; var _flash := 0.0; var _flash_c := Color.WHITE; var _was := {}
 
-static func paint(c: Color) -> StandardMaterial3D:
-	if _mats.has(c): return _mats[c]
-	var m := StandardMaterial3D.new(); m.albedo_color = c; m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON; m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED; m.roughness = 0.4
-	var o := StandardMaterial3D.new(); o.albedo_color = c.lerp(INK, .82); o.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; o.cull_mode = BaseMaterial3D.CULL_FRONT; o.grow = true; o.grow_amount = .028
-	m.next_pass = o; _mats[c] = m; return m
+# --- shapes
 
-static func see_through(c: Color) -> StandardMaterial3D:
-	var key := Color(c.r, c.g, c.b, .5)
-	if _mats.has(key): return _mats[key]
-	var m := StandardMaterial3D.new(); m.albedo_color = c; m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
-	_mats[key] = m; return m
+## A shape turned on a lathe: points of (radius, height). flat gives it hard facets.
+static func lathe(p: Array, n := 14, flat := false) -> Mesh:
+	var key := str(p) + str(n) + str(flat)
+	if _mesh.has(key): return _mesh[key]
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); st.set_smooth_group(-1 if flat else 0)
+	for i in p.size() - 1:
+		for k in n:
+			var a := TAU * k / n; var b := TAU * (k + 1) / n; var q: Array = [Vector3(cos(a) * p[i][0], p[i][1], sin(a) * p[i][0]), Vector3(cos(b) * p[i][0], p[i][1], sin(b) * p[i][0]), Vector3(cos(b) * p[i + 1][0], p[i + 1][1], sin(b) * p[i + 1][0]), Vector3(cos(a) * p[i + 1][0], p[i + 1][1], sin(a) * p[i + 1][0])]
+			if p[i][0] > 0: for v: int in [0, 1, 2]: st.add_vertex(q[v])
+			if p[i + 1][0] > 0: for v: int in [0, 2, 3]: st.add_vertex(q[v])
+	st.generate_normals(); var m := st.commit(); _mesh[key] = m; return m
 
-func add(to: Node3D, mesh: Mesh, c: Color, at := Vector3.ZERO, turn := Vector3.ZERO, size := Vector3.ONE) -> MeshInstance3D:
-	var m := MeshInstance3D.new(); m.mesh = mesh; m.position = at; m.rotation_degrees = turn; m.scale = size
-	m.material_override = see_through(c.lerp(Color(.25, .95, .95), .72) * Color(1, 1, 1, .62)) if ghost else paint(c)
-	if ghost: m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	to.add_child(m); parts.append(m); return m
+static func box(x: float, y: float, z: float) -> Mesh:
+	var key := "box%s,%s,%s" % [x, y, z]
+	if not _mesh.has(key): var m := BoxMesh.new(); m.size = Vector3(x, y, z); _mesh[key] = m
+	return _mesh[key]
 
-func joint(to: Node3D, at: Vector3) -> Node3D:
-	var n := Node3D.new(); n.position = at; to.add_child(n); return n
+static func spike(r: float, h: float, n := 5) -> Mesh: return lathe([[0, 0], [r, .0], [r * .82, h * .30], [0, h]], n, true)
+static func ball(r: float, n := 14) -> Mesh: return lathe([[0, -r], [r * .5, -r * .866], [r * .866, -r * .5], [r, 0], [r * .866, r * .5], [r * .5, r * .866], [0, r]], n)
 
-static func ball(r: float) -> SphereMesh: var m := SphereMesh.new(); m.radius = r; m.height = r * 2; m.radial_segments = 20; m.rings = 10; return m
-static func pill(r: float, h: float) -> CapsuleMesh: var m := CapsuleMesh.new(); m.radius = r; m.height = h; m.radial_segments = 14; m.rings = 5; return m
-static func box(x: float, y: float, z: float) -> BoxMesh: var m := BoxMesh.new(); m.size = Vector3(x, y, z); return m
-static func cone(r: float, h: float, top := 0.0, n := 12) -> CylinderMesh: var m := CylinderMesh.new(); m.bottom_radius = r; m.top_radius = top; m.height = h; m.radial_segments = n; m.rings = 1; return m
+func mat(c: Color, glow := 0.0, line := true) -> ShaderMaterial:
+	var key := [c, glow, line]
+	if mats.has(key): return mats[key]
+	var m := ShaderMaterial.new(); m.shader = BODY; m.set_shader_parameter("color", c); m.set_shader_parameter("glow", glow); m.set_shader_parameter("rim", rim); m.set_shader_parameter("rim_power", rim_power if glow <= 0 else 0.0)
+	if line and glow <= 0: var o := ShaderMaterial.new(); o.shader = LINE; o.set_shader_parameter("color", c.lerp(Color(.03, .02, .08), .85)); m.next_pass = o
+	mats[key] = m; return m
+
+func add(to: Node3D, mesh: Mesh, m: ShaderMaterial, at := Vector3.ZERO, turn := Vector3.ZERO, size := Vector3.ONE) -> MeshInstance3D:
+	var n := MeshInstance3D.new(); n.mesh = mesh; n.position = at; n.rotation_degrees = turn; n.scale = size; n.material_override = m; to.add_child(n); parts.append(n); return n
+
+func joint(to: Node3D, at: Vector3) -> Node3D: var n := Node3D.new(); n.position = at; to.add_child(n); return n
+
+## Tell every material the same thing: flash, pulse, slice, burn.
+func tell(what: String, v: Variant) -> void:
+	if _was.get(what) == v: return
+	_was[what] = v
+	for m: ShaderMaterial in mats.values():
+		m.set_shader_parameter(what, v)
+		if m.next_pass: (m.next_pass as ShaderMaterial).set_shader_parameter(what, v)
+
+# --- enemies
 
 func build(kind: String) -> void:
 	body = joint(self, Vector3.ZERO)
 	match kind:
-		"kit": _kit()
 		"mite": _mite()
 		"beetle": _beetle()
 		"shell": _shell()
-	if kind == "kit" and not ghost:
-		for i in 5:
-			var s := MeshInstance3D.new(); s.mesh = box(.20 - i * .02, .15 - i * .018, .07); s.material_override = paint(Color(.95, .27, .28)); s.top_level = true; add_child(s); tail.append(s); _tail_at.append(Vector3.ZERO)
 
-func _kit() -> void:
-	var cream := Color(1.0, .89, .68); var teal := Color(.12, .55, .53); var orange := Color(.96, .6, .16); var steel := Color(.36, .43, .58)
-	add(body, pill(.27, .74), teal, Vector3(0, .66, 0))
-	add(body, box(.46, .46, .26), orange, Vector3(0, .74, .30)); add(body, box(.30, .16, .08), Color(.75, .4, .1), Vector3(0, .66, .46))
-	head = joint(body, Vector3(0, 1.12, -.03))
-	add(head, ball(.37), cream, Vector3(0, .08, 0), Vector3.ZERO, Vector3(1.06, .94, 1)); add(head, ball(.16), Color(1, .96, .86), Vector3(0, -.02, -.33), Vector3.ZERO, Vector3(1, .75, 1)); add(head, ball(.055), INK, Vector3(0, .05, -.47))
-	for s: float in [-1.0, 1.0]:
-		add(head, ball(.062), INK, Vector3(.17 * s, .13, -.31), Vector3.ZERO, Vector3(.8, 1.3, .6))
-		var ear := joint(head, Vector3(.21 * s, .30, .03)); ear.rotation_degrees = Vector3(8, 0, -17 * s)
-		add(ear, cone(.17, .62), cream, Vector3(0, .27, 0), Vector3.ZERO, Vector3(1, 1, .55)); add(ear, cone(.10, .40), Color(.98, .55, .48), Vector3(0, .22, -.06), Vector3.ZERO, Vector3(1, 1, .4)); add(ear, cone(.062, .22), Color(.35, .2, .2), Vector3(0, .50, 0), Vector3.ZERO, Vector3(1, 1, .6))
-		var leg := joint(body, Vector3(.13 * s, .38, 0)); add(leg, pill(.09, .36), cream, Vector3(0, -.17, 0)); add(leg, box(.16, .10, .25), Color(.45, .28, .2), Vector3(0, -.33, -.04)); legs.append(leg)
-		var arm := joint(body, Vector3(.33 * s, .86, -.02)); add(arm, pill(.075, .36), cream, Vector3(0, -.03, -.14), Vector3(80, 0, 0)); arms.append(arm)
-		var gun := joint(arm, Vector3(0, -.02, -.34)); add(gun, box(.13, .17, .44), steel, Vector3(0, .05, -.12)); add(gun, box(.09, .09, .16), Color(.3, .85, .95), Vector3(0, .06, -.40)); add(gun, box(.09, .20, .11), Color(.4, .24, .2), Vector3(0, -.08, .04)); guns.append(gun)
-	var scarf := TorusMesh.new(); scarf.inner_radius = .15; scarf.outer_radius = .33; scarf.rings = 16; scarf.ring_segments = 8; add(body, scarf, Color(.95, .27, .28), Vector3(0, .95, 0))
-	blade = joint(body, Vector3(0, .78, 0)); var edge := joint(blade, Vector3(.1, 0, -.42))
-	add(edge, box(.08, .08, .30), Color(.35, .22, .22)); add(edge, box(.30, .06, .07), Color(1, .8, .3), Vector3(0, 0, -.17)); add(edge, box(.06, .15, 1.05), Color(.86, .98, 1), Vector3(0, 0, -.72)); add(edge, cone(.075, .26, 0, 4), Color(.86, .98, 1), Vector3(0, 0, -1.36), Vector3(-90, 0, 0), Vector3(.55, 1, 1)); blade.visible = false
-
-func _bug(legs_n: int, spread: float, high: float, c: Color) -> void:
-	for i in legs_n * 2:
-		var s := -1.0 if i % 2 else 1.0; var a := (float(floori(i / 2.0)) / maxf(legs_n - 1, 1) - .5) * 1.5
-		var j := joint(body, Vector3(0, high, 0)); j.rotation.y = a * s; add(j, pill(.07 * spread, .62 * spread), c, Vector3(.48 * spread * s, .06, 0), Vector3(0, 0, 62 * s)); add(j, cone(.075 * spread, .5 * spread), c.darkened(.25), Vector3(.76 * spread * s, -.12, 0), Vector3(180, 0, 0)); legs.append(j)
+func _leg(at: Vector3, turn: float, side: float, out: float, high: float, m: ShaderMaterial, thick: float) -> void:
+	var j := joint(body, at); j.rotation.y = turn; j.set_meta("turn", turn); j.set_meta("side", side)
+	var knee := Vector3(out * .55 * side, high, 0); var foot := Vector3(out * side, -at.y, 0)
+	for q: Array in [[Vector3.ZERO, knee, [[0, 0], [thick, .02], [thick * .8, 1], [0, 1.02]]], [knee, foot, [[0, 0], [thick * 1.15, .04], [thick * .5, .6], [0, 1]]]]:
+		var d: Vector3 = q[1] - q[0]; var n := add(j, lathe(q[2], 6, true), m, q[0]); n.basis = Basis(Quaternion(Vector3.UP, d.normalized())).scaled_local(Vector3(1, d.length(), 1))
+	legs.append(j)
 
 func _mite() -> void:
-	var c := Color(.24, .40, .66); _bug(2, .55, .28, Color(.20, .26, .46))
-	add(body, ball(.36), c, Vector3(0, .38, 0), Vector3.ZERO, Vector3(1, .85, 1.15)); head = joint(body, Vector3(0, .42, -.3)); add(head, ball(.13), Color(1, .9, .45), Vector3(0, .02, -.04)); add(head, ball(.06), INK, Vector3(0, .02, -.15))
-	for s: float in [-1.0, 1.0]: add(head, cone(.05, .24), Color(.95, .85, .8), Vector3(.13 * s, -.12, -.12), Vector3(-110, 0, 0))
+	size_ = .45; var c := mat(Color(.30, .27, .46)); var dark := mat(Color(.15, .13, .26)); var pale := mat(Color(.72, .70, .84)); eye = mat(Color(1, .42, .10), 1.3)
+	for s: float in [-1.0, 1.0]: _leg(Vector3(.12 * s, .30, -.14), .5 * s, s, .52, .22, dark, .045); _leg(Vector3(.12 * s, .30, .14), -.5 * s, s, .52, .24, dark, .045)
+	add(body, lathe([[0, -.46], [.15, -.36], [.29, -.06], [.25, .14], [.12, .34], [0, .42]], 8, true), c, Vector3(0, .36, 0), Vector3(-90, 0, 0), Vector3(1, 1, .72))
+	for i in 3: add(body, spike(.085 - i * .012, .34 - i * .05, 4), dark, Vector3(0, .50 - i * .02, .02 + i * .15), Vector3(42 + i * 8, 0, 0), Vector3(.5, 1, 1))
+	head = joint(body, Vector3(0, .36, -.34)); add(head, box(.20, .035, .05), eye, Vector3(0, .06, -.02))
+	for s: float in [-1.0, 1.0]: add(head, spike(.05, .34, 4), pale, Vector3(.11 * s, -.05, .02), Vector3(-96, 14 * s, 0))
 
 func _beetle() -> void:
-	_bug(3, .85, .42, Color(.62, .38, .40)); var c := Color(.50, .24, .52)
-	add(body, ball(.62), c, Vector3(0, .62, .08), Vector3.ZERO, Vector3(1, .86, 1.12)); add(body, box(.10, .5, 1.2), c.darkened(.45), Vector3(0, .88, .10), Vector3(6, 0, 0)); head = joint(body, Vector3(0, .58, -.56)); add(head, ball(.30), c.darkened(.3)); add(head, ball(.17), Color(1, .87, .35), Vector3(0, .06, -.2)); add(head, ball(.075), INK, Vector3(0, .06, -.35))
-	for q: Array in [[-.18, .5, 22.0], [.2, .4, -20.0], [0.0, .62, 0.0]]: add(body, cone(.15, q[1], 0, 6), Color(.72, .62, 1), Vector3(q[0], 1.14 + q[1] * .3, .16), Vector3(12, 0, q[2]))
+	size_ = .75; var c := mat(Color(.50, .22, .40)); var dark := mat(Color(.20, .11, .24)); var pale := mat(Color(.86, .74, .70)); eye = mat(Color(1, .42, .10), 1.3)
+	for s: float in [-1.0, 1.0]: _leg(Vector3(.26 * s, .50, -.34), .7 * s, s, .78, .30, dark, .075); _leg(Vector3(.30 * s, .50, .04), 0, s, .84, .34, dark, .075); _leg(Vector3(.26 * s, .50, .40), -.7 * s, s, .78, .32, dark, .075)
+	add(body, lathe([[0, -.72], [.30, -.60], [.52, -.15], [.46, .22], [.26, .52], [0, .60]], 10, true), dark, Vector3(0, .60, .06), Vector3(-90, 0, 0), Vector3(1, 1, .78))
+	for s: float in [-1.0, 1.0]: add(body, lathe([[0, -.78], [.26, -.62], [.42, -.12], [.34, .26], [0, .44]], 9, true), c, Vector3(.17 * s, .72, .12), Vector3(-90, 0, 5 * s), Vector3(.86, 1, .86))
+	for q: Array in [[0.0, .62, .02, .13], [-.22, .42, .26, .10], [.22, .46, .24, .10], [0.0, .40, .46, .09]]: add(body, spike(q[3], q[1], 5), eye, Vector3(q[0], .98, q[2]), Vector3(24, 0, -q[0] * 90))
+	head = joint(body, Vector3(0, .56, -.52)); add(head, lathe([[0, -.16], [.24, -.08], [.22, .12], [0, .28]], 8, true), dark, Vector3.ZERO, Vector3(-90, 0, 0), Vector3(1, 1, .8))
+	add(head, spike(.10, .62, 5), pale, Vector3(0, .08, -.16), Vector3(-52, 0, 0)); add(head, spike(.06, .26, 5), pale, Vector3(0, .42, -.52), Vector3(-10, 0, 0))
+	for s: float in [-1.0, 1.0]: add(head, box(.11, .04, .05), eye, Vector3(.13 * s, .05, -.18), Vector3(0, -26 * s, 14 * s))
 
 func _shell() -> void:
-	_bug(3, 1.2, .5, Color(.42, .40, .52)); var c := Color(.30, .38, .58)
-	add(body, ball(.98), c, Vector3(0, .72, .1), Vector3.ZERO, Vector3(1.05, .82, 1.1)); add(body, ball(.62), Color(1, .72, .38), Vector3(0, .74, .66), Vector3.ZERO, Vector3(1, .8, .75))   # soft back: the weak side
-	head = joint(body, Vector3(0, .52, -.86)); add(head, ball(.34), c.darkened(.3)); add(head, ball(.13), Color(1, .87, .35), Vector3(-.14, .1, -.24)); add(head, ball(.13), Color(1, .87, .35), Vector3(.14, .1, -.24))
-	plate = joint(body, Vector3(0, .9, -1.12)); add(plate, box(2.1, 1.35, .22), Color(.82, .86, .95)); add(plate, box(.34, 1.05, .3), Color(1, .76, .3)); add(plate, box(1.7, .22, .3), Color(1, .76, .3))
-	for s: float in [-1.0, 1.0]: add(plate, box(.5, 1.2, .2), Color(.7, .75, .88), Vector3(1.2 * s, 0, .17), Vector3(0, -38 * s, 0))
+	size_ = 1.1; var c := mat(Color(.27, .33, .50)); var dark := mat(Color(.14, .16, .28)); var metal := mat(Color(.70, .74, .86)); eye = mat(Color(1, .42, .10), 1.3)
+	for s: float in [-1.0, 1.0]: _leg(Vector3(.45 * s, .72, -.50), .6 * s, s, 1.0, .34, dark, .13); _leg(Vector3(.50 * s, .72, .06), 0, s, 1.06, .38, dark, .13); _leg(Vector3(.45 * s, .72, .58), -.6 * s, s, 1.0, .36, dark, .13)
+	add(body, lathe([[0, -.95], [.48, -.82], [.88, -.20], [.80, .34], [.46, .80], [0, .90]], 10, true), c, Vector3(0, .86, 0), Vector3(-90, 0, 0), Vector3(1, 1, .80))
+	for i in 3: add(body, lathe([[0, -.1], [.80 - i * .12, -.08], [.74 - i * .12, .10], [0, .16]], 9, true), dark, Vector3(0, 1.18 + i * .10, -.18 + i * .26), Vector3(-12 + i * 12, 0, 0), Vector3(1, 1, .5))
+	add(body, ball(.42, 9), eye, Vector3(0, .90, .66), Vector3.ZERO, Vector3(1.1, .9, .7))   # the hot core on its back: the weak side
+	head = joint(body, Vector3(0, .66, -.86)); add(head, box(.42, .05, .08), eye, Vector3(0, .12, -.12))
+	plate = joint(body, Vector3(0, .95, -1.12)); add(plate, box(1.10, 1.45, .16), metal); add(plate, box(.10, 1.30, .20), eye); add(plate, spike(.30, .60, 4), metal, Vector3(0, .62, 0), Vector3.ZERO, Vector3(1.5, 1, .35))
+	for s: float in [-1.0, 1.0]: add(plate, box(.70, 1.25, .14), mat(Color(.55, .59, .74)), Vector3(.82 * s, -.02, .20), Vector3(0, -36 * s, 0)); add(plate, box(.62, .07, .20), eye, Vector3(.82 * s, .30, .19), Vector3(0, -36 * s, 0))
 
-## White flash when hit; pink glow while about to attack.
-func lit(on: int) -> void:
-	if on == _lit: return
-	_lit = on
-	if not _white:
-		_white = StandardMaterial3D.new(); _white.albedo_color = Color.WHITE; _white.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_soft = _white.duplicate(); _soft.albedo_color = Color(1, 1, 1, .45); _soft.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	for p in parts: p.material_overlay = _white if on == 2 else _soft if on == 1 else null
+# --- reacting and moving
 
+func flash(k: float, c := Color.WHITE) -> void: _flash = maxf(_flash, k); _flash_c = c
 func squash(k: float) -> void: _squash = maxf(_squash, k)
+## A blow from outside: the body is thrown over in that direction and swings back.
+func jolt(dir: Vector3, k: float) -> void: var d := dir.rotated(Vector3.UP, -rotation.y); _lean_v += Vector3(d.z, 0, -d.x) * k
 
 func face(dir: Vector3, dt := 1.0, quick := 1000.0) -> void:
-	if dir.length_squared() > .0001: rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z), minf(1.0, dt * quick))
+	if dir.length_squared() > .0001: rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z), 1.0 - exp(-dt * quick))
 
-## Legs, bounce, lean and squash. vel is on the floor; cut is -1, or 0 to 1 through a swing; side is which way it swings.
-func pose(dt: float, vel: Vector3, stretch := 0.0, cut := -1.0, side := 1.0, spin := 0.0) -> void:
-	var sp := vel.length(); _walk += dt * sp * 2.1; _squash = move_toward(_squash, 0, dt * 4.0)
-	var step := sin(_walk) * clampf(sp / 5.0, 0, 1)
-	for i in legs.size(): legs[i].rotation.x = step * (1.0 if i % 2 else -1.0) * (.95 if arms.size() else .5)
-	var q := _squash * .45 - stretch * .3
-	body.scale = Vector3(1 + q, 1 - q, 1 + q * .5 + stretch * .55); body.position.y = absf(cos(_walk)) * .10 * clampf(sp / 5.0, 0, 1)
-	var here := vel.rotated(Vector3.UP, -rotation.y); body.rotation = Vector3(clampf(here.z * .022, -.3, .3) + spin, 0, clampf(-here.x * .022, -.25, .25))
-	if head: head.rotation.x = -body.rotation.x * .5
-	if blade:
-		blade.visible = cut >= 0
-		if cut >= 0:
-			var k := 1.0 - pow(1.0 - clampf(cut * 1.6, 0, 1), 3.0); body.rotation.y = side * (1.15 - 2.0 * k); blade.rotation = Vector3(0, side * (1.0 - 2.3 * k), side * .25)
-			arms[1].rotation = blade.rotation; arms[0].rotation = Vector3(.6, .3, 0)
-		else:
-			for a in arms: a.rotation = a.rotation.lerp(Vector3.ZERO, minf(1, dt * 22))
-	for g in guns: g.position.z = move_toward(g.position.z, -.34, dt * 2.2); g.rotation.x = move_toward(g.rotation.x, 0, dt * 6)
-	if tail.size() and dt > 0:
-		var at := body.global_transform * Vector3(0, .98, .30); var back := global_basis.z
-		for i in tail.size():
-			var want := (at if i == 0 else _tail_at[i - 1]) + back * .10 + Vector3(0, sin(_walk * .9 - i * .9) * .02 * minf(sp, 6) - .02 * i * (1.0 - minf(sp / 6, 1)), 0)
-			if _tail_at[i].distance_squared_to(want) > 9: _tail_at[i] = want
-			_tail_at[i] = _tail_at[i].lerp(want, minf(1, dt * (34 - i * 4)))
-			var from := at if i == 0 else _tail_at[i - 1]; _tail_at[i] = from + (_tail_at[i] - from).limit_length(.42); var d := _tail_at[i] - from; var l := maxf(d.length(), .02)
-			tail[i].global_transform = Transform3D(Basis.looking_at(d.normalized() if d.length() > .01 else back, Vector3.UP).scaled_local(Vector3(1, 1, (l + .10) / .07)), from + d * .5)
+func pose(dt: float, vel: Vector3, coil := 0.0, tumble := 0.0) -> void:
+	var sp := vel.length(); _walk += dt * (sp * 5.0 / maxf(size_, .3) * .55); _squash = move_toward(_squash, 0, dt * 6.0); var go := clampf(sp / 2.0, 0, 1)
+	for i in legs.size():
+		var a := _walk + (PI if (i + int(i / 2.0)) % 2 else 0.0); var l := legs[i]; var s: float = l.get_meta("side"); l.rotation.y = float(l.get_meta("turn")) + sin(a) * .42 * go * s; l.rotation.z = maxf(0, cos(a)) * .38 * go * s + coil * .25 * s
+	_spring(dt); var q := _squash * .35
+	body.scale = Vector3(1 + q, 1 - q, 1 + q); body.position = Vector3(0, absf(sin(_walk)) * .04 * go - coil * size_ * .22, coil * size_ * .35); body.rotation = _lean + Vector3(tumble + coil * .22, 0, sin(_walk) * .05 * go)
 
-func kick(which: int) -> void:
-	if which < guns.size(): guns[which].position.z = -.16; guns[which].rotation.x = .5
-
-func muzzle(which: int) -> Vector3: return guns[which].global_transform * Vector3(0, .06, -.52)
-
+func _spring(dt: float) -> void:
+	for i in 2: _lean_v += (-_lean * 520.0 - _lean_v * 17.0) * dt * .5; _lean = (_lean + _lean_v * dt * .5).limit_length(1.0)
+	_flash = move_toward(_flash, 0, dt * 11.0); tell("flash", snappedf(clampf(_flash, 0, 1), .05)); if _flash > 0: tell("flash_color", _flash_c)

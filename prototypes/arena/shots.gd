@@ -13,7 +13,7 @@ func _ready() -> void:
 		else: var m := PlaneMesh.new(); m.size = Vector2(2, 2); mm.mesh = m
 		mm.instance_count = q[1]; mm.visible_instance_count = 0
 		var mat := ShaderMaterial.new(); mat.shader = preload("res://shot.gdshader") if q[0] == _mm else preload("res://fx.gdshader")
-		if q[0] == _sh: mat.set_shader_parameter("mode", 6); mat.set_shader_parameter("tint", Color(.13, .09, .25, .42))
+		if q[0] == _sh: mat.set_shader_parameter("mode", 6); mat.set_shader_parameter("tint", Color(.01, .02, .07, .55))
 		var n: MultiMeshInstance3D = q[0]; n.multimesh = mm; n.material_override = mat; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.custom_aabb = AABB(Vector3(-90, -30, -90), Vector3(180, 80, 180)); add_child(n)
 
 func fire(p: Vector3, v: Vector3, dmg: float, who: String, from: Vector3, hot: bool) -> void:
@@ -29,11 +29,11 @@ func step(dt: float, foe_dt: float) -> void:
 		var b: Array = mine[i]; b[0] += b[1] * dt; b[2] -= dt; var dead: bool = b[2] <= 0
 		if not dead:
 			for w: Array in A.blocks:
-				if Vector2(b[0].x - w[0].x, b[0].z - w[0].z).length() < w[1] + .05: dead = true; A.fx.burst(b[0], 3, Color(1, .95, .85), 4); break
+				if Vector2(b[0].x - w[0].x, b[0].z - w[0].z).length() < w[1] + .05: dead = true; A.fx.burst(b[0], 4, Fx.CYAN, 9, -b[1].normalized(), .05); break
 		if not dead and echo.on and A.style == "bounce" and b[5] == "kit" and not b[8] and Vector2(b[0].x - echo.pos.x, b[0].z - echo.pos.z).length() < 1.0:
 			var f: Node3D = A.closest(echo.pos, 16.0)
 			if f:
-				var d: Vector3 = f.pos - echo.pos; d.y = 0; b[0] = echo.pos + Vector3(0, .8, 0) + d.normalized() * .5; b[1] = d.normalized() * b[1].length() * 1.15; b[2] = .7; b[4] *= T.v.bounce_dmg; b[8] = true; b[3] = 3; b[5] = "echo"; b[6] = echo.pos; echo.ping()
+				var d: Vector3 = f.pos - echo.pos; d.y = 0; b[0] = echo.pos + Vector3(0, .8, 0) + d.normalized() * .5; b[1] = d.normalized() * b[1].length() * 1.15; b[2] = .7; b[4] *= T.v.bounce_dmg; b[8] = true; b[3] = 3; b[5] = "echo"; b[6] = echo.pos; echo.ping(d.normalized())
 		if not dead:
 			for f: Node3D in A.foes:
 				if f.gone or f.waiting() or f.ball.size() and f.ball.to == "kit" and false: continue
@@ -42,11 +42,11 @@ func step(dt: float, foe_dt: float) -> void:
 					dead = true; var d: Vector3 = b[1].normalized(); d.y = 0
 					var how := "loaded" if b[7] else "shot"
 					if f.hurt(b[4], how, b[6], b[5]):
-						A.fx.burst(b[0], 5 if b[7] else 3, Fx.GOLD if b[7] else Color(.7, .97, 1), 7, d, .11); A.fx.star(b[0], .85 if b[7] else .48, Fx.GOLD if b[7] else Fx.CYAN, .09); A.sfx.play("tick", .55, 1.0, .12, .03)
+						A.fx.burst(b[0], 9 if b[7] else 4, Fx.GOLD if b[7] else Fx.CYAN, 15 if b[7] else 11, d, .06 if b[7] else .045); A.fx.star(b[0], 1.2 if b[7] else .62, Fx.GOLD if b[7] else Fx.CYAN, .08); A.sfx.play("tick", .55, 1.0, .12, .03)
 						if b[7]: f.fling(d * T.v.load_push); A.sfx.play("kick", .5, 1.3)
 						else: f.push(d * (.9 if A.guns.has("clap") else .45))
 						f.lift()
-						if b[8]: A.score(1); A.did("style", f.pos, "TRICK SHOT")
+						if b[8]: A.score(1); A.did("style", f.pos)
 					break
 				# bend up toward an enemy in the air, so juggling looks right
 				elif f.pos.y > .4 and dx * dx + dz * dz < 9: b[0].y = lerpf(b[0].y, f.pos.y + f.r * .8, minf(1, dt * 24))
@@ -63,10 +63,10 @@ func step(dt: float, foe_dt: float) -> void:
 			if Vector2(e[0].x - w[0].x, e[0].z - w[0].z).length() < w[1] + .08: dead = true; A.fx.burst(e[0], 3, Fx.PINK, 3)
 		if e[3] == 4:
 			for f: Node3D in A.foes:
-				if not f.gone and not f.waiting() and Vector2(e[0].x - f.pos.x, e[0].z - f.pos.z).length() < f.r + .3: dead = true; f.hurt(70, "slam", e[0] - e[1], "kit"); f.push(e[1].normalized() * 8); A.fx.star(e[0], 1.1); A.sfx.play("cut", .8, 1.3); break
+				if not f.gone and not f.waiting() and Vector2(e[0].x - f.pos.x, e[0].z - f.pos.z).length() < f.r + .3: dead = true; f.hurt(70, "slam", e[0] - e[1], "kit"); f.push(e[1].normalized() * 8); A.fx.star(e[0], 1.4, Fx.WHITE); A.fx.burst(e[0], 14, Fx.CYAN, 17, e[1].normalized()); A.sfx.play("cut", .8, 1.3); break
 		elif not dead:
 			var d := Vector2(e[0].x - kit.pos.x, e[0].z - kit.pos.z).length()
-			if echo.on and A.style == "bounce" and e[3] == 1 and Vector2(e[0].x - echo.pos.x, e[0].z - echo.pos.z).length() < 1.0: _send_back(e, echo.pos); echo.ping()
+			if echo.on and A.style == "bounce" and e[3] == 1 and Vector2(e[0].x - echo.pos.x, e[0].z - echo.pos.z).length() < 1.0: _send_back(e, echo.pos); echo.ping(e[1].normalized())
 			elif d < .50:
 				if kit.can_be_hit(): dead = true; kit.hurt(e[0])
 				elif kit.state == kit.DASH and not kit.slip_done: kit.slip_done = true; A.slipstream(e[0])
@@ -83,7 +83,7 @@ func cut_back(p: Vector3, dir: Vector3, reach: float) -> bool:
 	for e: Array in theirs:
 		if e[3] != 1: continue
 		var d: Vector3 = e[0] - p; d.y = 0
-		if d.length() < reach and (d.length() < .9 or dir.dot(d.normalized()) > .2): _send_back(e, p); any = true; A.fx.star(e[0], 1.1); A.sfx.play("clang", 1.0, 1.25); A.kick(dir * .15)
+		if d.length() < reach and (d.length() < .9 or dir.dot(d.normalized()) > .2): _send_back(e, p); any = true; A.fx.star(e[0], 1.5, Fx.WHITE, .12); A.fx.burst(e[0], 12, Fx.CYAN, 18, e[1].normalized()); A.fx.light(e[0], Fx.CYAN, 3, .1); A.sfx.play("clang", 1.0, 1.25); A.kick(dir * .15)
 	return any
 
 func cut_line(a: Vector3, b: Vector3) -> void:
@@ -97,12 +97,12 @@ func clear_near(p: Vector3, r: float) -> void:
 func show_all() -> void:
 	var cam: Camera3D = A.cam; var b := cam.global_basis; var n := 0; var mm := _mm.multimesh; var sm := _sh.multimesh; var s := 0
 	for e: Array in theirs:
-		var r := .30 if e[3] == 0 else .40
+		var r := .56 if e[3] == 0 else .70
 		mm.set_instance_transform(n, Transform3D(b.scaled_local(Vector3.ONE * r), e[0])); mm.set_instance_custom_data(n, Color(e[3], 0, 0, 0)); n += 1
 		if A.ground(e[0]) >= 0: sm.set_instance_transform(s, Transform3D(Basis().scaled(Vector3(.24, 1, .24)), Vector3(e[0].x, .03, e[0].z))); s += 1
 	for m: Array in mine:
-		var x: Vector3 = m[1].normalized(); var y := x.cross(b.z).normalized(); var l := .95 if m[7] else .62; var w := .27 if m[7] else .155
-		mm.set_instance_transform(n, Transform3D(Basis(x * l, y * w, b.z), m[0] - x * l * .4)); mm.set_instance_custom_data(n, Color(m[3], 0, 0, 0)); n += 1
+		var x: Vector3 = m[1].normalized(); var y := x.cross(b.z).normalized(); var l := 1.15 if m[7] else .80; var w := .34 if m[7] else .19
+		mm.set_instance_transform(n, Transform3D(Basis(x * l, y * w, b.z), m[0] - x * l * .4)); mm.set_instance_custom_data(n, Color(m[3], 1.0 if m[5] == "echo" else 0.0, 0, 0)); n += 1
 		if n > 690: break
 	mm.visible_instance_count = n
 	for f: Node3D in A.foes:
