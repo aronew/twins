@@ -163,7 +163,8 @@ func _land_cut() -> void:
 ## What a blade does where it meets a body: a thin cut of light, sparks thrown along the swing, and a flash on the floor.
 func contact(f: Node3D, d: Vector3, name_: String, c := Fx.CYAN) -> void:
 	var q: Array = Hero.SWINGS[name_]; var along: Vector3 = Basis.looking_at(d, Vector3.UP) * Hero.plane(name_, d) * Vector3(signf(q[2] - q[1]), 0, 0)
-	var out := (along + d * .7).normalized(); var big := 1.0 if c != A.echo.HUE else .62; A.fx.gush(f.center() - out * f.r * .3, out, (.95 + f.r * .8) * big); A.fx.bleed(f.center(), (5 + f.r * 5) * big * big, out, 9, .062 + f.r * .025); A.sfx.play("splat", .5, 1.25 - f.r * .3, .12, .05)
+	var out := (along + d * .7).normalized(); var big := 1.0 if c != A.echo.HUE else .62; if f.dry: A.fx.burst(f.center(), int(12 * big), Fx.GOLD, 16, out, .07, 9); A.fx.chips(f.center(), int(5 * big), Color(.55, .42, .30), 8, out, .16); A.sfx.play("clang", .5, .9, .12, .05)
+	else: A.fx.gush(f.center() - out * f.r * .3, out, (.95 + f.r * .8) * big); A.fx.bleed(f.center(), (5 + f.r * 5) * big * big, out, 9, .062 + f.r * .025); A.sfx.play("splat", .5, 1.25 - f.r * .3, .12, .05)
 	A.fx.slit(f.center(), along, 1.3 + f.r * 1.2, Fx.WHITE if c == Fx.CYAN else c); A.fx.burst(f.center(), 9, c, 15, (along + d * .5).normalized(), .06, 3); A.fx.light(f.pos, c, 2.6, .10)
 
 func load_up(n: int) -> void: loaded = mini(int(T.v.load_max), loaded + n)
@@ -205,6 +206,7 @@ func start_dash(d: Vector3) -> void:
 	pos.y = 0; pos = A.back_on(pos); from = pos; st = 0; A.note_dash(pos, dir)
 	var plan: Dictionary = A.plan_dash(pos, dir); dir = plan.dir; to = plan.to; span = from.distance_to(to); missed = plan.missed
 	A.echo.appear(from)
+	if not plan.leap and is_instance_valid(A.boss) and A.boss.wave_near(pos): plan.leap = true; to = A.push_out(to, .4); span = maxf(.1, from.distance_to(to))   # over the ring on the floor
 	if plan.leap:
 		state = LEAP; dur = span / T.v.leap_speed; high = T.v.leap_high * clampf(span / 8.0, .4, 1.0); safe = maxf(safe, T.v.dash_safe); A.sfx.play("leap")
 	else:
@@ -240,7 +242,7 @@ func _slash_show() -> void:
 	A.fx.line(from - dir * .8 + Vector3(0, .9, 0), pos + dir * 1.8 + Vector3(0, .9, 0), .85, Fx.CYAN, .30, 1, 1.2); A.fx.slash(pos - dir * .3, dir, "dash", 2.5, Fx.CYAN, .24); events.append(["slash", 0, dir, from, pos])
 	A.fx.scar(from + dir * .6, pos + dir * 1.4, .26, Fx.CYAN); A.shots.cut_line(from, pos)
 	for f: Node3D in slash_hit:   # the cuts you did not see open a moment later
-		for i in 3: A.fx.later(.05 + i * .035, func() -> void: if is_instance_valid(f) and not f.gone: var a := randf() * PI; A.fx.slit(f.center(), Vector3(cos(a), sin(a) * .8, -sin(a) * .5), 1.0 + f.r, Fx.CYAN, .12); A.fx.bleed(f.center(), 2, Vector3(cos(a), 0, -sin(a)), 8))
+		for i in 3: A.fx.later(.05 + i * .035, func() -> void: if is_instance_valid(f) and not f.gone: var a := randf() * PI; A.fx.slit(f.center(), Vector3(cos(a), sin(a) * .8, -sin(a) * .5), 1.0 + f.r, Fx.CYAN, .12); if not f.dry: A.fx.bleed(f.center(), 2, Vector3(cos(a), 0, -sin(a)), 8))
 	if slash_hit.size(): load_up(1); A.kick(dir * .28); A.freeze(.045); A.rumble(.5, .08); A.did("slash", pos)
 
 func _leap(dt: float) -> void:

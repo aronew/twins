@@ -12,6 +12,7 @@ static func most(kind: String, n: int) -> int: return {"mite": 99, "beetle": 5 +
 const STONES := [[1.85, 1.65, .2], [2.05, 1.75, .9], [1.70, 1.80, 1.6], [2.30, 1.90, .5], [2.00, 2.05, 2.1], [4.3, 3.7, .3], [3.8, 4.1, 1.2], [4.7, 3.6, 2.0]]
 const NEAR := 2.4; const FAR := 6.4               # the shortest and longest jump on a path, edge to edge
 const GUARDS := ["shell", "beetle", "mite"]
+const BOSS := {3: "tempest"}                      # who waits at the end of which level. The other big fights still have two or three guards
 
 static func acts(n: int) -> int: return 1 if n <= 3 else 2 if n <= 5 else 3
 
@@ -36,6 +37,7 @@ static func make(seed_: int, n: int, look: int) -> Dictionary:
 		for e: int in q["in"]: ways.append((nodes[links[e].a].at - q.at).angle())
 		for o: Dictionary in nodes: if o != q and o.at.distance_to(q.at) < 78: others.append((o.at - q.at).angle())
 		q.plan = _place(g, look, q.kind, ways, others); q.waves = [] if q.kind == "start" else _waves(g, n, q.row, q.kind == "gate"); q.guards = _guards(g, n) if q.kind == "gate" else []
+		if q.kind == "gate" and BOSS.has(n): q.plan = _court(); q.waves = []; q.guards = [BOSS[n]]
 	for e: Dictionary in links: _lay(g, e, nodes, n)
 	return {"seed": seed_, "n": n, "look": look, "nodes": nodes, "links": links, "rows": by}
 
@@ -95,6 +97,11 @@ static func _place(g: RandomNumberGenerator, look: int, kind: String, ways: Arra
 			var a: float = r.call(-2.7, -.45) if q[0] == "tall" else r.call(-3.3, .2) if q[0] == "mid" else r.call(.5, 2.6); if taken.any(func(b: float) -> bool: return absf(angle_difference(a, b)) < (.62 if q[0] == "tall" else .48)): continue
 			taken.append(a); P.props.append([q[0], a, q[1], q[2] * (1.0 if kind != "start" else .8), g.randi() % 4]); break
 	return P
+
+## Where a boss waits: one great round court with nothing in the way. Always in the colours of the ruins.
+static func _court() -> Dictionary:
+	var main := PackedVector2Array(); for i in 28: var a := TAU * i / 28; main.append(Vector2(cos(a) * 15.4, sin(a) * 13.4))
+	return {"look": 1, "court": Vector2(15.4, 13.4), "lobes": [[Vector2.ZERO, 15.4, 13.4, 20.0]], "main": main, "isles": [[Vector2.ZERO, 15.4, 13.4, 0.0]], "blocks": [], "props": [], "kind": "gate"}
 
 static func round_(q: Array) -> PackedVector2Array:
 	var p := PackedVector2Array(); for i in 8: var a := TAU * (i + .5) / 8 + float(q[3]) * .3; p.append((q[0] as Vector2) + Vector2(cos(a) * float(q[1]), sin(a) * float(q[2])))

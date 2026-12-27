@@ -101,7 +101,7 @@ func step(dt: float) -> void:
 			for f: Node3D in A.foes.duplicate():
 				if f.gone or f.waiting() or f.up() or A.off_line(f.pos, q[0], q[1]) > f.r + .30: continue
 				A.cut_plane = Vector3(randf() - .5, 1, randf() - .5).normalized()
-				if f.hurt(16.0, "twincut", f.pos + (q[0] - q[1]), "kit"): f.stun(.10); var a := randf() * PI; A.fx.slit(f.center(), Vector3(cos(a), sin(a) * .8, -sin(a) * .5), 1.0 + f.r, Fx.CYAN, .12); A.fx.bleed(f.center(), 3, Vector3(cos(a), 0, -sin(a)), 8); A.sfx.play("slice", .5, 1.3, .1, .05)
+				if f.hurt(16.0, "twincut", f.pos + (q[0] - q[1]), "kit"): f.stun(.10); var a := randf() * PI; A.fx.slit(f.center(), Vector3(cos(a), sin(a) * .8, -sin(a) * .5), 1.0 + f.r, Fx.CYAN, .12); A.fx.bleed(f.center(), 3 if not f.dry else 0, Vector3(cos(a), 0, -sin(a)), 8); A.sfx.play("slice", .5, 1.3, .1, .05)
 		if q[2] <= 0: trails.remove_at(i)
 
 func third_cut(p: Vector3, d: Vector3) -> void:

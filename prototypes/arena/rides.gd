@@ -213,8 +213,10 @@ func _swim(e: Dictionary, dt: float) -> void:
 func _carry(e: Dictionary, d: Vector3) -> void:
 	var k = A.kit; var here: bool = _over(e, k.pos); var going: bool = k.state in [k.DASH, k.LEAP, k.SLAM] and A.ground(k.to) == e.idx
 	if A.ground(k.last_safe) == e.idx: k.last_safe += d
-	if going: k.to += d; if here: k.pos += d; k.from += d
-	elif here and k.state != k.LEAP: k.pos += d; k.from += d; if k.state in [k.DASH, k.SLAM]: k.to += d
+	if going:
+		k.to += d; if here: k.pos += d; k.from += d
+	elif here and k.state != k.LEAP:
+		k.pos += d; k.from += d; if k.state in [k.DASH, k.SLAM]: k.to += d
 	if (here or going) and e.phase == "go": A.focus += d
 	var o = A.echo; if o.on and _over(e, o.pos): o.pos += d; o._last += d
 

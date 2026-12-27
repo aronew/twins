@@ -92,7 +92,8 @@ func _give_way(s: Dictionary) -> void:
 ## Whoever stands on a moving stone, or is in the air on the way to it, goes with it.
 func _carry(s: Dictionary, d: Vector3) -> void:
 	var k = A.kit; var here: bool = A.ground(k.pos) == s.idx and k.state != k.LEAP
-	if here: k.pos += d; if k.state in [k.DASH, k.SLAM]: k.from += d; k.to += d
+	if here:
+		k.pos += d; if k.state in [k.DASH, k.SLAM]: k.from += d; k.to += d
 	elif k.state in [k.LEAP, k.NOVA] and A.ground(k.to) == s.idx: k.to += d
 	var o = A.echo; if o.on and A.ground(o.pos) == s.idx: o.pos += d; o._last += d
 	for f: Node3D in A.foes: if not f.gone and A.ground(f.pos) == s.idx: f.pos += d; f.home += d

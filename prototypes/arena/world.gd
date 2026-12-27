@@ -73,9 +73,10 @@ func _begin(P: Dictionary, seed_: int) -> Dictionary:
 	var L: Dictionary = LOOKS[P.look]; var node := Node3D.new(); node.visible = false; add_child(node); var c := Craft.new(seed_); var grass: Array = []; var polys: Array = []; var todo: Array = []
 	for k in P.isles.size(): var q: Array = P.isles[k]; polys.append(P.main if k == 0 and P.has("main") else shape(q[0], q[1], q[2], q[3]))
 	for k in P.isles.size():
-		var q: Array = P.isles[k]; var poly: PackedVector2Array = polys[k]; todo.append(func() -> void: _top(node, poly, q[0], P.look, k == 0); _tufts(c, poly, q[0], grass, L, k == 0 and not P.has("home"), P.blocks)); todo.append(func() -> void: _rock(c, poly, q[0], L, k == 0 or P.has("home")))
+		var q: Array = P.isles[k]; var poly: PackedVector2Array = polys[k]; todo.append(func() -> void: _top(node, poly, q[0], P.look, k == 0, P.get("court", Vector2.ZERO)); _tufts(c, poly, q[0], grass, L, k == 0 and not P.has("home"), P.blocks, P.has("court"))); todo.append(func() -> void: _rock(c, poly, q[0], L, k == 0 or P.has("home")))
 	if not P.has("home"): for b: Array in P.blocks: todo.append(_block.bind(c, b[0], b[1], L, P.look))
 	if P.has("props"): for q: Array in P.props: todo.append(func() -> void: _prop(c, node, polys[0], q, L, P.look))
+	if P.has("court"): todo.append(_court.bind(c, polys[0], L)); todo.append(_gates.bind(c, polys[0], L))
 	if P.has("home"): for q: Array in P.bridges: polys.append(Village.bridge_poly(q))
 	if P.has("home"): todo.append_array(Village.jobs(self, c, node, P, L))
 	else: todo.append(_shores.bind(c, node, P, L) if P.has("props") else _dress.bind(c, node, P, L))
@@ -112,14 +113,15 @@ func stone(l: int, v: int) -> Node3D:
 	if not stones.has(l): _stock(l)
 	return stones[l][v].duplicate()
 
-func _top(node: Node3D, poly: PackedVector2Array, mid: Vector2, l: int, main: bool) -> void:
+func _top(node: Node3D, poly: PackedVector2Array, mid: Vector2, l: int, main: bool, court := Vector2.ZERO) -> void:
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in poly.size():
 		var a := poly[i]; var b := poly[(i + 1) % poly.size()]
 		for v: Vector2 in [mid, a, b]: st.set_normal(Vector3.UP); st.set_uv(Vector2(0.0 if v == mid else 1.0, 0)); st.add_vertex(Vector3(v.x - mid.x, 0, v.y - mid.y))
 	var n := MeshInstance3D.new(); n.mesh = st.commit(); var m := ShaderMaterial.new(); m.shader = GROUND
 	for k in ["base", "lit", "deep", "stone", "seam", "inlay"]: m.set_shader_parameter(k, LOOKS[l][k])
-	m.set_shader_parameter("kind", 1 if l == 1 and main else 0); n.material_override = m; n.position = Vector3(mid.x, 0, mid.y); n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; node.add_child(n)
+	m.set_shader_parameter("kind", 2 if court.x > 0 else 1 if l == 1 and main else 0); if court.x > 0: m.set_shader_parameter("court", court); m.set_shader_parameter("stone", Color("7d6c98")); m.set_shader_parameter("seam", Color("3a2b56")); m.set_shader_parameter("inlay", Color("f0ac4c"))
+	n.material_override = m; n.position = Vector3(mid.x, 0, mid.y); n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; node.add_child(n)
 
 ## The rock under an island: rings that jut in and out and narrow to a point, with cut columns standing along the rim.
 func _rock(c: RefCounted, poly: PackedVector2Array, mid: Vector2, L: Dictionary, main: bool, deep := 1.0) -> void:
@@ -142,7 +144,10 @@ func _rock(c: RefCounted, poly: PackedVector2Array, mid: Vector2, L: Dictionary,
 		var o: Vector2 = (rim[i] - mid).normalized(); var back := o.y < -.35; var rad: float = c.r(.55, 1.05) * (1.0 if main else .8); var p: Vector2 = rim[i] + o * rad * .72; var top: float = c.r(.10, .75) if back else c.r(-.75, -.06); c.column(Vector3(p.x, 0, p.y), rad, top, c.r(-4.6, -2.4), 5 + c.rng.randi() % 3, c.r(.62, .9), L.lid, L.rock, L.low)
 		if c.r(0, 1) < .5: var p2: Vector2 = rim[i] + o * rad * 1.9 + o.orthogonal() * c.r(-.6, .6); c.column(Vector3(p2.x, 0, p2.y), rad * .7, top - c.r(.5, 1.6), -5.0, 6, .7, L.lid.lerp(L.rock, .4), L.rock, L.low)
 
-func _tufts(c: RefCounted, poly: PackedVector2Array, mid: Vector2, out: Array, L: Dictionary, main: bool, blocks: Array) -> void:
+func _tufts(c: RefCounted, poly: PackedVector2Array, mid: Vector2, out: Array, L: Dictionary, main: bool, blocks: Array, court := false) -> void:
+	if court:   # only outside the stones
+		for k in 420: var a: float = c.r(0, TAU); var p: Vector2 = Vector2.from_angle(a) * Level.reach(poly, a) * float(c.r(1.055, 1.13)); var s: float = c.r(.8, 1.5) * (1.0 if p.y < 3 else .7); out.append([Vector3(p.x, -.22, p.y), s, L.blade if c.r(0, 1) < .6 else L.blade2 if c.r(0, 1) < .85 else L.plant])
+		return
 	for i in poly.size():   # a thick, uneven fringe along the edge
 		var a := poly[i]; var b := poly[(i + 1) % poly.size()]; var n := int(a.distance_to(b) / .34)
 		for k in n:
@@ -215,6 +220,27 @@ func _prop(c: RefCounted, _node: Node3D, main: PackedVector2Array, q: Array, L: 
 		_:
 			if l == 0: _crate(c, p + Vector3(0, .55, 0), 1.1, .4); _crate(c, p + Vector3(1.25, .45, .5), .9, .9); c.cluster(p + Vector3(-.9, 0, .8), .9, L.gem, 4)
 			else: c.slab(p + Vector3(.2, .3, 0), Vector3(1.0, .8, .9), Basis(Vector3.UP, .6), L.stone); c.slab(p + Vector3(-.9, .2, .5), Vector3(.7, .5, .8), Basis(Vector3.UP, 1.2), L.stone.darkened(.06)); c.leaves(p + Vector3(.9, .2, .7), .45, .7, L.plant, 7)
+
+## The boss's court: a rim of pale cut stones, low in front so they never hide anyone.
+func _court(c: RefCounted, main: PackedVector2Array, L: Dictionary) -> void:
+	var n := 44
+	for i in n:
+		var a := TAU * i / n; var p := Vector2.from_angle(a) * (Level.reach(main, a) + .80); var out := Vector2(p.x / 237.0, p.y / 180.0).normalized(); var h := .46 if p.y < 2 else .24; var big := i % 11 == 5; c.slab(Vector3(p.x, h * .5 - .06, p.y), Vector3(.92 if not big else 1.15, h + .3 + (.3 if big and p.y < 2 else 0.0), 1.86), Basis(Vector3.UP, -out.angle()), L.stone.lightened(.06) if i % 2 else L.stone.darkened(.05), .03, .14)
+		if big: c.slab(Vector3(p.x, h + .12 + (.3 if p.y < 2 else 0.0) * .5, p.y), Vector3(.5, .12, .9), Basis(Vector3.UP, -out.angle()), Color("d98a3a"), .0, .2, .15)
+
+## Four bronze gates with a hanging crystal, two on each side, and what is left of the ruins behind.
+func _gates(c: RefCounted, main: PackedVector2Array, L: Dictionary) -> void:
+	for deg: float in [-21, 24, 156, 201]:
+		var a := deg_to_rad(deg); var p := _ledge(c, main, a, 2.0, 2.1, -.05, L); var x := Vector3(-sin(a), 0, cos(a)).lerp(Vector3(signf(cos(a)) * .35, 0, 1), .5).normalized(); var bronze := Color("9a5a2a"); var lit := Color("e09a48"); var pink := Color("f58ad2"); var h := 3.5
+		for s: float in [-1, 1]:
+			var q := p + x * s * 1.25; c.slab(q + Vector3(0, .25, 0), Vector3(1.0, .7, 1.0), Basis(Vector3.UP, a), L.stone); c.slab(q + Vector3(0, 1.45, 0), Vector3(.62, 2.0, .62), Basis(Vector3.UP, a), bronze, .0, .2); c.slab(q + Vector3(0, .78, 0), Vector3(.84, .30, .84), Basis(Vector3.UP, a), lit, .0, .2); c.slab(q + Vector3(0, 2.45, 0), Vector3(.84, .30, .84), Basis(Vector3.UP, a), lit, .0, .2)
+		var bow: Array = []; var w: Array = []; for i in 11: var b := PI * i / 10; bow.append(p + x * cos(b) * 1.25 + Vector3(0, 2.5 + sin(b) * 1.35, 0)); w.append(.30)
+		c.pipe(bow, w, bronze, 6); c.slab(p + Vector3(0, h + .55, 0), Vector3(.6, .8, .6), Basis(Vector3.UP, a), lit, .0, .2); c.turned(p + Vector3(0, 2.15, 0), [[0, -1.0, pink.darkened(.25), .35], [.50, 0, pink, .55], [0, 1.0, pink.lightened(.45), .65]], 4, .3)
+		for s: float in [-1, 1]: c.pipe([p + x * s * 1.45 + Vector3(0, 2.6, 0), p + x * s * 1.95 + Vector3(0, 3.5, 0), p + x * s * 1.6 + Vector3(0, 4.3, 0)], [.24, .17, .03], lit, 5)
+	var teal := Color("2f938f"); var trunk := Color("4e2b40")
+	for q: Array in [[-54.0, 2.0, 2.3, 4.4], [-127.0, 2.0, 2.4, 4.8], [48.0, 1.7, 1.7, 2.6], [133.0, 1.7, 1.8, 2.8]]: var p := _ledge(c, main, deg_to_rad(q[0]), q[1], q[2], .0, L); c.tree(p, q[3], trunk, teal, Vector3(-.2 if q[0] < -90 or q[0] > 90 else .2, 0, 0)); c.slab(p + Vector3(.9, .25, .8), Vector3(.8, .6, .7), Basis(Vector3.UP, .6), L.stone)
+	for q: Array in [[-78.0, 4.4, 3.4, 5.4], [-102.0, 4.8, 3.2, 4.2]]:
+		var p := _ledge(c, main, deg_to_rad(q[0]), q[1], q[2], -.4, L); _pillar(c, p + Vector3(-1.4, 0, 0), q[3], L); _pillar(c, p + Vector3(1.3, 0, .2), q[3] * .62, L); c.crystal(p + Vector3(1.3, q[3] * .62 + .3, .2), .30, 1.4, Vector3.ZERO, L.gem, 6, .45); c.slab(p + Vector3(.1, .3, 1.2), Vector3(1.2, .8, .9), Basis(Vector3(.1, 1, .2).normalized(), .7), L.stone)
 
 ## Water over the edges, and something growing on each small island.
 func _shores(c: RefCounted, node: Node3D, P: Dictionary, L: Dictionary) -> void:
@@ -320,7 +346,7 @@ func breathe(dt: float) -> void:
 	var L: Dictionary = LOOKS[look]; var k := 1.0 - exp(-dt * 2.2)
 	for key: String in ["top", "bottom", "cloud", "shade", "sun", "sky"]: tint[key] = (tint[key] as Color).lerp(L[key], k)
 	for key: String in ["sun_k", "sky_k"]: tint[key] = lerpf(tint[key], L[key], k)
-	var s := A.sky.material_override as ShaderMaterial; s.set_shader_parameter("top", tint.top); s.set_shader_parameter("low", tint.bottom); s.set_shader_parameter("cloud", tint.cloud); s.set_shader_parameter("shade", tint.shade); storm = lerpf(storm, 1.0 if look == 2 else 0.0, k); s.set_shader_parameter("swirl", storm); A.sun.light_color = tint.sun; A.env.ambient_light_color = tint.sky; var c: Vector3 = A.focus
+	var s := A.sky.material_override as ShaderMaterial; s.set_shader_parameter("top", tint.top); s.set_shader_parameter("low", tint.bottom); s.set_shader_parameter("cloud", tint.cloud); s.set_shader_parameter("shade", tint.shade); storm = lerpf(storm, 1.0 if look == 2 or is_instance_valid(A.boss) and not A.boss.idle else 0.0, k); s.set_shader_parameter("swirl", storm); A.sun.light_color = tint.sun; A.env.ambient_light_color = tint.sky; var c: Vector3 = A.focus
 	for q: Array in far_: q[0].visible = q[2] == look; var b: Vector3 = q[1]; q[0].position = Vector3(c.x + wrapf(b.x - c.x, -34, 34), b.y, c.z - 26 + wrapf(b.z - c.z + 26, -30, 30))
 	blades[0].set_shader_parameter("who", A.kit.pos); blades[0].set_shader_parameter("who2", A.echo.pos if A.echo.on else Vector3(0, -99, 0))
 	for f: ShaderMaterial in fluids: f.set_shader_parameter("dim", A.dim)

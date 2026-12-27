@@ -20,11 +20,11 @@ func _ready() -> void:
 	_flat.size = Vector2(2, 2); _quad.size = Vector2(2, 2); _strip.size = Vector2(2, 2); _strip.subdivide_width = 47; _strip.custom_aabb = AABB(Vector3(-9, -1, -9), Vector3(18, 2, 18))
 	for q: Array in [[_spark, 900, _quad], [_chip, 260, Rig.spike(.5, 1.0, 3)]]:
 		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = q[2]; mm.instance_count = q[1]; mm.visible_instance_count = 0
-		var node: MultiMeshInstance3D = q[0]; node.multimesh = mm; node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; node.custom_aabb = AABB(Vector3(-90, -30, -90), Vector3(180, 80, 180)); add_child(node)
+		var node: MultiMeshInstance3D = q[0]; node.multimesh = mm; node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; node.custom_aabb = AABB(Vector3(-900, -60, -900), Vector3(1800, 160, 1800)); add_child(node)
 		if node == _spark: var m := ShaderMaterial.new(); m.shader = BIT; m.render_priority = 3; node.material_override = m
 		else: var m := StandardMaterial3D.new(); m.vertex_color_use_as_albedo = true; m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED; node.material_override = m
 	var sm := MultiMesh.new(); sm.transform_format = MultiMesh.TRANSFORM_3D; sm.use_custom_data = true; sm.mesh = _flat; sm.instance_count = 150; _stain_mat = ShaderMaterial.new(); _stain_mat.shader = BLOOD; _stain_mat.set_shader_parameter("mode", 1); _stain_mat.set_shader_parameter("grain", grain); _stain_mat.render_priority = -1
-	stains.multimesh = sm; stains.material_override = _stain_mat; stains.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; stains.custom_aabb = AABB(Vector3(-90, -30, -90), Vector3(180, 80, 180)); add_child(stains); _dry()
+	stains.multimesh = sm; stains.material_override = _stain_mat; stains.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; stains.custom_aabb = AABB(Vector3(-900, -60, -900), Vector3(1800, 160, 1800)); add_child(stains); _dry()
 	for i in 6: var l := OmniLight3D.new(); l.omni_range = 7; l.light_energy = 0; l.visible = false; l.omni_attenuation = 1.4; add_child(l); lamps.append([l, 0.0, 1.0, 0.0])
 	for i in 9:
 		var root := Node3D.new(); root.visible = false; add_child(root); var m := ShaderMaterial.new(); m.shader = GHOST; m.render_priority = 1

@@ -1,9 +1,9 @@
 // Flat effects on one quad. Light is added on top of a little darkening, so it stays bright on any floor.
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, blend_premul_alpha;
-uniform int mode = 0;          // 1 cut, 2 shockwave, 3 flare, 4 warning circle, 5 warning lane, 6 soft shadow, 7 dash streak, 8 cracks, 9 wire, 10 a cut in the stone, 11 an aim line, 12 a bubble, 13 a thread with beads running along it
+uniform int mode = 0;          // 1 cut, 2 shockwave, 3 flare, 4 warning circle, 5 warning lane, 6 soft shadow, 7 dash streak, 8 cracks, 9 wire, 10 a cut in the stone, 11 an aim line, 12 a bubble, 13 a thread with beads running along it, 14 a ring running across the floor, 15 lightning
 uniform float t = 0.0; uniform vec4 tint : source_color = vec4(0.2, 0.8, 1.0, 1.0); uniform float seed = 0.0; uniform float power = 1.0;
-uniform vec4 isle = vec4(0.0); uniform float turn = 0.0; varying vec3 w;
+uniform vec4 ring = vec4(0.0); uniform vec4 isle = vec4(0.0); uniform float turn = 0.0; varying vec3 w;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
@@ -50,6 +50,19 @@ void fragment() {
 	} else if (mode == 13) {
 		float d = abs(p.y); float px = max(fwidth(d), 0.001); float run = fract(UV.x * power * 0.8 + TIME * 1.6); float bead = 1.0 - smoothstep(0.0, 0.22, abs(run - 0.5)); float wd = 0.26 + 0.40 * bead;
 		float on = clamp((wd - d) / px + 0.5, 0.0, 1.0); float rim = clamp((wd + 0.22 - d) / px + 0.5, 0.0, 1.0); float core = clamp((wd * 0.45 - d) / px + 0.5, 0.0, 1.0); ALBEDO = mix(vec3(0.16, 0.05, 0.02), mix(c, vec3(1.0), core * (0.35 + 0.65 * bead)), on) * rim; ALPHA = rim; k = -1.0;
+	} else if (mode == 14) {   // ring: where its middle is, and how far out it has come. Always as thick, however far
+		vec2 q = (w.xz - isle.xy) / max(isle.zw, 0.01); float io = mod(atan(q.y, q.x) - turn + 0.3927, 0.7854) - 0.3927; if (isle.z > 0.0 && length(q) * (turn > 5.0 ? 1.0 : cos(io)) > (turn > 5.0 ? 0.992 : 0.95)) discard;
+		vec2 v = w.xz - ring.xy; float a = atan(v.y, v.x) / 6.28318; float n = texture(grain, vec2(a * 6.0 + seed, TIME * 0.35)).r; float d = length(v) - ring.z + (n - 0.5) * 0.34; float px = max(fwidth(d), 0.001); float ad = abs(d);
+		float band = clamp((0.34 - ad) / px + 0.5, 0.0, 1.0); float rim = clamp((0.50 - ad) / px + 0.5, 0.0, 1.0); float core = clamp((0.13 - ad) / px + 0.5, 0.0, 1.0); float wake = step(d, 0.0) * smoothstep(-2.3, -0.3, d) * step(0.42, n + smoothstep(-2.3, -0.3, d) * 0.35);
+		vec3 q3 = mix(mix(vec3(0.10, 0.01, 0.12), c, band), vec3(1.0), core); ALPHA = max(rim, wake * 0.50); ALBEDO = mix(c * 0.75, q3, rim) * ALPHA; k = -1.0;
+	} else if (mode == 15) {   // power: how strong. Weak, it is only a thin line that says where it will be
+		float beat = floor(TIME * 15.0); float hit = 0.0; float edge = 0.0; float white = 0.0; float pin = sin(3.14159 * UV.x);
+		for (int i = 0; i < 3; i++) {
+			float s = seed + float(i) * 7.3 + beat * 1.7; float x = UV.x * (5.0 + float(i) * 2.0); float a0 = fract(sin(floor(x) * 12.9898 + s) * 43758.5453) - 0.5; float a1 = fract(sin((floor(x) + 1.0) * 12.9898 + s) * 43758.5453) - 0.5;
+			float y = mix(a0, a1, fract(x)) * (i == 0 ? 0.85 : 1.55) * min(pin * 2.2, 1.0); float d = abs(p.y - y); float wd = (i == 0 ? 0.17 : 0.07) * mix(0.35, 1.0, power); float px = max(fwidth(p.y), 0.001);
+			hit = max(hit, clamp((wd - d) / px + 0.5, 0.0, 1.0)); edge = max(edge, clamp((wd + 0.10 * power - d) / px + 0.5, 0.0, 1.0)); white = max(white, i == 0 ? clamp((wd * 0.5 - d) / px + 0.5, 0.0, 1.0) : 0.0);
+		}
+		float glow = exp(-abs(p.y) * 3.2) * 0.35 * power * pin; ALPHA = max(edge * mix(0.55, 1.0, power), glow * 0.4); ALBEDO = mix(mix(vec3(0.10, 0.01, 0.12), c, hit), vec3(1.0), white * power) * edge * mix(0.55, 1.0, power) + c * glow * (1.0 - edge); k = -1.0;
 	} else { float d = abs(p.y); k = (1.0 - smoothstep(0.10, 0.22, d)) * 1.5 + exp(-d * 5.0) * 0.7 * (0.7 + 0.5 * texture(grain, vec2(UV.x * 2.0 - TIME * 3.0, 0.2)).r); }
 	if (k >= 0.0) { k *= power; ALBEDO = mix(c, vec3(1.0), smoothstep(0.75, 1.35, k)) * k; ALPHA = clamp(k * cover, 0.0, 1.0); }
 }

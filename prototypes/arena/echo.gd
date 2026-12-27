@@ -146,7 +146,7 @@ func _keep_near(dt: float) -> void:
 
 ## Crossfire: always on the far side of whoever you are shooting, moving, firing.
 func _flank(dt: float) -> void:
-	var kit = A.kit; var away: Vector3 = prey.pos - kit.pos; away.y = 0; away = away.normalized() if away.length() > .1 else kit.aim; var goal: Vector3 = A.back_on(A.push_out(prey.pos + away.rotated(Vector3.UP, sin(age * 3.4) * .75) * (prey.r + 2.9), .4)); goal.y = 0
+	var goal: Vector3 = A.back_on(A.push_out(prey.flank(A.kit.pos, sin(age * 3.4)), .4)); goal.y = 0
 	_run(goal, dt); var d: Vector3 = prey.pos - pos; d.y = 0; facing = d.normalized() if d.length() > .1 else facing; working = true; wait -= dt
 	if wait <= 0: var gun: String = A.guns[1]; wait = 1.0 / (T.v[gun + "_rate"] * T.v.echo_rate); A.shoot(rig.muzzle(1), facing, gun, "echo", false); rig.kick(1)
 

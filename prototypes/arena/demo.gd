@@ -12,8 +12,8 @@ func _ready() -> void:
 		if a[i] == "--part": only = a[i + 1]
 		if a[i] == "--only": first = int(a[i + 1]); last = int(a[i + 2])   # stills from this frame to that one
 	T.v = T.fresh(); A = Arena.new(); A.auto = false; add_child(A); T.v = T.fresh(); A.paused = false; A.hud.menu = false; A.hud.plain = true; A.sfx.volume = .8
-	for p: String in ["echo", "nova", "star", "wind", "ice", "combos", "slam", "meteor", "dance", "bounce", "thread", "tag", "twin", "cards", "pad", "zip", "ray", "pics", "places", "ruins", "danger", "home", "look", "launch", "stones", "chests", "guards", "row", "pop", "mole", "reed", "bell", "kite", "fight"]:
-		if only == "" and not p in ["pics", "places", "danger", "look", "chests", "row"] or only == p: seed(5); A.hud.caption = {"echo": "Echo fights", "nova": "Super", "star": "Twinstar", "wind": "Cyclone", "ice": "Crystalfall", "combos": "Gun and blade", "slam": "Slam and gun-cut", "meteor": "Meteor", "dance": "Blade Dance", "bounce": "Ricochet", "thread": "Thread", "tag": "Relay", "twin": "Twin Strike", "cards": "Pick a card", "pad": "Jump pad", "zip": "Zipline", "ruins": "Crimson Ruins", "danger": "Danger", "ray": "Sky ray", "pics": "", "places": "", "row": "", "pop": "Pop Spore", "mole": "Burrower", "reed": "Reed Sniper", "bell": "Bell Monk", "kite": "Paper Kite", "fight": "A real fight, played by a bot"}.get(p, ""); await call("_" + p)
+	for p: String in ["echo", "nova", "star", "wind", "ice", "combos", "slam", "meteor", "dance", "bounce", "thread", "tag", "twin", "cards", "pad", "zip", "ray", "pics", "places", "ruins", "danger", "home", "look", "launch", "stones", "chests", "guards", "row", "pop", "mole", "reed", "bell", "kite", "tempest", "enraged", "fight"]:
+		if only == "" and not p in ["pics", "places", "danger", "look", "chests", "row"] or only == p: seed(5); A.hud.caption = {"echo": "Echo fights", "nova": "Super", "star": "Twinstar", "wind": "Cyclone", "ice": "Crystalfall", "combos": "Gun and blade", "slam": "Slam and gun-cut", "meteor": "Meteor", "dance": "Blade Dance", "bounce": "Ricochet", "thread": "Thread", "tag": "Relay", "twin": "Twin Strike", "cards": "Pick a card", "pad": "Jump pad", "zip": "Zipline", "ruins": "Crimson Ruins", "danger": "Danger", "ray": "Sky ray", "pics": "", "places": "", "row": "", "pop": "Pop Spore", "mole": "Burrower", "reed": "Reed Sniper", "bell": "Bell Monk", "kite": "Paper Kite", "tempest": "Tempest, the Skybreaker", "enraged": "Tempest, enraged", "fight": "A real fight, played by a bot"}.get(p, ""); await call("_" + p)
 	get_tree().quit()
 
 var look := 0
@@ -216,3 +216,21 @@ func _guards() -> void:
 		stage("cross", Vector3(-4, 0, 1)); A.world.home(); A.mode = "fight"; A.hud.plain = false; A.run_.phase = "test"; var f: Node3D = A.spawn(kind, Vector3(3, 0, -1), false, false, 1.0); A.run_.guards = [f]; var bot := preload("res://bot.gd").new(); bot.A = A; f.hp = f.full * .55
 		for i in 420: await go(1.0 / 60, bot.think(1.0 / 60))
 
+## The boss, played by the bot. Its health is set along the way, so you see all of it in under a minute.
+var bot: Object
+func _court() -> Node3D:
+	stage("cross"); A.run_.fresh(); A.run_.n = 2; A.run_.fixed = 6; A.run_.prepare(); A.world.work(99999.0); A.run_.enter(); A.run_.jump(A.run_.plan.nodes[-1].i); A.deck.supers = [0]; A.deck.held = ["stay", "dash"]; A.hud.plain = false; A.kit.hearts = A.hearts_max(); bot = preload("res://bot.gd").new(); bot.A = A
+	while not is_instance_valid(A.boss): await go(1.0 / 60)
+	return A.boss
+func _bot(limit: float, cond: Callable) -> void:
+	var t := 0.0
+	while t < limit and not cond.call(): await go(1.0 / 60, bot.think(1.0 / 60)); t += 1.0 / 60
+func _tempest() -> void:
+	var b := await _court(); b.set_meta("only", "slam"); while b.act == "arrive": await go(1.0 / 60, {"at": b, "move": Vector3(.5, 0, .2) if b.leg == 3 else Vector3.ZERO})
+	await _bot(9, func() -> bool: return b.act == "slam" and b.hot_core()); b.set_meta("only", "cannons"); await _bot(4, func() -> bool: return b.act == "walk")
+	await _bot(9, func() -> bool: return b.act == "open"); await _bot(1.1, func() -> bool: return b.beaten); b.beaten = true; A.meter = T.v.twin_need; await _bot(3.4, func() -> bool: return b.act != "fallen" and b.act != "open")
+func _enraged() -> void:
+	var b := await _court(); b._begin_("walk"); b.pos = b.seat; b.shown = 1; b.hp = b.full * .505; b.bar = .505; A.kit.pos = b.pos + Vector3(2, 0, 8); b.set_meta("only", "slam"); b.cool = 9; await go(.2, {"at": b}); b.hp = b.full * .499; await _bot(3.2, func() -> bool: return b.act == "walk")
+	b.set_meta("only", "cannons"); b.cool = .8; await _bot(9, func() -> bool: return b.act == "open"); b.set_meta("only", "slam"); await _bot(5, func() -> bool: return b.act == "slam"); await _bot(4, func() -> bool: return b.hot_core())
+	b.hp = minf(b.hp, b.full * .05); A.meter = T.v.twin_need; await _bot(5, func() -> bool: return b.act == "dying"); if b.act != "dying": b.hp = 1; await _bot(3, func() -> bool: return b.act == "dying")
+	await go(4.2, {"at": A.home})

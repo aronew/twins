@@ -283,7 +283,7 @@ Player shots can be any colour except pink or red.
 
 | | Levels | Boss | What it asks of you |
 |---|---|---|---|
-| Act 1 | 1, 2, 3 | First boss: the Hollow Stag *(proposed, section 10)* | Learn to be on both sides at once |
+| Act 1 | 1, 2, 3 | Tempest, the Skybreaker (section 10) | Learn to be on both sides at once |
 | Act 2 | 4, 5 | Second boss | Everything from act 1, mixed and faster |
 | Act 3 | 6 | The Sunkeeper | Everything at once |
 
@@ -501,37 +501,30 @@ The blade does about 145 up close. Mixing is best: against a beetle, guns alone 
 
 ## 10. Bosses
 
-### First boss: the Hollow Stag *(a proposal, not built)*
+### First boss: Tempest, the Skybreaker *(built, playable at the end of level 3)*
 
-A stag the size of a house. White bone mask, crystal antlers, a body like dark smoke. It guards the way out of level 3, and **it has an echo of its own.** You have spent three levels learning your trick. Now something uses it on you.
+![Tempest, enraged](images/tempest.jpg)
 
-**The one rule:** every attack happens twice. The Stag strikes, and a beat later its shadow repeats the same strike from where the Stag stood. So a dodge is never one dash. It is one dash, and knowing where not to land.
+A dragon made of machine parts, the size of a house, on a round stone court with four bronze gates. It drops out of the sky and roars at you. Teal and coral armour, long horns, two storm cannons on its back, and a crystal core in its chest behind closed shutters.
 
-| Attack | You see | Then the shadow | Your way in |
+**The one rule:** its armour lets almost nothing through. After every big attack the shutters open and the core blazes gold. **Gold means hit me now.** Stay alive, then run in.
+
+| Attack | You see | You do | Then |
 |---|---|---|---|
-| **Charge** | A lane fills up, antlers down | Runs the same lane again | Dash through it, then cut its side |
-| **Antler sweep** | A half circle in front | Sweeps from the old spot | Stand between the two |
-| **Crystal rain** | Circles on the floor | New circles, in the gaps you ran to | Step back into the ones that just went off |
-| **Stomp** | A ring runs outwards | A second ring | Leap over both |
+| **Claw slam** | A claw goes up, a circle fills | Get out of the circle, then dash as the ring reaches you: the dash becomes a leap over it | The claw is stuck in the floor and soft for 2.5 seconds, and the core is open |
+| **Storm cannons** | Both mouths glow pink | Go through the gap in the stream. One cannon sweeps at a time, and the second one turns to follow Echo, so a dash can pull its fire away | It is out of breath, core open |
+| **Pounce** *(from 78% health)* | It leaps out of sight, and a big circle follows you | Leave the circle at the last moment | Both claws stuck, core open |
+| **Tail** | It winds up behind | Only comes if you stand at its back | Nothing: it is there to send you round to the front |
 
-**How you hurt it.** The mask turns shots away from the front. Get Echo behind it and shoot from both sides: a Crossfire cracks the mask. Three cracks and it falls over, open to everything you have for a few seconds. This is the one thing the fight teaches, and every fighting style must be able to do it.
+**From both sides.** Five Crossfire hits on the open core, counted by lights round its rim, and the whole beast falls over for almost four seconds. Everything is soft then. It is the trick you have learned for three levels, and here it wins the fight.
 
-**Three parts**
+**Enraged, below half health.** Its armour bursts off. Six ice-blue crystals circle it with pink lightning between them, and two gaps. Dash through a gap, or smash a crystal: the gap gets wider and the pieces fly into the beast. Smash all six and it falls over. After a while it calls new ones. Both cannons now fire at once, crossing, and its slams come in threes.
 
-1. **The meadow (100 to 65%).** One attack at a time. Its shadow is slow and easy to see.
-2. **The ground breaks (65 to 30%).** It stamps and the island cracks into four pieces that drift apart. You now fight across the gaps, dashing and leaping between them, while it jumps from piece to piece.
-3. **Both at once (30 to 0%).** The mask is gone and the shadow stops copying. It fights by itself: two stags, one health bar. When they charge at each other, dash out of the middle. **They hit each other and both fall over.** That is your opening.
+**Colours:** pink is only ever danger. The core is gold, not pink, because gold already means "now" for finishers. The crystals are pale ice, so nobody takes them for Kit's own cyan.
 
-The last hit is a Crossfire with everything stopped for a moment. The antlers burst into Light, and the pieces of the island drift back together.
+**Size:** 12,000 health on level 3. The bot needs about 75 seconds with no cards, and 40 to 70 with a normal hand of cards. A person, who aims worse and looks around more, will need longer. When the beast is between you and the camera, a ring shows where you are.
 
-**Colours:** its shadow is dark blue with a pink edge. Violet stays Echo's alone, so you never confuse the two.
-
-**Size:** about 9,000 health. A fight of around two minutes, and losing should take less than ten seconds to understand.
-
-**Two other ideas**, if the Stag doesn't speak to you:
-
-- **The Lantern Crab.** An island that turns out to be a crab's back. You climb legs, break crystals, and it tries to shake you off. Biggest spectacle, but it teaches less, and it is the most work.
-- **The Conductor.** A masked musician floating in the middle who calls the enemies you already know in rhythm, tied to it with Bell Monk threads. Least work, because the enemies exist, but closer to a hard fight than to a boss.
+**Kept for later:** the biggest slams breaking pieces off the edge of the court, if the fight turns out to need more.
 
 ### Final boss: the Sunkeeper
 
@@ -610,8 +603,9 @@ Simple shapes, finished motion: [`prototypes/arena`](../prototypes/arena/README.
 - One flight between islands became a choice of three rides, and then of stepping stones too.
 - The endless string of islands became a run with levels and a home to come back to.
 - Three kinds of enemies became eight. Each new one is beaten by a move you already have.
+- The first boss was going to be a stag with a shadow of its own. You wanted something large, so it became Tempest.
 
-**What stands in for something better:** there are no real bosses yet. Huge versions of the first three enemies, called the Leaper, the Lantern and the Ram, guard the end of each level with moves of their own, and two or three come at once where a boss will be. Section 10 has a proposal for the first real one.
+**What stands in for something better:** one of the three bosses is real: Tempest, at the end of level 3. Huge versions of the first three enemies, called the Leaper, the Lantern and the Ram, guard the other levels with moves of their own, and three come at once where the second and the final boss will be.
 
 **Still to decide by playing:** which styles to keep. Six was right for trying, and probably too many to finish.
 

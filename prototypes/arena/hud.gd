@@ -41,7 +41,7 @@ func _draw() -> void:
 		for f: Node3D in A.foes:
 			if f.gone or f.waiting(): continue
 			var p := at(f.pos + Vector3(0, f.r * 2.1 + .45, 0)); var w: float = 26.0 + f.r * 30
-			if f.hp < f.full: draw_rect(Rect2(p.x - w * .5 - 1, p.y - 1, w + 2, 5), Color(INK, .75)); draw_rect(Rect2(p.x - w * .5, p.y, w * clampf(f.hp / f.full, 0, 1), 3), Fx.CYAN if f.dazed > 0 else PAPER)
+			if f.hp < f.full and f != A.boss: draw_rect(Rect2(p.x - w * .5 - 1, p.y - 1, w + 2, 5), Color(INK, .75)); draw_rect(Rect2(p.x - w * .5, p.y, w * clampf(f.hp / f.full, 0, 1), 3), Fx.CYAN if f.dazed > 0 else PAPER)
 			for i in f.marks: var q := p + Vector2((i - (f.marks - 1) * .5) * 11, -13); draw_line(q + Vector2(-5, 7), q + Vector2(5, -7), Color(INK, .8), 5, true); draw_line(q + Vector2(-5, 7), q + Vector2(5, -7), Echo.HUE.lightened(.35), 2.5, true)
 	# by the hero: dashes and charged shots, where your eyes already are
 	if kit.state != kit.DOWN and A.twin_t < 0:
@@ -70,6 +70,7 @@ func _draw() -> void:
 		_mine()
 	elif not plain: _back(12, 12, 440, 80 if A.rides.list.size() else 146 + _to_try() * 50); text(Vector2(32, 52), "Practice", 32, PAPER, slant); text(Vector2(32, 80), "Nothing here can hurt you. Enemies come back.", 17, SOFT)
 	if A.mode == "practice" and not plain and A.rides.list.is_empty(): _moves(z)
+	if A.mode in ["practice", "test"] and is_instance_valid(A.boss) and not A.boss.idle: _boss(z)
 	if caption != "": text(Vector2(40, z.y - 36), caption, 30, PAPER, slant, 5)
 	if plain: return
 	if A.mode == "home": _say(z); _title(z); return
@@ -90,7 +91,7 @@ func _draw() -> void:
 func _say(z: Vector2) -> void:
 	if says.is_empty(): return
 	var long_: float = 1.8 if says[0][2] == "" else 3.6; var t: float = A.real - says[0][1]; if t > long_: says.clear(); return
-	var p := Vector2(z.x * .5, 84 if A.run_.guards.is_empty() or A.mode != "fight" else 122); var a := minf(1, t * 8) * (1 - smoothstep(long_ - .5, long_, t)); text(p, says[0][0], 36, Color(PAPER, a), slant, 6, 1)
+	var p := Vector2(z.x * .5, 132 if is_instance_valid(A.boss) else 84 if A.run_.guards.is_empty() or A.mode != "fight" else 122); var a := minf(1, t * 8) * (1 - smoothstep(long_ - .5, long_, t)); text(p, says[0][0], 36, Color(PAPER, a), slant, 6, 1)
 	if says[0][2] != "": text(p + Vector2(0, 33), says[0][2], 24, Color(1, 1, 1, a), font, 8, 1)
 
 const SOFT := Color(.78, .85, .95); const LIGHT := Color(.62, .95, 1.0); const MINT := Color(.30, .95, .62)
@@ -142,9 +143,39 @@ func _map(z: Vector2) -> void:
 
 ## The guards, with a name and a long bar each.
 func _guards(z: Vector2) -> void:
+	if is_instance_valid(A.boss) and not A.boss.idle: _boss(z); return
 	var list: Array = A.run_.guards.filter(func(g: Variant) -> bool: return is_instance_valid(g) and not g.gone); var n := list.size(); if n == 0: return
 	var w := minf(560, (z.x - 2 * maxf(310, _corner() + 12)) / n - 24)
 	for i in n: var g: Node3D = list[i]; var x := z.x * .5 + (i - (n - 1) * .5) * (w + 24) - w * .5; var k := clampf(g.hp / g.full, 0, 1); g.set_meta("slow", lerpf(g.get_meta("slow", 1.0), k, .08)); text(Vector2(x + w * .5, 44), g.TITLES[g.kind], 26, PAPER, slant, 6, 1); draw_rect(Rect2(x - 3, 55, w + 6, 16), Color(INK, .85)); draw_rect(Rect2(x, 58, w * float(g.get_meta("slow")), 10), Color(1, .95, .85, .8)); draw_rect(Rect2(x, 58, w * k, 10), Color(1.0, .30, .42) if g.dazed <= 0 else Fx.CYAN)
+
+## The boss: its name, and one long bar in a gold frame that fills up when it roars.
+## Is the beast between you and the camera?
+func covered() -> bool:
+	var b: Node3D = A.boss; if not is_instance_valid(b) or b.gone or not b.visible or b.pos.y > 1.5 or b.act == "dying" or A.twin_t >= 0: return false
+	var p: Vector3 = A.kit.pos + Vector3(0, .8, 0); var to: Vector3 = A.cam.global_basis.z
+	for q: Array in [[b.pos + Vector3(0, 2.2, 0), 2.1], [b.pos + b.facing * 2.6 + Vector3(0, 2.0, 0), 1.3], [b.claws[0].pos + Vector3(0, 1.1, 0), .9], [b.claws[1].pos + Vector3(0, 1.1, 0), .9]]:
+		var d: Vector3 = q[0] - p; var t := d.dot(to); if t > .3 and (d - to * t).length() < float(q[1]): return true
+	return false
+var _seen := 0.0
+## Then a mark shows where you are.
+func _find_me() -> void:
+	_seen = move_toward(_seen, 1.0 if covered() and A.kit.state != A.kit.DOWN else 0.0, .12); if _seen <= 0: return
+	var p := at(A.kit.pos + Vector3(0, .85, 0)); var r := 25.0 + 9.0 * (1 - _seen); var c := Color(.25, .88, 1.0, _seen); var ink_ := Color(INK, _seen * .9); var a: Vector3 = A.kit.aim; var e := (at(A.kit.pos + a * 2.0 + Vector3(0, .85, 0)) - p).normalized()
+	draw_circle(p, r, Color(INK, _seen * .62)); draw_arc(p, r, 0, TAU, 36, ink_, 11, true); draw_arc(p, r, 0, TAU, 36, c, 5.0, true); draw_circle(p, 5.5, Color(1, 1, 1, _seen)); var tip := PackedVector2Array([p + e * (r + 17), p + e * (r + 3) + e.orthogonal() * 10, p + e * (r + 3) - e.orthogonal() * 10]); var big := PackedVector2Array([p + e * (r + 24), p + e * r + e.orthogonal() * 15, p + e * r - e.orthogonal() * 15]); draw_colored_polygon(big, ink_); draw_colored_polygon(tip, c)
+
+func _boss(z: Vector2) -> void:
+	_find_me()
+	var b: Node3D = A.boss; var k: float = b.shown; if k <= 0 or A.cards.open: return
+	var w := minf(760, z.x - 2 * maxf(310 if A.mode != "practice" else 490, _corner() + 12)); var c := Vector2(z.x * .5, 78); var gold := Color(1.0, .74, .34, k); var deep := Color(.52, .28, .13, k); var hp_: float = clampf(b.hp / b.full, 0, 1) * smoothstep(.2, 1, k); b.bar = lerpf(b.bar, hp_, .06) if b.bar > hp_ else hp_; var h := 11.0; var x := c.x - w * .5
+	text(Vector2(c.x, 48), b.TITLES[b.kind].to_upper(), 33, Color(PAPER, k), slant, 9, 1); var tw := slant.get_string_size(b.TITLES[b.kind].to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 33).x * .5 + 26
+	for s: float in [-1, 1]: _gem_(Vector2(c.x + s * tw, 37), 8, Color(INK, k)); _gem_(Vector2(c.x + s * tw, 37), 5.5, gold); draw_line(Vector2(c.x + s * (tw + 14), 37), Vector2(c.x + s * (tw + 58), 37), Color(INK, k * .8), 5); draw_line(Vector2(c.x + s * (tw + 14), 37), Vector2(c.x + s * (tw + 56), 37), gold, 2)
+	var bar := func(l: float, r: float, up: float, tip: float) -> PackedVector2Array: return PackedVector2Array([Vector2(l - tip, c.y), Vector2(l, c.y - up), Vector2(r, c.y - up), Vector2(r + tip, c.y), Vector2(r, c.y + up), Vector2(l, c.y + up)])
+	draw_colored_polygon(bar.call(x - 4, x + w + 4, h + 7, 26), Color(INK, k * .92)); draw_colored_polygon(bar.call(x - 3, x + w + 3, h + 4.5, 21), deep); draw_colored_polygon(bar.call(x - 3, x + w + 3, h + 2.5, 18), gold); draw_colored_polygon(bar.call(x, x + w, h - .5, 12), Color(.13, .04, .15, k))
+	var fill := func(f: float, col: Color, up: float) -> void: if f > .002: draw_colored_polygon(PackedVector2Array([Vector2(x - 9, c.y), Vector2(x, c.y - up), Vector2(x + w * f - 3, c.y - up), Vector2(x + w * f + 3, c.y + up), Vector2(x, c.y + up)]), col)
+	fill.call(b.bar, Color(1, .93, .82, k * .9), h - 2); fill.call(hp_, Color(.93, .13, .44, k), h - 2); if hp_ > .02: draw_rect(Rect2(x + 2, c.y - h + 3.5, w * hp_ - 8, 4), Color(1, .62, .76, k * .8))
+	for q in range(1, 10): if q != 5: draw_rect(Rect2(x + w * q / 10 - 1, c.y - h + 2, 2, h * 2 - 4), Color(INK, k * .28))
+	_gem_(c, 23, Color(INK, k)); _gem_(c, 20, gold); _gem_(c, 14, Color(.13, .04, .15, k)); _gem_(c, 11, Color(.93, .13, .44, k) if not b.angry else Color(.62, .88, 1.0, k)); _gem_(c + Vector2(-2.5, -3), 4, Color(1, 1, 1, k * .8))
+func _gem_(p: Vector2, r: float, c: Color) -> void: draw_colored_polygon(PackedVector2Array([p + Vector2(-r, 0), p + Vector2(0, -r), p + Vector2(r, 0), p + Vector2(0, r)]), c)
 
 ## Where you have come to, large, as the clouds part.
 func _title(z: Vector2) -> void:

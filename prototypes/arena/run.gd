@@ -49,7 +49,7 @@ func ways() -> void:
 func arrive(i: int) -> void:
 	at = i; seen.append(i); phase = "fight"; A.between = false; A.fight += 1; A.wave = 0; A.wave_wait = .55; guards.clear()
 	for f in A.foes: A._bury(f)
-	A.foes.clear(); if node().kind == "gate": A.hud.say("The way out is guarded")
+	A.foes.clear(); if node().kind == "gate" and node().waves.size(): A.hud.say("The way out is guarded")
 
 ## Straight into a fight, for checks.
 func jump(i: int) -> void: A.rides.clear(); A.path.clear(); seen.append(i); A.world.enter(plan.nodes[i].area); A.kit.reset(A.world.push_clear(node_area(i), A.home)); arrive(i)
@@ -92,6 +92,7 @@ func _spot(kind: String, room := .8) -> Vector3:
 
 func _guards() -> void:
 	var list: Array = node().guards; A.sfx.play("nova", .8, .6); A.kick(Vector3(0, 0, .4)); A.shots.theirs.clear(); var names: Array = []
+	if list == ["tempest"]: guards = [A.spawn("tempest", A.home + Vector3(0, 0, -4.4), false, false, 1.0)]; A._wave_size = 1; return   # it makes its own entrance
 	for i in list.size():
 		var p: Vector3 = A.home + Vector3((i - (list.size() - 1) * .5) * 7.0, 0, -4.0); p = A.back_on(A.push_out(p, 1.9), 2.0); if p.distance_to(A.kit.pos) < 5: p = _spot("shell", 2.0)
 		var f: Node3D = A.spawn(list[i], p, false, false, 1.0 if list.size() == 1 else .78); guards.append(f); names.append(f.TITLES[f.kind])
@@ -104,7 +105,7 @@ func _clear() -> void:
 
 func _prize() -> void:
 	var g: Dictionary = node(); var spot: Vector3 = A.push_out(A.home + Vector3(0, 0, 1.5), 1.4)
-	if g.kind == "gate": A.cards.deal(A.deck.offer(), "Pick a card", func() -> void: cards_got += 1; A.loot.put(A.push_out(A.home + Vector3(0, 0, 4.6), 1.2), "light", true, 2.4 + .8 * (g.guards.size() - 1), _way_home))
+	if g.kind == "gate": A.cards.deal(A.deck.offer(), "Pick a card", func() -> void: cards_got += 1; A.loot.put(A.push_out(A.home + Vector3(0, 0, 4.6), 1.2), "light", true, 4.0 if Level.BOSS.has(n) else 2.4 + .8 * (g.guards.size() - 1), _way_home))
 	elif g.prize == "card": A.cards.deal(A.deck.offer(A.promise), "Pick a card", func() -> void: cards_got += 1; ways())
 	else: A.loot.put(spot, g.prize, true, 1.0, ways)
 

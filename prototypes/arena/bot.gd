@@ -78,6 +78,33 @@ func _route(w: Dictionary, to: Vector3, near := .3) -> Dictionary:
 	var q: Array = b[here if here >= 0 else there]; var a: Vector2 = q[1] if here >= 0 else q[0]; var o: Vector2 = q[0] if here >= 0 else q[1]
 	var goal := a if me.distance_to(a) > .7 and (me - a).dot((o - a).normalized()) < 0 else o + (o - a).normalized() * .8; return _walk(w, Vector3(goal.x, 0, goal.y))
 
+var slip := 0.0; var on_it := false   # how late it reacts this time, and whether something is coming
+## Against the big one: keep away while it swings, dash as the ring comes, and go for the core when it opens.
+func _big(w: Dictionary, dt: float) -> Dictionary:
+	var b = A.boss; var k = A.kit; var me := Vector3(k.pos.x, 0, k.pos.z); var open_: bool = b.core.on; var to: Vector3 = b.core.pos if open_ else b.pos; var stones: Array = b.alive_stones(); var alarm := false; var run := Vector3.ZERO
+	if not open_ and stones.size() and b.act == "walk": stones.sort_custom(func(p: Node3D, q: Node3D) -> bool: return p.pos.distance_to(me) < q.pos.distance_to(me)); to = stones[0].pos
+	var d := to - me; d.y = 0; w.at = to; var near: float = 8.6 if not open_ else 1.9 if b.act == "fallen" or int(b.now / 11.0) % 2 else 5.4; var l := d.length(); var side := d.normalized().cross(Vector3.UP) * way
+	w.move = (d.normalized() * clampf((l - near) * .8, -1, 1) + side * (.8 if l > 2.4 else .2)).limit_length(1.0); w.fire = l > 2.6
+	if fmod(clock, 2.3) < dt: way = -way if randf() < .6 or A.ground(me + side * 4.0) < 0 else way
+	if A.ground(me + (w.move as Vector3) * 1.6) < 0: way = -way; w.move = (A.home - me).normalized()
+	for v: Array in b.waves: var o := me.distance_to(v[0]) - float(v[1]); if not v[3] and o > -.3 and o < 1.5 + slip: alarm = true; run = ((v[0] as Vector3) - me).normalized()
+	var rings: Array = [["slam", 1, 2.4], ["pounce", 2, 4.4], ["pounce", 3, 4.4], ["tail", 1, 4.1]]
+	for q: Array in rings:
+		if b.act != q[0] or b.leg != q[1] or me.distance_to(b.goal) > q[2] + 1.0: continue
+		var o: Vector3 = me - b.goal; o.y = 0; o = o.normalized() if o.length() > .2 else Vector3.BACK; if A.ground(me + o * 3.0) < 0: o = (o + (A.home - me).normalized() * 1.4).normalized()
+		w.move = o; if b.st > b.wait_for * (.55 + slip * .3) or b.leg == 3: alarm = true; run = o
+	if not alarm:
+		for e: Array in A.shots.theirs: var o: Vector3 = me - e[0]; o.y = 0; if o.length() < 1.5 + slip and e[0].y < 1.5 and o.normalized().dot((e[1] as Vector3).normalized()) > .5: alarm = true; run = (e[1] as Vector3).normalized().cross(Vector3.UP) * way; break
+	if not alarm and stones.size() and not open_: for c: Node3D in stones: if c.pos.distance_to(me) < 2.4 and l < 5.0: w.move = -d.normalized()
+	if alarm and not on_it: slip = randf_range(-.9, .5)   # each time a little early or a little late
+	on_it = alarm
+	if alarm and k.charges >= 1 and next <= 0 and k.state == k.FREE: next = .35; w.dash_p = 1; w.move = run if A.ground(me + run * 5.0) >= 0 else run.rotated(Vector3.UP, 2.2)
+	elif A.twin_ready() and (open_ or stones.size() > 4): w.twin_p = 1; save = false
+	elif A.nova_ready() and open_ and not save: w.nova_p = 1; save = true
+	elif open_ and next <= 0 and not A.echo.on and k.charges >= 1.9: next = 1.0; w.dash_p = 1; w.move = side.normalized() if l < 7.0 else d.normalized()   # leave Echo on the other side
+	elif l < 3.6 and press <= 0: press = .15; w.blade_p = 1
+	return w
+
 func think(dt: float) -> Dictionary:
 	clock += dt; var f: Node3D = A.closest(A.kit.pos, 99); var w := {"fire": false}; next -= dt; press -= dt
 	if A.cards.open: if A.cards.t > .9: w.fire_p = 1
@@ -89,6 +116,7 @@ func think(dt: float) -> Dictionary:
 	if A.kit.drink > 0: w.move = Vector3.ZERO if not f else (A.kit.pos - f.pos).normalized(); return w
 	var deep: Array = A.foes.filter(func(o: Node3D) -> bool: return o.kind == "mole" and o.under and not o.gone)
 	if not f and deep.size(): w.move = (A.home - A.kit.pos).normalized().rotated(Vector3.UP, 1.2 * way); w.move.y = 0; return w   # nobody to hit: keep moving
+	if is_instance_valid(A.boss) and not A.boss.gone: return _big(w, dt)
 	if not f or A.between and f.pos.distance_to(A.kit.pos) > 6.0: return _travel(w)
 	for o: Node3D in A.foes: if o.kind == "bell" and not o.gone and not o.waiting() and f.warded(): f = o; break   # the one who holds the thread first
 	var d: Vector3 = f.pos - A.kit.pos; d.y = 0; w.at = f.pos; var marks := 0

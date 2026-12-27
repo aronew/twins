@@ -1,5 +1,5 @@
 extends Node3D
-## Every bullet in the air. Yours: [pos, vel, life, kind, damage, who, from, charged, bounced]. Theirs: [pos, vel, life, kind, health, passed close, who fired, a bolt].
+## Every bullet in the air. Yours: [pos, vel, life, kind, damage, who, from, charged, bounced]. Theirs: [pos, vel, life, kind, health, passed close, who fired, a bolt, how big it is drawn].
 
 const T := preload("res://tune.gd"); const Fx := preload("res://fx.gd")
 var A
@@ -14,13 +14,17 @@ func _ready() -> void:
 		mm.instance_count = q[1]; mm.visible_instance_count = 0
 		var mat := ShaderMaterial.new(); mat.shader = preload("res://shot.gdshader") if q[0] == _mm else preload("res://fx.gdshader")
 		if q[0] == _sh: mat.set_shader_parameter("mode", 6); mat.set_shader_parameter("tint", Color(.01, .02, .07, .55))
-		var n: MultiMeshInstance3D = q[0]; n.multimesh = mm; mat.render_priority = 2 if q[0] == _mm else 0; n.material_override = mat; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.custom_aabb = AABB(Vector3(-90, -30, -90), Vector3(180, 80, 180)); add_child(n)
+		var n: MultiMeshInstance3D = q[0]; n.multimesh = mm; mat.render_priority = 2 if q[0] == _mm else 0; n.material_override = mat; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.custom_aabb = AABB(Vector3(-900, -60, -900), Vector3(1800, 160, 1800)); add_child(n)
 
 func fire(p: Vector3, v: Vector3, dmg: float, who: String, from: Vector3, hot: bool) -> void:
 	mine.append([p, v, .62, 3 if hot else 2, dmg, who, from, hot, false, false])   # the last two: sent on by Echo, and jumped to a second enemy
 
 func foe_fire(p: Vector3, d: Vector3, diamond: bool, fast := 1.0, who: Node3D = null) -> void:
 	if theirs.size() < 600: theirs.append([Vector3(p.x, .6, p.z), d * T.v.bullet * (1.2 if diamond else 1.0) * fast, 7.0, 1 if diamond else 0, 2, false, who, fast > 1.5])
+
+## From high up: it comes down as it flies, and only hits you once it is low.
+func rain(p: Vector3, d: Vector3, fast := 1.0, who: Node3D = null) -> void:
+	if theirs.size() < 600: theirs.append([p, d * T.v.bullet * fast, 7.0, 0, 2, false, who, false, 1.22])
 
 func step(dt: float, foe_dt: float) -> void:
 	var kit = A.kit; var echo = A.echo
@@ -29,7 +33,7 @@ func step(dt: float, foe_dt: float) -> void:
 		var b: Array = mine[i]; b[0] += b[1] * dt; b[2] -= dt; var dead: bool = b[2] <= 0
 		if not dead:
 			for w: Array in A.blocks:
-				if Vector2(b[0].x - w[0].x, b[0].z - w[0].z).length() < w[1] + .05: dead = true; A.fx.burst(b[0], 4, Fx.CYAN, 9, -b[1].normalized(), .05); break
+				if w.size() == 2 and Vector2(b[0].x - w[0].x, b[0].z - w[0].z).length() < w[1] + .05: dead = true; A.fx.burst(b[0], 4, Fx.CYAN, 9, -b[1].normalized(), .05); break
 		if not dead and echo.on and A.style == "bounce" and b[5] == "kit" and not b[8] and Vector2(b[0].x - echo.pos.x, b[0].z - echo.pos.z).length() < 1.0:
 			var f: Node3D = A.closest(echo.pos, 16.0)
 			if f:
@@ -42,7 +46,7 @@ func step(dt: float, foe_dt: float) -> void:
 					dead = true; var d: Vector3 = b[1].normalized(); d.y = 0
 					var how := "loaded" if b[7] else "shot"
 					if f.hurt(b[4], how, b[6], b[5]):
-						A.fx.burst(b[0], 9 if b[7] else 4, Fx.GOLD if b[7] else Fx.CYAN, 15 if b[7] else 11, d, .06 if b[7] else .045); A.fx.bleed(b[0], 1.6 if not b[7] else 5.0, d, 7.5, .055); if b[7]: A.power.boom(b[0], .85, 3.0, .5)
+						A.fx.burst(b[0], 9 if b[7] else 4, Fx.GOLD if b[7] else Fx.CYAN, 15 if b[7] else 11, d, .06 if b[7] else .045); A.fx.bleed(b[0], 0.0 if f.dry else 1.6 if not b[7] else 5.0, d, 7.5, .055); if b[7]: A.power.boom(b[0], .85, 3.0, .5)
 						else: A.fx.star(b[0], .8, Fx.CYAN if b[5] == "kit" else A.echo.HUE, .07)
 						A.sfx.play("tick", .55, 1.0, .12, .03)
 						if b[7]: f.fling(d * T.v.load_push); A.sfx.play("kick", .5, 1.3)
@@ -62,15 +66,16 @@ func step(dt: float, foe_dt: float) -> void:
 	while i >= 0:
 		var e: Array = theirs[i]; e[0] += e[1] * foe_dt; e[2] -= foe_dt; var dead: bool = e[2] <= 0 or e[4] <= 0
 		if e[4] <= 0: A.fx.burst(e[0], 6, Fx.WHITE, 5)
+		if e[0].y > .6: e[0].y = maxf(.6, e[0].y - foe_dt * 9.5)
 		for w: Array in A.blocks:
-			if Vector2(e[0].x - w[0].x, e[0].z - w[0].z).length() < w[1] + .08: dead = true; A.fx.burst(e[0], 3, Fx.PINK, 3)
+			if w.size() == 2 and e[0].y < 1.6 and Vector2(e[0].x - w[0].x, e[0].z - w[0].z).length() < w[1] + .08: dead = true; A.fx.burst(e[0], 3, Fx.PINK, 3)
 		if e[3] == 4:
 			for f: Node3D in A.foes:
 				if not f.gone and not f.waiting() and Vector2(e[0].x - f.pos.x, e[0].z - f.pos.z).length() < f.r + .3: dead = true; f.hurt(70 if not e[7] else 160, "slam", e[0] - e[1], "kit"); f.push(e[1].normalized() * 8); A.fx.star(e[0], 1.4, Fx.WHITE); A.fx.burst(e[0], 14, Fx.CYAN, 17, e[1].normalized()); A.sfx.play("cut", .8, 1.3); break
 		elif not dead:
 			var d := Vector2(e[0].x - kit.pos.x, e[0].z - kit.pos.z).length()
 			if echo.on and A.style == "bounce" and e[3] == 1 and Vector2(e[0].x - echo.pos.x, e[0].z - echo.pos.z).length() < 1.0: _send_back(e, echo.pos); echo.ping(e[1].normalized())
-			elif d < .50:
+			elif d < .50 and e[0].y < 1.5:
 				if kit.can_be_hit(): dead = true; kit.hurt(e[0])
 				elif kit.state == kit.DASH and not kit.slip_done: kit.slip_done = true; A.slipstream(e[0])
 			elif d < 1.0 and not e[5] and kit.state != kit.DASH: e[5] = true; A.sfx.play("near", .5)
@@ -102,7 +107,7 @@ func clear_near(p: Vector3, r: float) -> void:
 func show_all() -> void:
 	var cam: Camera3D = A.cam; var b := cam.global_basis; var n := 0; var mm := _mm.multimesh; var sm := _sh.multimesh; var s := 0
 	for e: Array in theirs:
-		var r := .56 if e[3] == 0 else .70 if not e[7] else .84
+		var r: float = (.56 if e[3] == 0 else .70 if not e[7] else .84) * (1.0 if e.size() < 9 else float(e[8]))
 		if e[7]: for j in 5: mm.set_instance_transform(n, Transform3D(b.scaled_local(Vector3.ONE * r * (.80 - j * .13)), e[0] - e[1] * (.012 + .011 * j))); mm.set_instance_custom_data(n, Color(e[3], 0, 0, 0)); n += 1   # a bolt has a tail
 		mm.set_instance_transform(n, Transform3D(b.scaled_local(Vector3.ONE * r), e[0])); mm.set_instance_custom_data(n, Color(e[3], 0, 0, 0)); n += 1
 		if A.ground(e[0]) >= 0: sm.set_instance_transform(s, Transform3D(Basis().scaled(Vector3(.24, 1, .24)), Vector3(e[0].x, .03, e[0].z))); s += 1
