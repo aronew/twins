@@ -69,7 +69,7 @@ func hurt(dmg: float, how: String, from: Vector3, who: String) -> bool:
 		A.sfx.at(pos, "clang" if how != "shot" else "hard", .7 if how != "shot" else 1.0, 1.0, .08, .05); A.fx.burst(center() + facing * (r + .3), 5, Fx.GOLD, 12, facing, .05); A.fx.star(center() + facing * (r + .4), .7, Fx.WHITE, .08); rig.jolt(-facing, 2)
 		if how != "twincut": _cross(who, to_it)   # the shield still takes the crossfire: that is what cracks it
 		return false
-	var blade := how in ["cut", "slash", "mark"]; if who == "kit" or who == "echo": dmg *= A.deck.harder(how, who)
+	var blade := how in ["cut", "slash", "mark"]; if who == "kit" or who == "echo": dmg *= A.deck.harder(how, who) * A.crits(self, how, who)
 	if blade and dazed > 0: dmg *= T.v.daze_cut; A.score(.3)
 	if not alone and _cross(who, to_it): dmg *= T.v.cross_dmg   # only what you set up counts as a Crossfire
 	A.count(how, who, minf(dmg, hp)); hp -= dmg; A.fam.hit(self, dmg, how, who); var quiet := how in QUIET; var heavy := how != "shot" and not quiet; var away := (-to_it).normalized() if to_it.length() > .01 else facing
@@ -307,8 +307,7 @@ func _strike(to: Vector3) -> void:
 func _spit(d: Vector3, diamond: bool, fast := 1.0) -> void: A.shots.foe_fire(pos + d * (r + .25), d, diamond, fast, self); A.sfx.at(pos, "foe", .8, 1.25 if diamond else 1.0, .05, .05); A.fx.star(pos + d * (r + .1) + Vector3(0, .6, 0), .55, Fx.PINK, .08); rig.jolt(-d, 1.5)
 
 func _touch(extra: float) -> void:
-	var d: Vector3 = A.kit.pos - pos; d.y = 0
-	if d.length() < r + extra + .2 and A.kit.pos.y < .7: A.kit.hurt(pos)
+	A.kit.struck(pos, r + extra + .2, .7, pos)
 
 func show_body(dt: float) -> void:
 	if gone: return

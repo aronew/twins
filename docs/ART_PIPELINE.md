@@ -60,7 +60,7 @@ The far circles are also smaller than the near ones. A strict isometric camera h
 | Setting | Value |
 |---|---|
 | Pitch | 30° |
-| Field of view | 15°, a very long lens |
+| Field of view | 15°, a very long lens. The test island tries 31°, about what Windblown uses |
 | Rotation | Fixed, never turns |
 | World grid | Turned 45° to the camera |
 | Hero height on screen | About 14%, as in the Coral Canopy mockup |
@@ -138,16 +138,18 @@ One island built to answer one question: can our game stand next to Windblown? Y
 
 **What it tells without a word.** A giant guardian with long ears stood here. Somebody cut him in two with one stroke, and the same straight line runs on through the wall, the gate, the stairs and the floor. That is Kasa, the guard of level 2. Cloth, leaves, trees and loose stones all pull the same way: up and to the right, to Aurelion's storm.
 
-**The six things that changed the picture**, in the order they mattered:
+**The eight things that changed the picture**, in the order they mattered:
 
 | | Before | Now |
 |---|---|---|
 | **Height** | The floor filled the picture | Walls, a gate with stairs, a statue and trees rise behind the fight. The camera sits lower and farther back, and comes closer when enemies arrive |
-| **Shapes** | Straight blocks | Sculpted stone: chipped corners, carved rings, folds, a clean cut |
+| **Shapes** | Straight blocks | Few, big, sculpted blocks with soft edges, each set a little askew. Nine stones in the arch, eight big steps, trees made of three smooth domes |
 | **A calm floor** | Bright red, full of detail | Dark plum. The bright things are the twins, the enemies and what stands behind |
 | **Two colours** | Red on red | Coral and rust against pale blue stone and teal water |
 | **Air** | Everything equally clear | Each layer behind is paler than the one in front, with waterfalls far away |
 | **One direction** | Things stood around | Everything leans with the storm |
+| **A wider lens** | 15° | 31°, moved closer so Kit stays the same size. What is near looks near, and what is far looks far |
+| **A second light** | One sun, soft violet shade | A strong blue light from behind on the right, low enough to miss the floor. Every block has a warm side and a blue side |
 
 **Measured** on whole pictures, scaled to the same size. Light and colour strength in percent, busyness is how much fine detail there is:
 
@@ -155,9 +157,10 @@ One island built to answer one question: can our game stand next to Windblown? Y
 |---|---|---|---|---|
 | Your Windblown arch picture | 19 | 73 | 62 | 2.2 |
 | Crimson Ruins | 30 | 72 | 35 | 3.4 |
-| **The test island** | 17 | 73 | 47 | 4.9 |
+| The test island, first version | 17 | 73 | 47 | 4.9 |
+| **The test island now** | 18 | 70 | 51 | 3.8 |
 
-The floor matches. What stands behind is still darker and has more fine detail than Windblown's, whose shapes are bigger and simpler. That is the next thing to improve.
+The floor matches. Behind it, bigger and simpler shapes and the wider lens closed about 40% of the gap in fine detail. It is still darker and busier than Windblown there.
 
 **How it is made.** No model was drawn by hand or bought:
 
@@ -167,7 +170,7 @@ The floor matches. What stands behind is still darker and has more fine detail t
 
 So a new gate or statue costs a few lines and half a minute, and all of it stays in one style. **This picture can be replaced by a better one**, painted by you or by a generator, and every stone in the game changes with it.
 
-**What it costs to draw:** 810,000 triangles and about 340 draw calls, inside the budget in [section 7](#7-technical-setup). It is about twice as heavy as Crimson Ruins on a machine without a graphics card. Nobody has measured it on a real one yet.
+**What it costs to draw:** 760,000 triangles and about 310 draw calls, inside the budget in [section 7](#7-technical-setup). It is about twice as heavy as Crimson Ruins on a machine without a graphics card. Nobody has measured it on a real one yet.
 
 ---
 
@@ -281,14 +284,14 @@ Your three mockups use three different HUD styles. I suggest the octagon frames 
 | One light, painted 3D model from a picture | 20 |
 | The same in high detail | 38 |
 | A skeleton, so it can move | 5 |
-| New paint on a model we already have | 10 |
+| New paint on a model we already have | 10. We may not need it: flat colours from our own palette suit this look |
 
 The way I'd use it:
 
 1. **Picture first.** Concepts in our colours, next to each other, until one is right. This is the cheapest step, so this is where to be picky.
 2. **Places:** keep our own sculpting, because it gives clean pieces that fit together. Use the generator for the paint on them, and for special pieces that are hard to describe, such as faces and creatures.
 3. **Characters and enemies:** picture, light model, skeleton. Then our own movement, timing and effects on top, because that is what makes them feel good.
-4. **One before many.** One character goes the whole way and moves in the game. I would start with Kit: always on screen, on two legs, which automatic skeletons usually handle best, and first on the list in [section 6](#6-what-still-separates-us-from-the-mockups). Eight pictures, up to two models and a skeleton come to about 55 credits. Only then the rest.
+4. **One before many.** One character goes the whole way and moves in the game. I would start with Kit: always on screen, on two legs, which automatic skeletons usually handle best, and first on the list in [section 6](#6-what-still-separates-us-from-the-mockups). Eight pictures, one model and a skeleton come to about 33 credits, and about 20 more if the first model has to be done again. The colours we do ourselves, flat, from our palette. Only then the rest.
 
 Two cautions:
 

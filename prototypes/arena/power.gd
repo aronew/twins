@@ -82,7 +82,7 @@ func step(dt: float) -> void:
 ## Everything near is thrown, and goes on being hurt. Shields split.
 func blast(at: Vector3, size: float, who: String, l: int, strong := 1.0) -> void:
 	var r: float = T.v.nova_size * size; var hue := 1.0 if who == "echo" else 0.0; var c := tone(who, l); var c2 := other(who, l); var z: Vector3 = A.cam.global_basis.z; var up: Vector3 = A.cam.global_basis.y; at.y = 0; A.cut_plane = Vector3.ZERO
-	var near := 7.0 * size; var shrink: float = 1.0 - near / float(T.v.zoom); put(6, Transform3D(_facing(r * shrink * (1.30 if l != ICE_ else 1.05)), at + up * r * .34 * shrink + z * near), .62 if l != ICE_ else .40, hue, false, l)
+	var near := 7.0 * size; var shrink: float = 1.0 - near / maxf(near * 1.6, float(T.v.zoom) * A.nearer()); put(6, Transform3D(_facing(r * shrink * (1.30 if l != ICE_ else 1.05)), at + up * r * .34 * shrink + z * near), .62 if l != ICE_ else .40, hue, false, l)
 	put(4, Transform3D(Basis().scaled(Vector3(r * 1.8, 1, r * 1.8)), at + Vector3(0, .09, 0)), .46, hue, true, l); A.fx.ring(at, r * 1.9, Fx.WHITE, .34)
 	var s := put(2, Transform3D(Basis().scaled(Vector3(r * 1.0, 1, r * 1.0)), at + Vector3(0, .05, 0)), T.v.nova_last + .5, hue, true, l); var parts: Array = [s[0]]
 	for q: Array in A.outline: if ((Vector2(at.x, at.z) - (q[0] as Vector2)) / Vector2(q[1], q[2])).length() < 1.05: s[1].set_shader_parameter("isle", Vector4(q[0].x, q[0].y, q[1], q[2])); s[1].set_shader_parameter("turn", q[3] * .3)

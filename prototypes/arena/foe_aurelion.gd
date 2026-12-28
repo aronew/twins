@@ -213,7 +213,7 @@ func _land(i: int) -> void:
 func _burn(i: int, dt: float) -> void:
 	var g: Dictionary = grabs[i]; var was: Vector3 = (g.from as Vector3).lerp(g.to, g.run); var u: float = clampf(g.t / .82, 0, 1); g.run = u * u * (3 - 2 * u); var p: Vector3 = (g.from as Vector3).lerp(g.to, g.run); var d: Vector3 = ((g.to as Vector3) - g.from).normalized()
 	A.fx.burst(p + Vector3(0, .15, 0), 5, PALE, 16, d * .5, .08, 8); A.fx.chips(p, 1, Color(.72, .60, .74), 8, Vector3.ZERO, .2); g.tick = float(g.get("tick", 0.0)) - dt; if g.tick <= 0: g.tick = .075; A.fx.cracks(p, 1.7, Fx.PINK, 1.0); A.fx.star(p + Vector3(0, .3, 0), 2.2, Fx.WHITE, .10); A.fx.light(p, PALE, 5, .14, 9); A.kick(Vector3(0, 0, .07)); A.sfx.at(pos, "boom", .35, 1.5, .1, .04)
-	if A.off_line(A.kit.pos, was, p) < BEAM * .5 and A.kit.pos.y < 1.2 and A.kit.can_be_hit(): A.kit.hurt(p)
+	A.kit.lined(was, p, BEAM * .5, 1.2, p)
 	if g.t > .98: g.s = ""; g.t = 0.0
 
 func _busy_hands() -> bool: return grabs.any(func(g: Dictionary) -> bool: return g.s != "")
@@ -319,7 +319,7 @@ func _rays(dt: float) -> void:
 			ray_k = .28; ray_a += way * dt * .02; if st > 1.30 * T.v.warn: leg = 1; st = 0; tick = 0; A.sfx.at(pos, "nova", .9, 1.2); A.sfx.at(pos, "laser", 1.0, .9); A.kick(Vector3(0, 0, .5)); A.fx.star(rig.core_at(), 6.0, Fx.WHITE, .2); A.punch = 1.0
 		1:
 			ray_k = move_toward(ray_k, 1.0, dt * 6); ray_a += way * dt * (.155 if absf(st - 2.5) > .35 else .0) * (1.0 if st < 2.5 else -1.25) * T.v.foe_speed; tick -= dt; if tick <= 0: tick = .16; A.kick(Vector3(0, 0, .04)); A.sfx.at(pos, "laser", .55, .85, .05, .9)
-			if ray_k > .8: for i in rays.size(): var q := _ray(i); if A.off_line(A.kit.pos, q[0], q[1]) < .62 and A.kit.pos.y < 1.2 and A.kit.can_be_hit(): A.kit.hurt(A.kit.pos + ((q[0] as Vector3) - A.kit.pos).normalized())
+			if ray_k > .8: for i in rays.size(): var q := _ray(i); A.kit.lined(q[0], q[1], .62, 1.2, A.kit.pos + ((q[0] as Vector3) - A.kit.pos).normalized())
 			if st > 5.2: leg = 2; st = 0
 		2: ray_k = move_toward(ray_k, 0.0, dt * 4); if st > .4: ray_k = 0; _over(.6)
 

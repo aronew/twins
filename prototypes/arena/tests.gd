@@ -42,7 +42,7 @@ func _ready() -> void:
 	var t0 := Time.get_ticks_msec()
 	# parts can run side by side: -- moves, -- moves _air_and_slams _shared, or -- play dance
 	var a := OS.get_cmdline_user_args()
-	if a.is_empty() or a[0] == "moves": for part: String in a.slice(1) if a.size() > 1 else ["_moving", "_volt", "_tide", "_bloom", "_burst", "_swift", "_twin", "_fused", "_guns", "_armory", "_hands", "_hands2", "_finds", "_blade", "_combos", "_flow", "_air_and_slams", "_styles", "_echo", "_nova", "_shared", "_foes", "_cards", "_rides", "_levels", "_stones", "_purse", "_home", "_run", "_music", "_sound", "_guards", "_bramble", "_kasa", "_tatsu", "_flask", "_slow", "_fields", "_isle", "_room", "_flights", "_pop", "_mole", "_reed", "_bell", "_kite", "_five", "_jelly", "_hound", "_fist", "_prism", "_late", "_who", "_tempest", "_enraged", "_vesper", "_mines", "_storm", "_king", "_crown", "_apart"]: await call(part)
+	if a.is_empty() or a[0] == "moves": for part: String in a.slice(1) if a.size() > 1 else ["_moving", "_volt", "_tide", "_bloom", "_burst", "_swift", "_twin", "_fused", "_guns", "_armory", "_hands", "_hands2", "_finds", "_blade", "_combos", "_flow", "_air_and_slams", "_styles", "_echo", "_nova", "_shared", "_foes", "_cards", "_rides", "_levels", "_stones", "_purse", "_home", "_run", "_music", "_sound", "_guards", "_bramble", "_kasa", "_tatsu", "_flask", "_slow", "_fields", "_isle", "_quick", "_nofall", "_room", "_flights", "_pop", "_mole", "_reed", "_bell", "_kite", "_five", "_jelly", "_hound", "_fist", "_prism", "_late", "_who", "_tempest", "_enraged", "_vesper", "_mines", "_storm", "_king", "_crown", "_apart"]: await call(part)
 	if a.is_empty() or a[0] == "play": await _soak([a[1]] if a.size() > 1 else ["cross", "dance", "bounce", "thread", "encore", "tag"])
 	if a.is_empty() or a[0] == "journey": await _journey(int(a[1]) if a.size() > 1 else 1)
 	OS.remove_logger(errors); check("no script errors", errors.n == 0, "%d, first: %s" % [errors.n, errors.first])
@@ -54,9 +54,9 @@ func _moving() -> void:
 	go(1.2); check("Echo fades after 1.5 s", A.echo.on); go(.2); check("  and is gone", not A.echo.on)
 	fresh(); go(3, {"move": Vector3.RIGHT}); check("walking stops at the edge", A.ground(A.kit.pos) == 0 and A.kit.state == A.kit.FREE, A.kit.pos.x)
 	go(.7, {"dash_p": 1, "move": Vector3(1, 0, -.2)}); check("a dash over the edge leaps to the next island", A.ground(A.kit.pos) == 1, A.kit.pos)
-	fresh(); var off := Vector3(1, 0, 1).normalized(); var rim: Vector3 = A.back_on(off * 40, .6); A.kit.pos = rim; go(.3, {"dash_p": 1, "move": off}); check("a dash into nothing falls", A.kit.state == A.kit.FALL or A.kit.state == A.kit.LEAP, A.kit.state); go(1.0); check("  and pops back on land", A.kit.state == A.kit.FREE and A.ground(A.kit.pos) == 0)
-	fresh(); T.v.falling = 0; A.kit.pos = rim; go(.5, {"dash_p": 1, "move": off}); check("with falling off, it stops at the edge", A.ground(A.kit.pos) == 0 and A.kit.state == A.kit.FREE)
-	fresh(); A.kit.pos = rim - off * 2.4; go(.2, {"dash_p": 1, "move": off}); check("a dash that is a little too long stops at the edge", A.ground(A.kit.pos) == 0 and A.kit.pos.distance_to(rim) < .9, A.kit.pos.distance_to(rim)); go(.2, {"dash_p": 1, "move": off}); check("  a quick second press does not throw you off", A.ground(A.kit.pos) == 0 and A.kit.state == A.kit.FREE)
+	fresh(); T.v.falling = 1; var off := Vector3(1, 0, 1).normalized(); var rim: Vector3 = A.back_on(off * 40, .6); A.kit.pos = rim; go(.3, {"dash_p": 1, "move": off}); check("with falling on, a dash into nothing falls", A.kit.state == A.kit.FALL or A.kit.state == A.kit.LEAP, A.kit.state); go(1.0); check("  and pops back on land", A.kit.state == A.kit.FREE and A.ground(A.kit.pos) == 0)
+	fresh(); A.kit.pos = rim; go(.5, {"dash_p": 1, "move": off}); check("without it, as the game is now, it stops at the edge", A.ground(A.kit.pos) == 0 and A.kit.state == A.kit.FREE)
+	fresh(); T.v.falling = 1; A.kit.pos = rim - off * 2.4; go(.2, {"dash_p": 1, "move": off}); check("a dash that is a little too long stops at the edge", A.ground(A.kit.pos) == 0 and A.kit.pos.distance_to(rim) < .9, A.kit.pos.distance_to(rim)); go(.2, {"dash_p": 1, "move": off}); check("  a quick second press does not throw you off", A.ground(A.kit.pos) == 0 and A.kit.state == A.kit.FREE)
 	A.kit.charges = 2; go(.7, {"move": off}); go(.3, {"dash_p": 1, "move": off}); check("  but a new one from the very edge does", A.kit.state == A.kit.FALL or A.kit.state == A.kit.LEAP, A.kit.state); go(1.0)
 	fresh(); go(.05, {"blade_p": 1, "blade": true}); go(.02, {"dash_p": 1, "move": Vector3.UP * 0 + Vector3.RIGHT}); check("a dash cancels a cut", A.kit.state == A.kit.DASH and A.kit.cut_t < 0)
 	fresh(); go(.16, {"dash_p": 1, "move": Vector3.RIGHT}); A.frozen = .1; go(.04, {"dash_p": 1, "move": Vector3.RIGHT}); go(.10, {"move": Vector3.RIGHT}); check("a press during a freeze still counts", A.kit.state == A.kit.DASH)
@@ -413,8 +413,8 @@ func _path(which: Array) -> Array:
 	A.path.step(.01); return A.path.list
 func _stones() -> void:
 	print("Stepping stones"); var s: Array = _path(["still", "crumble", "move"]); check("the stones are up, and you can stand on them", s.all(func(q: Dictionary) -> bool: return q.up) and A.ground(A.kit.pos) == s[0].idx, A.ground(A.kit.pos)); go(1.0); var safe_: Vector3 = A.kit.last_safe
-	go(.35, {"dash_p": 1, "move": Vector3.RIGHT}); check("a dash takes you to the next one", A.ground(A.kit.pos) == s[1].idx, A.kit.pos); check("  with a gem or two from the gap", A.purse.gems >= 1, A.purse.gems); check("the cracked one shakes under you", s[1].shake > 0); go(.25); check("  and still holds", A.ground(A.kit.pos) == s[1].idx); A.purse.gems = 10; go(.6); check("  then gives way", A.ground(s[1].pos) < 0 and A.kit.state == A.kit.FALL, A.kit.state)
-	go(.8); check("you are back on the last firm stone", A.kit.pos.distance_to(safe_) < 2.2 and A.ground(A.kit.pos) == s[0].idx, A.kit.pos); check("  four gems poorer, with every heart", A.purse.gems == 6 and A.kit.hearts == A.hearts_max(), [A.purse.gems, A.kit.hearts]); go(2.6); check("the cracked one comes back", s[1].up and A.ground(s[1].pos) == s[1].idx)
+	go(.35, {"dash_p": 1, "move": Vector3.RIGHT}); check("a dash takes you to the next one", A.ground(A.kit.pos) == s[1].idx, A.kit.pos); check("  with a gem or two from the gap", A.purse.gems >= 1, A.purse.gems); check("the cracked one shakes under you", s[1].shake > 0); go(.25); check("  and still holds", A.ground(A.kit.pos) == s[1].idx); A.purse.gems = 10; T.v.falling = 1; go(.6); check("  then gives way", A.ground(s[1].pos) < 0 and A.kit.state == A.kit.FALL, A.kit.state)
+	go(.8); check("you are back on the last firm stone", A.kit.pos.distance_to(safe_) < 2.2 and A.ground(A.kit.pos) == s[0].idx, A.kit.pos); check("  four gems poorer, with every heart", A.purse.gems == 6 and A.kit.hearts == A.hearts_max(), [A.purse.gems, A.kit.hearts]); go(2.6); T.v.falling = 0; check("the cracked one comes back", s[1].up and A.ground(s[1].pos) == s[1].idx)
 	A.kit.pos = Vector3(s[2].pos.x, 0, s[2].pos.z); A.kit.vel = Vector3.ZERO; var was: Vector3 = s[2].pos; var rel: Vector3 = A.kit.pos - s[2].pos; go(1.0); check("the sliding one carries you", s[2].pos.distance_to(was) > .4 and (A.kit.pos - s[2].pos).distance_to(rel) < .1, s[2].pos.distance_to(was)); check("  but is not a place to come back to", A.ground(A.kit.last_safe) != s[2].idx)
 	A.kit.state = A.kit.LEAP; A.kit.to = A.kit.pos; was = A.kit.to; A.path._carry(s[2], Vector3(.2, 0, 0)); check("a leap follows the stone it is going to", A.kit.to.distance_to(was + Vector3(.2, 0, 0)) < .01, A.kit.to - was); A.kit.state = A.kit.FREE
 	check("there is a chest on the stone at the side", A.loot.waiting().size() == 1); A.kit.pos = A.loot.waiting()[0].at + Vector3(1.2, 0, 0); go(1.6); check("  touch it and the Light is yours", A.purse.light >= 3 and A.loot.waiting().is_empty(), A.purse.light); go(1.0)
@@ -666,6 +666,63 @@ func _fields() -> void:
 	A.simple = true; for i in 300: W.breathe(.016)
 	check("a slow machine leaves the snow out", not W.drift_.visible); A.simple = false; W.thin = false
 
+## Nobody falls out of the world any more, whatever they do.
+func _nofall() -> void:
+	print("No falling"); fresh(); var off := Vector3(1, 0, 1).normalized(); var rim: Vector3 = A.back_on(off * 40, .6); var along := Vector3.ZERO
+	A.kit.pos = rim; var in_: Vector3 = A.rim(rim, A.ground(rim)); var side := in_.cross(Vector3.UP); var d := (side - in_ * .7).normalized(); go(.2, {"dash_p": 1, "move": d}); along = A.kit.pos - rim
+	check("a dash out over the edge at a slant runs along it", A.ground(A.kit.pos) == 0 and along.length() > 3.5 and along.normalized().dot(side) > .7, [along.length(), along.normalized().dot(side)])
+	var s: Array = _path(["still", "crumble", "still"]); A.purse.gems = 10; var a := Vector3(s[0].pos.x, 0, s[0].pos.z); A.kit.pos = a; var to: Vector3 = (s[1].pos - s[0].pos).normalized().rotated(Vector3.UP, deg_to_rad(38)); go(.6, {"dash_p": 1, "move": to}); check("a dash 38 degrees off still lands on the next stone", A.ground(A.kit.pos) == s[1].idx, A.kit.pos)
+	var gone := 0; var went := false
+	for i in 70:
+		go(H * 2); gone += 1 if A.kit.state in [A.kit.FALL, A.kit.DOWN] or A.kit.pos.y < -.01 else 0; went = went or A.ground(s[1].pos) < 0
+	check("when a stone gives way you jump off it", went and gone == 0 and A.ground(A.kit.pos) >= 0 and A.ground(A.kit.pos) != s[1].idx, [went, gone, A.ground(A.kit.pos)]); check("  and it costs nothing", A.purse.gems >= 10 and A.kit.hearts == A.hearts_max(), [A.purse.gems, A.kit.hearts])
+	# two minutes of the wildest running and dashing there is, on stones, on a level and on the test island
+	var falls := 0; var off_ := 0; var leaps := 0; var far := 0.0; var g := RandomNumberGenerator.new(); g.seed = 5; var where := []
+	for k in 3:
+		if k == 0: _path(["still", "crumble", "move", "crumble", "still", "move"])
+		elif k == 1: fresh()
+		else: fresh(); A.practice(true); while A.world.jobs.size(): A.world.jobs.pop_front().call(); A.wave_wait = 999.0; A.foes.clear()
+		var way := Vector3.RIGHT; var was: Vector3 = A.kit.pos
+		for i in 1200:
+			if g.randf() < .12: way = Vector3.RIGHT.rotated(Vector3.UP, g.randf() * TAU)
+			go(H * 2, {"move": way, "dash_p": 1} if g.randf() < .25 else {"move": way}); far += A.kit.pos.distance_to(was) if A.kit.pos.distance_to(was) < 3 else 0.0; was = A.kit.pos
+			falls += 1 if A.kit.state == A.kit.FALL or A.kit.pos.y < -.01 else 0; leaps += 1 if A.kit.state == A.kit.LEAP and A.kit.st < H * 2 else 0
+			if A.kit.state == A.kit.FREE and A.ground(A.kit.pos) < 0: off_ += 1; if where.size() < 3: where.append([k, i, A.kit.pos])
+	check("a minute of wild dashing on three grounds: never a fall, never off the ground", falls == 0 and off_ == 0, "%d falls, %d off the ground, %d leaps, %d metres %s" % [falls, off_, leaps, far, where])
+
+func _to_isle() -> void: fresh(); A.practice(true); while A.world.jobs.size(): A.world.jobs.pop_front().call(); A.wave_wait = 999.0; A.kit.safe = 0; A.kit.reset(Vector3(A.home.x - 3, 0, A.home.z + 4)); A.kit.safe = 0; A.kit.aim = Vector3.RIGHT
+func _quick() -> void:
+	print("New movement"); fresh(); check("the rest of the game moves as before", not A.quick()); A.kit.aim = Vector3.RIGHT; go(.2, {"dash_p": 1, "move": Vector3.RIGHT}); go(.3, {"move": Vector3.RIGHT}); check("  no sprint there", A.kit.vel.length() < T.v.run + .1, A.kit.vel.length())
+	_to_isle(); check("on the test island it is new", A.quick()); go(.2, {"dash_p": 1, "move": Vector3.RIGHT}); go(.35, {"move": Vector3(0, 0, 1)}); var fast: float = A.kit.vel.length() / (T.v.run * T.v.iso_up); check("after a dash you keep sprinting", absf(fast - T.v.sprint) < .03, fast)
+	go(.3, {"move": Vector3(1, 0, 0), "fire": true, "at": A.kit.pos + Vector3(0, 0, -5)}); check("  a little slower while you shoot", absf(A.kit.vel.length() / T.v.run - T.v.sprint_gun) < .03, A.kit.vel.length() / T.v.run); go(.3, {"move": Vector3(-1, 0, 0)}); check("  and at full speed again after it", absf(A.kit.vel.length() / T.v.run - T.v.sprint) < .03, A.kit.vel.length() / T.v.run)
+	go(.15); go(.2, {"move": Vector3(-1, 0, 0)}); check("  let go of the stick and it is over", absf(A.kit.vel.length() - T.v.run) < .1, A.kit.vel.length())
+	_to_isle(); go(.2, {"dash_p": 1, "move": Vector3.RIGHT}); go(.3, {"move": Vector3.RIGHT}); go(.05, {"move": Vector3.RIGHT, "blade_p": 1}); go(.8, {"move": Vector3.RIGHT}); check("  a cut ends it too", absf(A.kit.vel.length() - T.v.run) < .1, A.kit.vel.length())
+	_to_isle(); go(.15, {"dash_p": 1, "move": Vector3.RIGHT}); go(.15, {"dash_p": 1, "move": Vector3.LEFT}); check("two dashes are gone", A.kit.charges < .3, A.kit.charges); go(.36); check("  and the first is back a third of a second later", A.kit.charges >= 1, A.kit.charges)
+	# a dodge out of anything
+	for kind: String in ["mite", "shell", "pop", "mole", "fist", "hound"]:
+		var got := 0; var hearts := 0; var tries := 0; var hits := 0
+		for i in 6:
+			_to_isle(); A.kit.safe = 0; A.slipped = -9.0; tries += 1; var f := foe(kind, A.kit.pos.x + 2.2, A.kit.pos.z, false); f.live = true; f.wait = 0; var t := 0.0; hearts = A.kit.hearts; var done := false
+			while t < 7.0 and A.crit_t <= 0:
+				# the moment before the blow lands: dash away
+				var due: bool = {"mite": f.state == f.STRIKE, "hound": f.state == f.STRIKE and f.st > .10, "fist": f.state == f.STRIKE and f.st > .04}.get(kind, f.state == f.WARN and f.wait_for - f.st < .05 or f.state == f.STRIKE); var gap: float = Vector2(f.pos.x - A.kit.pos.x, f.pos.z - A.kit.pos.z).length()
+				if f.gone: break
+				if due and gap < (5.0 if kind != "mite" else 1.9) and A.kit.state == A.kit.FREE and A.kit.charges >= 1 and not done: go(H, {"dash_p": 1, "move": (A.kit.pos - f.pos).normalized() if gap > .1 else Vector3.LEFT}); done = kind != "mite"
+				else: go(H)
+				t += H
+				if done and f.state != f.WARN and f.state != f.STRIKE: done = false
+			got += 1 if A.crit_t > 0 else 0
+		check("  a late dash out of a %s's attack is a dodge" % kind, got >= 4, "%d of %d" % [got, tries])
+	_to_isle(); A.kit.safe = 0; check("standing still is not", not A.kit.struck(A.kit.pos + Vector3(.2, 0, 0), 1.0, .7, A.kit.pos) == false and A.crit_t <= 0, A.crit_t)
+	_to_isle(); go(.05, {"dash_p": 1, "move": Vector3.RIGHT}); A.kit.lined(A.kit.left - Vector3(0, 0, 2), A.kit.left + Vector3(0, 0, 2), .4, 1.2, A.kit.left); check("  a beam where you just stood counts", A.crit_t > 1.9 and A.slip_t > 0, A.crit_t)
+	go(1.0); check("  for two seconds", A.crit_t > .5); var f := foe("shell", A.kit.pos.x + 4); f.armour = false; var hp: float = f.hp; f.hurt(10, "shot", A.kit.pos, "kit"); var with_: float = hp - f.hp; go(1.3); hp = f.hp; f.hurt(10, "shot", A.kit.pos, "kit"); check("  everything hits harder, then no more", absf(with_ / (hp - f.hp) - T.v.crit) < .02, with_ / (hp - f.hp))
+	fresh(); go(.05, {"dash_p": 1, "move": Vector3.RIGHT}); A.kit.struck(A.kit.left, 1.0, .7, A.kit.left); check("not in the rest of the game", A.crit_t <= 0)
+	# the lens
+	var tall := func() -> float: return A.cam.unproject_position(A.kit.pos).distance_to(A.cam.unproject_position(A.kit.pos + Vector3(0, 1.6, 0)))
+	_to_isle(); T.v.quick = 0; A._camera(0, true); var flat: float = tall.call(); var fov: float = A.cam.fov; T.v.quick = 1; A._camera(0, true); var deep: float = tall.call(); check("a wider lens, and Kit is as big as before", fov == 15 and A.cam.fov == T.v.lens and absf(deep / flat - 1) < .12, [fov, A.cam.fov, deep / flat])
+	var q: MeshInstance3D = A.sky; var z: float = -q.position.z; var need := tan(deg_to_rad(A.cam.fov * .5)) * z * 2.0; check("  the sky still fills the picture", (q.mesh as QuadMesh).size.y * q.scale.y > need and (q.mesh as QuadMesh).size.x * q.scale.x > need * 16.0 / 9.0, [(q.mesh as QuadMesh).size.y * q.scale.y, need])
+	A.practice(false); A._camera(0, true); check("  and it is the old one again when you leave", A.cam.fov == 15 and not A.quick(), A.cam.fov)
+
 func _isle() -> void:
 	print("The test island"); fresh(); var W = A.world; var I = W.Isle
 	for k: String in ["guardian", "plinth", "bust", "gate", "stairs", "landing", "left_wall", "right_wall", "island", "column0", "column1", "column2", "drums", "far_gate", "spire0", "spire1", "trunk0", "trunk1", "ivy", "wedge0", "wedge1"]: if I.part(k) == null: check("the piece " + k + " is there", false)
@@ -681,7 +738,7 @@ func _isle() -> void:
 	go(2.0); for f in A.foes.duplicate(): f.idle = true; f.armour = false; f.hurt(9999, "gun", f.pos + Vector3(0, 0, 1), "spark")
 	go(1.0); check("  they do not come back one by one", A.comebacks.is_empty() and A.foes.is_empty(), A.foes.map(func(f: Node3D) -> String: return "%s %d" % [f.kind, f.hp])); go(2.6); check("  the next group does", A.foes.size() == A.ISLE_WAVES[1].size() and A.wave == 2)
 	A.next_foe(); check("  no boss drops in here", not is_instance_valid(A.boss)); A.try_rides(); check("  and no rides leave", A.rides.on.is_empty())
-	A.practice(); check("the old light is back afterwards", W.look == 0 and A.cam.far == 180.0 and A.sun.rotation_degrees.is_equal_approx(Vector3(-44, -38, 0)) and A.sky.scale.x == 1.0)
+	A.practice(); A._camera(0, true); check("the old light is back afterwards", W.look == 0 and not A.sun2.visible and A.cam.far == 180.0 and A.sun.rotation_degrees.is_equal_approx(Vector3(-44, -38, 0)) and A.sky.scale.x == 1.0)
 	A.practice(true); check("it is only built once", W.jobs.is_empty() and W.look == W.RELIC); A.to_isle(); check("the same key brings you home", A.flight.busy()); go(4.0); check("  and you are", A.mode == "home" and W.look == 2)
 
 func _slow() -> void:

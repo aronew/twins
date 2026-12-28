@@ -1,7 +1,8 @@
 // Rock, stone, metal, crystal and leaves: a colour a face with brush strokes over it, lit edges, warm light, cool shade, and far below everything melts into the sky.
 shader_type spatial;
 render_mode specular_disabled;
-uniform vec3 haze : source_color = vec3(0.55, 0.62, 0.93); uniform float far = 0.0; uniform float foot = 13.0; uniform float flap = 0.0; uniform float edge_light = 0.30; uniform float paint = 1.0;
+uniform vec3 haze : source_color = vec3(0.55, 0.62, 0.93); uniform float far = 0.0; uniform float foot = 13.0; uniform float flap = 0.0; uniform float edge_light = 0.30; uniform float paint = 1.0; uniform float cool = 1.0;   // cool: how much a blue light does to it. Red leaves would go green
+
 varying vec3 e; varying float glow; varying float depth; varying vec3 col; varying vec3 o; varying vec3 on;
 uniform sampler2D dots : filter_linear, repeat_enable, hint_default_white;   // random dots, given to every shader that paints (see World)
 float noise(vec2 p) { vec2 i = floor(p); vec2 f = p - i; f = f * f * (3.0 - 2.0 * f); return textureLod(dots, (i + f + 0.5) / 256.0, 0.0).r; }
@@ -22,4 +23,4 @@ void fragment() {
 	}
 	ALBEDO = c * (1.0 - h); EMISSION = c * glow * (1.0 - h) + haze * h; ROUGHNESS = 1.0;
 }
-void light() { float d = dot(NORMAL, LIGHT); DIFFUSE_LIGHT += (smoothstep(-0.05, 0.85, d) * 0.86 + smoothstep(0.0, 0.12, d) * 0.14) * ATTENUATION * LIGHT_COLOR / PI; }
+void light() { float d = dot(NORMAL, LIGHT); DIFFUSE_LIGHT += mix(1.0, cool, step(LIGHT_COLOR.r * 1.5, LIGHT_COLOR.b)) * (smoothstep(-0.05, 0.85, d) * 0.86 + smoothstep(0.0, 0.12, d) * 0.14) * ATTENUATION * LIGHT_COLOR / PI; }

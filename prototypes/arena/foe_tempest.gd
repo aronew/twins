@@ -178,7 +178,7 @@ func _tail(dt: float) -> void:
 			rig.whip = lerpf(-1.6, 1.9, clampf(st / .16, 0, 1))
 			if st >= .10 and tick == 0:
 				tick = 1; A.fx.puff(goal, 16, Color(.80, .72, .92), 9); A.fx.chips(goal, 10, Color(.45, .36, .55), 8); A.kick(right() * .3); A.sfx.at(pos, "slam", .7, 1.2)
-				if _kit().distance_to(goal) < 4.1 and A.kit.pos.y < 1.2: A.kit.hurt(pos)
+				A.kit.struck(goal, 4.1, 1.2, pos)
 			if st > .5: rig.whip = 0; _over(.7)
 
 # --- falling over, getting up, losing its armour
@@ -212,7 +212,7 @@ func _circle(dt: float) -> void:
 	if quiet > 0 or act == "dying" or pos.y > 1.5: return
 	for l: Array in LINKS:
 		var a: Node3D = stones[l[0]]; var b: Node3D = stones[l[1]]; if not a.on or not b.on: continue
-		if A.off_line(A.kit.pos, a.pos, b.pos) < .40 and A.kit.pos.y < 1.3 and A.kit.can_be_hit(): A.kit.hurt(a.pos.lerp(b.pos, .5)); A.fx.burst(A.kit.pos + Vector3(0, .8, 0), 14, Fx.PINK, 14)
+		if A.kit.lined(a.pos, b.pos, .40, 1.3, a.pos.lerp(b.pos, .5)): A.fx.burst(A.kit.pos + Vector3(0, .8, 0), 14, Fx.PINK, 14)
 
 # --- coming and going
 

@@ -32,6 +32,7 @@ func listen(it: Dictionary, rt: float, frozen: bool) -> void:
 	if not frozen: b_flask -= rt; b_dash -= rt; b_blade -= rt; b_swap -= rt; b_fire -= rt; b_twin -= rt; b_nova -= rt
 	if state == NOVA: b_dash = maxf(b_dash, .05 if b_dash > 0 else 0.0)   # a dash pressed up there waits for the ground
 	if it.dash_p: b_dash = .14
+	elif it.get("dash", false) and state == FREE and charges >= 1 and since_dash > .06 and A.quick(): b_dash = .05   # held: again as soon as it can
 	if it.get("flask_p", false): b_flask = .25
 	if it.swap_p: b_swap = .12
 	if it.fire_p: b_fire = .12
@@ -52,7 +53,7 @@ func can_be_hit() -> bool: return safe <= 0 and state != FALL and state != DOWN 
 
 func step(dt: float, it: Dictionary) -> void:
 	st += dt; clock += dt; since_dash += dt; safe = maxf(0, safe - dt); caught = maxf(0, caught - dt); boost = maxf(0, boost - dt); combo = maxf(0, combo - dt); land_t = maxf(0, land_t - dt)
-	if state != DASH and state != LEAP: charges = minf(A.dashes_max(), charges + dt / T.v.dash_back)
+	if state != DASH and state != LEAP: charges = minf(A.dashes_max(), charges + dt / float(T.v.dash_back if not A.quick() else T.v.quick_back))
 	if combo <= 0 and cut_t < 0: cut_i = -1; cuts_hit = 0
 	match state:
 		FREE: _free(dt, it)
@@ -80,7 +81,8 @@ func _free(dt: float, it: Dictionary) -> void:
 	if pos.y > 0: pos.y = maxf(0, pos.y - dt * 16)
 	var want: Vector3 = it.move * float(T.v.run) * A.deck.quick() * (.55 if drink > 0 else 1.0); want.z *= float(T.v.iso_up)
 	if cut_t >= 0: want *= .45
-	if boost > 0: want *= lerpf(1.0, T.v.dash_after, minf(1, boost / .15))
+	want *= _sprinting(dt, it)
+	if boost > 0 and sprint_k <= 1.0: want *= lerpf(1.0, T.v.dash_after, minf(1, boost / .15))
 	if slid > 0: slid -= dt; want = vel
 	var up_t: float = T.v.run_up if want.length() > .1 else T.v.run_down
 	vel = vel.move_toward(want, dt * float(T.v.run) * 1.4 / maxf(up_t, .001))
@@ -95,6 +97,16 @@ func _free(dt: float, it: Dictionary) -> void:
 	if b_blade > 0 and is_instance_valid(launched) and not launched.gone and launched.pos.y > .45 and launched.pos.distance_to(pos) < 5.5 and (cut_t < 0 or cut_t > .11): _start_air(); return
 	if cut_t >= 0: _cut(dt)
 	elif b_blade > 0: b_blade = 0; _start_cut(cut_i + 1 if combo > 0 else 0)
+
+## After a dash you keep running fast, until you let go of the stick or plant your feet to cut. Shooting slows you a little.
+var gilt := 0.0; var sprint := false; var sprint_k := 1.0; var sprint_off := 0.0; var puff_t := 0.0
+func _sprinting(dt: float, it: Dictionary) -> float:
+	sprint_off = sprint_off + dt if it.move.length() < .3 else 0.0
+	if sprint and (not A.quick() or sprint_off > .10 or cut_t >= 0 or drink > 0 or slid > 0): sprint = false
+	var to_k: float = 1.0 if not sprint else float(T.v.sprint_gun) if firing else float(T.v.sprint); sprint_k = move_toward(sprint_k, to_k, dt * 6.0) if sprint and firing else to_k
+	if sprint:
+		puff_t -= dt; if puff_t <= 0: puff_t = .11; A.fx.puff(pos - vel.normalized() * .3, 1, Color(.80, .78, .95), 1.6); if not firing: A.fx.ghost(rig, Fx.CYAN, .13)
+	return sprint_k
 
 func _trail(dt: float, every: float, life := .20) -> void:
 	ghost_t -= dt
@@ -204,7 +216,7 @@ func _air(dt: float, it: Dictionary) -> void:
 
 func start_dash(d: Vector3) -> void:
 	b_dash = 0; drink = 0; dir = Vector3(d.x, 0, d.z).normalized(); charges -= 1; cut_t = -1; cut_i = -1; combo = 0; slashing = false; slash_hit = []; meteor = false; missed = false; slide_left = 0; slid = 0; slip_done = false; ghost_t = 0; rig.swing = ""
-	pos.y = 0; pos = A.back_on(pos); from = pos; st = 0; A.note_dash(pos, dir)
+	pos.y = 0; pos = A.back_on(pos); from = pos; st = 0; A.note_dash(pos, dir); left = pos; left_t = clock; sprint = A.quick(); sprint_off = 0.0
 	var plan: Dictionary = A.plan_dash(pos, dir); dir = plan.dir; to = plan.to; span = from.distance_to(to); missed = plan.missed; caught = .5 if plan.get("caught", false) else 0.0
 	var more: float = A.fam.dash_starts(from, to)
 	if more > 0 and not plan.leap: var far: Vector3 = A.push_out(to + dir * more, .4); if A.ground(far) >= 0 and A.ground(from.lerp(far, .9)) >= 0: to = far; span = from.distance_to(to)
@@ -256,7 +268,8 @@ func _leap(dt: float) -> void:
 	vel = dir * T.v.run
 	if k < 1: return
 	pos.y = 0
-	if missed or _lost_ground(): state = FALL; st = 0; A.sfx.play("fall"); return
+	if missed: state = FALL; st = 0; A.sfx.play("fall"); return
+	if _lost_ground(): return
 	pos = A.back_on(pos, .3); state = FREE; since_dash = 9; boost = .15; safe = maxf(safe, .08); rig.squash(1); land_t = .07
 	if meteor:
 		var s := clampf(span / T.v.leap_len, 0, 1); rig.strike("slam", .30); land_t = .16; A.shock(pos, lerpf(T.v.slam_size, T.v.meteor_size, s), lerpf(T.v.slam_dmg, T.v.meteor_dmg, s), "slam", 7.5, true); load_up(3); held_used = true; A.did("meteor", pos)
@@ -267,7 +280,13 @@ func _leap(dt: float) -> void:
 ## The stone you were going for has gone.
 func _lost_ground() -> bool:
 	if A.ground(pos) >= 0 or A.back_on(pos).distance_to(pos) < 1.5: return false
-	state = FALL; st = 0; A.sfx.play("fall"); return true
+	spring(); return true
+
+## There is nothing under you any more. You do not fall: one jump, and you are on the nearest thing that holds.
+func spring() -> void:
+	if T.v.falling >= 1: state = FALL; st = 0; vel = Vector3.ZERO; A.sfx.play("fall"); return
+	pos.y = 0; from = pos; to = A.push_out(A.back_on(pos, 1.2), .4); span = maxf(.1, from.distance_to(to)); dir = (to - from).normalized() if span > .2 else aim; aim = dir if not firing else aim
+	state = LEAP; st = 0; dur = clampf(span / float(T.v.leap_speed), .30, .60); high = 3.0; missed = false; meteor = false; slashing = false; cut_t = -1; cut_i = -1; slide_left = 0; slid = 0; safe = maxf(safe, dur); A.sfx.play("leap"); A.fx.ring(pos, 1.6, Fx.WHITE, .25); rig.squash(1)
 
 ## Hearts back, if nobody stops you. A dash breaks it off and keeps the flask full.
 func _flask(dt: float) -> void:
@@ -396,8 +415,23 @@ func _guns(dt: float) -> void:
 		A.armory.fire(m, d.normalized(), gun, "kit", hot, i, aim_at); if gun != "beam": rig.kick(i)
 		events.append(["shot", gun, d.normalized(), aim_at])
 
+## You left the spot this blow lands on only just now.
+var left := Vector3.ZERO; var left_t := -9.0
+func late() -> bool: return clock - left_t < float(T.v.late) and state in [DASH, LEAP, FREE]
+## A blow on a round patch of floor, and one along a line. True: it got you. A dash out of it at the last moment is a dodge.
+func struck(at: Vector3, reach: float, high_: float, from_: Vector3) -> bool:
+	if Vector2(pos.x - at.x, pos.z - at.z).length() < reach and pos.y < high_: return hurt(from_)
+	if late() and Vector2(left.x - at.x, left.z - at.z).length() < reach: A.dodged(from_)
+	return false
+func lined(a: Vector3, b: Vector3, wide: float, high_: float, from_: Vector3) -> bool:
+	if A.off_line(pos, a, b) < wide and pos.y < high_: return hurt(from_)
+	if late() and A.off_line(left, a, b) < wide: A.dodged(from_)
+	return false
+
 func hurt(from_: Vector3) -> bool:
-	if not can_be_hit(): return false
+	if not can_be_hit():
+		if state == DASH or late(): A.dodged(from_)
+		return false
 	safe = 1.0; drink = 0; vel = (pos - from_).normalized() * 9; vel.y = 0; slid = .10; cut_t = -1; cut_i = -1; slide_left = 0; rig.flash(1.0, Fx.CORAL); rig.jolt(vel.normalized(), 9)
 	A.freeze(.1, true); A.shots.clear_near(pos, 4.5); A.fx.ring(pos, 4.5, Fx.CORAL, .35); A.fx.burst(pos + Vector3(0, .9, 0), 16, Fx.CORAL, 14, vel.normalized(), .07); A.fx.light(pos, Fx.CORAL, 5, .2); A.kick(vel.normalized() * .5); A.rumble(1, .25); A.sfx.play("hurt"); A.stain = 1.0
 	if A.mode == "fight": lose_heart()
@@ -437,5 +471,6 @@ func show_body(dt: float) -> void:
 	if state == FREE and pos.y > .15: rig.mood = "air"
 	if land_t > 0 and state == FREE and not (on and rig.swing_t < .05): rig.mood = "land"
 	if A.twin_t >= 0: rig.mood = "draw"; rig.swing = ""
+	var hot: float = smoothstep(0.0, .35, A.crit_t); if hot != gilt: gilt = hot; rig.blade_glow.set_shader_parameter("color", Color(.80, .97, 1.0).lerp(Color(1.0, .74, .18), hot))   # a gold blade: critical hits
 	rig.animate(dt if A.twin_t < 0 else A.frame, vel if state == FREE else Vector3.ZERO, spin)
 	var foot := int(rig._walk / PI); if foot != step_n: step_n = foot; if state == FREE and pos.y < .1 and vel.length() > 2.5 and land_t <= 0: A.sfx.play(UNDERFOOT.get(A.world.look, "step"), clampf(vel.length() / 8.0, .5, 1.1), 1.0, .10, .08)   # a foot comes down

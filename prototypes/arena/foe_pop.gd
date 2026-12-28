@@ -45,7 +45,7 @@ func burst() -> void:
 	A.cut_plane = Vector3.ZERO; super.die(Vector3.UP, "burst", by); A.fx.ring(at, REACH * 1.2, c, .30); A.fx.star(mid_, 2.2, Fx.WHITE, .12); A.fx.burst(mid_, 22, c, 16, Vector3.ZERO, .08); A.fx.cracks(at, REACH * .8, c, .9); A.fx.light(at, c, 4, .16); A.sfx.at(pos, "boom", .7, 1.5, .08, .03); A.kick(Vector3(0, 0, .16))
 	if yours: A.power.boom(mid_, 1.7, 1.0 if by == "echo" else 2.0, .5)
 	else:
-		if at.distance_to(Vector3(A.kit.pos.x, 0, A.kit.pos.z)) < REACH + .1 and A.kit.pos.y < .7: A.kit.hurt(at)
+		A.kit.struck(at, REACH + .1, .7, at)
 		if A.run_.hard() >= 2: for i in 6: A.shots.foe_fire(at + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 6) * .5, Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 6), false, .8)
 	var n := 0
 	for f: Node3D in A.near(at, REACH + .4):

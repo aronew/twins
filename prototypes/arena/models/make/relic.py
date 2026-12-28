@@ -24,8 +24,10 @@ def courses(u, v, tall=.62, wide=1.15, s=0):
     row = np.floor(v / tall); fv = v / tall - row; w = wide * (.75 + .6 * hashf(row, s)); x = u / w + hashf(row, s + 3.0) * 5; col = np.floor(x); fx = x - col
     j = np.minimum(np.minimum(fx, 1 - fx) * w, np.minimum(fv, 1 - fv) * tall); return j.astype(F), hashf(row, col, s + .5)
 
-def masonry(P, d, u, v, tall=.62, wide=1.15, s=0, gap=.05, deep=.09, wild=.10):
-    j, n = courses(u, v, tall, wide, s); return d + np.exp(-(j / gap) ** 2) * F(deep) + (n - .5) * F(wild), n
+def masonry(P, d, u, v, tall=1.4, wide=2.8, s=0, gap=.13, deep=.17, wild=.24):
+    """Few big blocks: wide soft joints, some stand out, and each one is set a little askew."""
+    row = np.floor(v / tall); fv = v / tall - row; w = wide * (.75 + .6 * hashf(row, s)); x = u / w + hashf(row, s + 3.0) * 5; col = np.floor(x); fx = x - col; n = hashf(row, col, s + .5); lean = (fx - .5) * (hashf(row, col, s + 7.5) - .5) * F(.26) + (fv - .5) * (hashf(col, row, s + 9.5) - .5) * F(.20)
+    j, _ = courses(u, v, tall, wide, s); return (d + np.exp(-(j / gap) ** 2) * F(deep) + (n - .5) * F(wild) + lean * np.clip(j / .3, 0, 1)).astype(F), n
 
 # --- the guardian -----------------------------------------------------------------------------------------------------------------
 
@@ -76,61 +78,62 @@ def ear_piece(P):
 
 def plinth(P):
     c = FOOT * np.array([1, 0, 1], F); q = P - c; u = np.where(np.abs(q[:, 0]) / 2.6 > np.abs(q[:, 2]) / 2.1, q[:, 2], q[:, 0]); d = box(q, [0, 1.62, 0], [4.9, .62, 4.0], None, .07); d2 = box(q, [0, 2.06, 0], [4.3, .62, 3.5], None, .07)
-    a, n = masonry(P, d, u, q[:, 1] - 1.32, .62, 1.3, 2, .05, .08, .10); b, m = masonry(P, d2, u + .5, q[:, 1] - 1.95, .9, 1.6, 7, .05, .08, .06); d = np.minimum(a, b); d = rough(P, d, .07, .03, 6, .6); return d, 0.0, np.where(a < b, n, m)
+    a, n = masonry(P, d, u, q[:, 1] - 1.32, .62, 2.6, 2, .09, .12, .12); b, m = masonry(P, d2, u + .5, q[:, 1] - 1.95, .9, 2.9, 7, .09, .12, .08); d = np.minimum(a, b); d = rough(P, d, .06, .012, 6, 1.0); return d, 0.0, np.where(a < b, n, m)
 
 def terrace(P, x0, x1, back, top, s):
     x, y, z = P[:, 0], P[:, 1], P[:, 2]; front = -9.75 + .22 * noise(P * [1, 0, 0], .35, s); d = np.maximum(np.maximum(x0 - x, x - x1), np.maximum(z - front, back - z)); d = np.maximum(d, np.maximum(y - top, -2.0 - y))
-    side = np.maximum(x0 - x, x - x1) > (z - front); u = np.where(side, z, x); d1, n = masonry(P, d, u, y + 2.4 + .10 * noise(P * [1, 0, 1], .3, s), .92, 2.3, s, .05, .10, .20); lid = np.abs(y - top) < .12; j2, n2 = courses(x, z, 1.5, 2.1, s + 5); d2 = d + np.exp(-(j2 / .05) ** 2) * .07 + (n2 - .5) * .09
+    side = np.maximum(x0 - x, x - x1) > (z - front); u = np.where(side, z, x); tall = 1.75 if top < 2 else 1.42; d1, n = masonry(P, d, u, y - top + .30 + tall * 4, tall, 3.3, s); lid = np.abs(y - top) < .12; j2, n2 = courses(x, z, 2.2, 3.0, s + 5); d2 = d + np.exp(-(j2 / .09) ** 2) * .10 + (n2 - .5) * .10
     d = np.where(lid, d2, d1); n = np.where(lid, n2, n); return d, n, x, y, z
 
 def left_wall(P):
     d, n, x, y, z = terrace(P, -16.8, 1.9, -15.6, 1.50, 11.0)
-    crown = box(P, [0, 1.5, -9.9], [40, .34, .85], None, .06); j, m = courses(x, y, 9, 1.5, 21.0); crown = np.maximum(crown + np.exp(-(j / .05) ** 2) * .08 + (m - .5) * .10, np.maximum(-16.8 - x, x - 1.9)); gone = hashf(np.floor(x / 1.5 + hashf(0.0 * x, 24.0) * 5), 4.0) ; d = np.minimum(d, np.where(m > .22, crown, 9.0)); n = np.where(crown < d + .01, m, n)
-    bite = ball(P, [-15.6, 2.0, -9.6], [2.6, 1.7, 1.8]) + chisel(P, .9, .5, 3); d = cut(d, bite, .08); s = stroke(P); gap = np.abs(s) - .045; d = cut(rough(P, d, .08, .03, 13, .7), gap, .012); return d, np.clip(1 - np.abs(gap) / .05, 0, 1) * .8, n
+    crown = box(P, [0, 1.5, -9.9], [40, .46, 1.0], None, .09); j, m = courses(x, y, 9, 2.7, 21.0); crown = np.maximum(crown + np.exp(-(j / .09) ** 2) * .14 + (m - .5) * .14, np.maximum(-16.8 - x, x - 1.9)); gone = hashf(np.floor(x / 1.5 + hashf(0.0 * x, 24.0) * 5), 4.0) ; d = np.minimum(d, np.where(m > .22, crown, 9.0)); n = np.where(crown < d + .01, m, n)
+    bite = ball(P, [-15.6, 2.0, -9.6], [2.6, 1.7, 1.8]) + chisel(P, .9, .5, 3); d = cut(d, bite, .08); s = stroke(P); gap = np.abs(s) - .045; d = cut(rough(P, d, .08, .012, 13, 1.2), gap, .012); return d, np.clip(1 - np.abs(gap) / .05, 0, 1) * .8, n
 
 def right_wall(P):
     d, n, x, y, z = terrace(P, 7.9, 17.5, -15.8, 2.75, 17.0); bite = ball(P, [17.2, 3.2, -10.0], [2.4, 2.2, 2.2]) + chisel(P, 1.0, .6, 8); d = cut(d, bite, .08)
-    lip = box(P, [12.6, 2.10, -9.45], [2.5, .40, 1.5], None, .08); trough = box(P, [12.6, 2.55, -10.0], [1.7, .8, 3.4], None, .10); frame = box(P, [12.6, 2.62, -9.75], [3.0, 1.35, .7], None, .10); d = np.minimum(np.minimum(d, frame), lip); d = cut(d, trough, .05); return rough(P, d, .08, .03, 19, .7), 0.0, n
+    lip = box(P, [12.6, 2.10, -9.45], [2.5, .40, 1.5], None, .08); trough = box(P, [12.6, 2.55, -10.0], [1.7, .8, 3.4], None, .10); frame = box(P, [12.6, 2.62, -9.75], [3.0, 1.35, .7], None, .10); d = np.minimum(np.minimum(d, frame), lip); d = cut(d, trough, .05); return rough(P, d, .08, .012, 19, 1.2), 0.0, n
 
 def stairs(P):
-    x, y, z = P[:, 0], P[:, 1], P[:, 2]; run, rise = .56, .31; q = -(z + 9.9); k = np.clip(np.floor(q / run), 0, 13); d = None
+    x, y, z = P[:, 0], P[:, 1], P[:, 2]; run, rise = .98, .5425; q = -(z + 9.9); k = np.clip(np.floor(q / run), 0, 7); d = None   # eight big steps
     for o in (0, 1, -1):   # this step, the one above and the one below
-        kk = np.clip(k + o, 0, 13); top = (kk + 1) * rise; wob = hashf(kk, 3.0) - .5; f = -9.9 - kk * run + .05 * wob; b = np.maximum(np.maximum(np.abs(x - 4.85) - 2.55 - .10 * wob, z - f), np.maximum(y - top, -19.0 - z)); j, n = courses(x, kk * 0 + .5, 1.0, 1.5, 7.0); j = np.abs(((x + kk * .83) / 1.45) % 1 - .5) * 1.45; j = .725 - j; n_ = hashf(np.floor((x + kk * .83) / 1.45), kk)
-        b = b + np.exp(-(j / .035) ** 2) * .07 + (n_ - .5) * .07; num = n_ if d is None else np.where(b < d, n_, num); d = b if d is None else np.minimum(d, b)
+        kk = np.clip(k + o, 0, 7); top = (kk + 1) * rise; wob = hashf(kk, 3.0) - .5; f = -9.9 - kk * run + .14 * wob; b = np.maximum(np.maximum(np.abs(x - 4.85) - 2.55 - .10 * wob, z - f), np.maximum(y - top, -19.0 - z)); j, n = courses(x, kk * 0 + .5, 1.0, 1.5, 7.0); long = 2.7; j = np.abs(((x + kk * 1.37) / long) % 1 - .5) * long; j = long / 2 - j; n_ = hashf(np.floor((x + kk * 1.37) / long), kk)
+        b = b + np.exp(-(j / .08) ** 2) * .15 + (n_ - .5) * .15; num = n_ if d is None else np.where(b < d, n_, num); d = b if d is None else np.minimum(d, b)
     d = np.maximum(d, -1.0 - y); bite = ball(P, [7.2, 2.2, -13.2], [1.3, 1.0, 1.4]) + chisel(P, .6, .35, 4); d = cut(d, bite, .05); bite = ball(P, [2.6, 3.4, -15.6], [1.2, .9, 1.3]) + chisel(P, .6, .35, 6); d = cut(d, bite, .05)
-    d = rough(P, d, .05, .025, 23, .6); s = stroke(P); gap = np.abs(s) - .05; d = cut(d, gap, .012); return d, np.clip(1 - np.abs(gap) / .05, 0, 1) * .8, num
+    d = rough(P, d, .06, .012, 23, 1.0); s = stroke(P); gap = np.abs(s) - .05; d = cut(d, gap, .012); return d, np.clip(1 - np.abs(gap) / .05, 0, 1) * .8, num
 
 GATE = np.array([4.85, 0, -10.35], F)
 def gate(P, part=0):
     q = P - GATE; x, y, z = q[:, 0], q[:, 1], q[:, 2]; ax = np.abs(x); spring = 3.55; ri, ro = 2.30, 3.55; d = np.full(len(P), 9.0, F); num = np.zeros(len(P), F)
     # two heavy piers, a little wider at the foot
     for s in (-1, 1):
-        w = 1.42 + .10 * np.clip(1.2 - y, 0, 1); b = np.maximum(np.maximum(np.abs(x - s * 2.93) - w * .5, np.abs(z) - w * .56), np.maximum(y - spring, -1.0 - y)); u = np.where(np.abs(x - s * 2.93) > np.abs(z), z, x); b, n = masonry(q, b, u + 9 * s, y + .2, .92, 1.9, 31 + s, .05, .10, .14); num = np.where(b < d, n, num); d = np.minimum(d, b)
-        base = box(q, [s * 2.93, .16, 0], [2.05, .75, 2.05], None, .08); num = np.where(base < d, .3, num); d = np.minimum(d, base); cap = box(q, [s * 2.93, spring + .05, 0], [1.95, .44, 1.90], None, .08); num = np.where(cap < d, .7, num); d = np.minimum(d, cap)
-    # the ring: thirteen wedges, every other one standing out like a tooth
-    r = np.hypot(x, y - spring); a = np.degrees(np.arctan2(y - spring, x)); k = np.floor(a / (180 / 13)); n = hashf(k, 5.0); tooth = (k % 2 == 0); outer = ro + np.where(tooth, .38, 0) + (n - .5) * .16; thick = .66 + np.where(tooth, .14, 0) + (n - .5) * .10
-    f = (a / (180 / 13)) % 1; j = np.minimum(f, 1 - f) * np.radians(180 / 13) * r; ring = np.maximum(np.maximum(ri + (n - .5) * .10 - r, r - outer), np.abs(z) - thick); ring = np.maximum(ring, spring - .1 - y) + np.exp(-(j / .05) ** 2) * .13
-    broken = np.isin(k, [2, 3]); ring = np.where(broken | (y < spring - .1), np.maximum(ring, .25), ring)   # two of them have come loose
-    num = np.where(ring < d, n, num); d = np.minimum(d, ring); d = rough(P, d, .09, .035, 29, .65)
+        w = 1.42 + .10 * np.clip(1.2 - y, 0, 1); b = np.maximum(np.maximum(np.abs(x - s * 2.93) - w * .5, np.abs(z) - w * .56), np.maximum(y - spring, -1.0 - y)); u = np.where(np.abs(x - s * 2.93) > np.abs(z), z, x); b, n = masonry(q, b, u + 9 * s, y - .5 + 3 * 1.52, 1.52, 3.4, 31 + s, .12, .17, .22); num = np.where(b < d, n, num); d = np.minimum(d, b)
+        base = box(q, [s * 2.93, .20, 0], [2.20, .84, 2.20], None, .12); num = np.where(base < d, .3, num); d = np.minimum(d, base); cap = box(q, [s * 2.93, spring + .05, 0], [2.10, .56, 2.05], None, .11); num = np.where(cap < d, .7, num); d = np.minimum(d, cap)
+    # the ring: nine heavy wedges, every other one standing out like a tooth
+    r = np.hypot(x, y - spring); a = np.degrees(np.arctan2(y - spring, x)); k = np.floor(a / 20.0); n = hashf(k, 5.0); tooth = (k % 2 == 0); outer = ro + .08 + np.where(tooth, .52, 0) + (n - .5) * .18; thick = .70 + np.where(tooth, .20, 0) + (n - .5) * .10
+    f = (a / 20.0) % 1; j = np.minimum(f, 1 - f) * np.radians(20.0) * r; ring = np.maximum(np.maximum(ri + (n - .5) * .10 - r, r - outer), np.abs(z) - thick); ring = np.maximum(ring, spring - .1 - y) + np.exp(-(j / .11) ** 2) * .24
+    broken = np.isin(k, [2]); ring = np.where(broken | (y < spring - .1), np.maximum(ring, .25), ring)   # one of them has come loose
+    num = np.where(ring < d, n, num); d = np.minimum(d, ring); d = rough(P, d, .08, .012, 29, 1.2)
     if part == 0:   # the left pier is cut through, and everything over the cut has slipped a little
         s = stroke(P); d = cut(d, np.maximum(np.abs(s) - .06, x + 1.4), .012); return d, np.where(x < -1.4, np.clip(1 - np.abs(np.abs(s) - .06) / .05, 0, 1), 0), num
     return d, 0.0, num
 
 def wedge(P, s):
-    d = box(P, [0, 0, 0], [1.15, .74, 1.5], None, .06); d = np.maximum(d, np.abs(P[:, 1]) - (.40 + P[:, 0] * .10)); return rough(P + s * 7, d, .10, .04, 40 + s, .6), 0.0, .4 + .2 * s
+    d = box(P, [0, 0, 0], [1.5, 1.12, 1.6], None, .10); d = smax(d, np.abs(P[:, 1]) - (.52 + P[:, 0] * .14), .08); return rough(P + s * 7, d, .10, .012, 40 + s, 1.0), 0.0, .4 + .2 * s
 
 def column(P, h, s):
-    x, y, z = P[:, 0], P[:, 1], P[:, 2]; a = np.arctan2(z, x); r = np.hypot(x, z); flute = .035 * np.abs(np.sin(a * 6)); k = np.floor(y / 1.05); f = (y / 1.05) % 1; n = hashf(k, s); d = np.maximum(r - .62 + flute + (n - .5) * .07 + y * .012, np.maximum(-y - .5, y - h - .28 * (x * .8 + z * .4))) ; d = d + np.exp(-(np.minimum(f, 1 - f) * 1.05 / .05) ** 2) * .09
-    b = box(P, [0, .10, 0], [1.75, .56, 1.75], None, .08); b2 = drum(P, [0, .46, 0], .80, .24, None, .08); n = np.where(np.minimum(b, b2) < d, .4, n); d = np.minimum(np.minimum(d, b), b2); return rough(P + s * 3.1, d, .07, .03, 50 + int(s), .5), 0.0, n
+    x, y, z = P[:, 0], P[:, 1], P[:, 2]; k = np.floor(y / 1.75 + .28); f = (y / 1.75 + .28) % 1; n = hashf(k, s); a = np.arctan2(z, x) + (n - .5) * .5; r = np.hypot(x, z) * np.cos((a + np.pi / 8) % (np.pi / 4) - np.pi / 8); d = np.maximum(r - .60 + (n - .5) * .12 + y * .012,   # eight flat sides, each drum turned a little
+         np.maximum(-y - .5, y - h - .28 * (x * .8 + z * .4))) ; d = d + np.exp(-(np.minimum(f, 1 - f) * 1.75 / .10) ** 2) * .15
+    b = box(P, [0, .10, 0], [1.75, .56, 1.75], None, .08); b2 = drum(P, [0, .46, 0], .80, .24, None, .08); n = np.where(np.minimum(b, b2) < d, .4, n); d = np.minimum(np.minimum(d, b), b2); return rough(P + s * 3.1, d, .06, .012, 50 + int(s), .9), 0.0, n
 
 def fallen_drums(P):
     d = np.full(len(P), 9.0, F); n = np.zeros(len(P), F)
     for i, (p, R, h) in enumerate([([-.55, .52, .1], rot(88, 18), 1.25), ([.95, .50, -.35], rot(84, -38), 1.05), ([.30, 1.22, -.1], rot(72, 60), .8), ([1.15, .30, .95], rot(20, 0, 25), .55)]):
-        q = local(P, p, R); r = np.hypot(q[:, 0], q[:, 2]); a = np.arctan2(q[:, 2], q[:, 0]); b = np.maximum(r - .56 + .03 * np.abs(np.sin(a * 6)), np.abs(q[:, 1]) - h * .5); n = np.where(b < d, .2 + .2 * i, n); d = np.minimum(d, b)
-    return rough(P, d, .07, .03, 61, .45), 0.0, n
+        q = local(P, p, R); r = np.hypot(q[:, 0], q[:, 2]); a = np.arctan2(q[:, 2], q[:, 0]); b = smax(r * np.cos((a + np.pi / 8) % (np.pi / 4) - np.pi / 8) - .54, np.abs(q[:, 1]) - h * .5, .10); n = np.where(b < d, .2 + .2 * i, n); d = np.minimum(d, b)
+    return rough(P, d, .06, .012, 61, .9), 0.0, n
 
-def rock(P, s, k=(1.0, .7, .85)): d = ball(P, [0, 0, 0], k); return rough(P + s * 11.3, d, .42 * min(k), .10, 70 + s, .75 * max(k)), 0.0, .3 + .1 * s
-def cut_stone(P, s, size): return rough(P + s * 5.7, box(P, [0, 0, 0], size, None, .06), .09, .035, 80 + s, .5), 0.0, hashf(s, 3.3)
+def rock(P, s, k=(1.0, .7, .85)): d = ball(P, [0, 0, 0], k); return rough(P + s * 11.3, d, .46 * min(k), .02, 70 + s, .95 * max(k)), 0.0, .3 + .1 * s
+def cut_stone(P, s, size): return rough(P + s * 5.7, box(P, [0, 0, 0], size, None, .11), .10, .010, 80 + s, .9), 0.0, hashf(s, 3.3)
 
 # --- the island itself, and what floats far away ----------------------------------------------------------------------------------
 
@@ -138,13 +141,13 @@ FLOOR = [(-14.6, -9.2), (-15.6, -5.0), (-14.9, .5), (-15.4, 4.6), (-12.9, 8.2), 
 LAND = [(-17.2, -9.0), (-16.6, -5.0), (-15.4, .5), (-15.9, 4.8), (-13.3, 8.6), (-8.8, 10.95), (-3.8, 10.55), (.6, 11.9), (5.6, 10.95), (9.9, 9.5), (13.2, 8.3), (17.4, 7.7), (18.9, 4.4), (19.0, -1.0), (19.6, -7.0), (19.2, -13.0), (14.0, -17.0), (9.0, -20.5), (1.0, -20.8), (-5.0, -17.2), (-12.0, -17.0), (-17.4, -14.0)]
 def island(P):
     x, y, z = P[:, 0], P[:, 1], P[:, 2]; o = outline(P[:, [0, 2]], LAND); down = np.clip(-y / 15.0, 0, 1); grow = 9.8 * down ** 1.35 - .55 * np.exp(-((y + 1.4) / 1.1) ** 2)   # narrower and narrower, with a lip under the turf
-    d = smax((o + grow) * .80, np.maximum(y + .05 + .10 * noise(P, .5, 21) * (outline(P[:, [0, 2]], FLOOR) > .3), -17 - y), .28); shelf = np.abs(((y + .4 * noise(P, [.08, 0, .08], 4)) / 2.3) % 1 - .5) * 2.3; d = d + .28 * np.exp(-((1.15 - shelf) / .16) ** 2)   # layers in the rock
-    col = chisel(P * np.array([1, .28, 1], F), 2.3, 1.25, 3, 1.3); d = d + (col + .25) * np.clip(-y * 2.2, 0, 1) + (chisel(P, .9, .32, 8) + noise(P, .35, 6) * .22) * np.clip(-y * 3, 0, 1)
+    d = smax((o + grow) * .80, np.maximum(y + .05 + .10 * noise(P, .5, 21) * (outline(P[:, [0, 2]], FLOOR) > .3), -17 - y), .28); shelf = np.abs(((y + .9 * noise(P, [.08, 0, .08], 4)) / 5.2) % 1 - .5) * 5.2; d = d + .42 * np.exp(-((2.6 - shelf) / .40) ** 2)   # layers in the rock
+    col = chisel(P * np.array([1, .28, 1], F), 3.4, 1.7, 3, 1.3); d = d + (col + .25) * np.clip(-y * 2.2, 0, 1) + (chisel(P, 1.5, .20, 8) + noise(P, .35, 6) * .22) * np.clip(-y * 3, 0, 1)   # few big faces
     basin = np.maximum(outline(P[:, [0, 2]], POOL), -1.1 - y); d = cut(d, basin, .15); return d, 0.0, .5 + .25 * noise(P, [.15, .5, .15], 9)
 POOL = [(11.2, -9.6), (11.4, -6.9), (11.9, -3.7), (13.5, -.4), (14.2, 3.0), (13.8, 6.2), (13.9, 9.9), (16.3, 9.9), (16.6, 6.4), (17.0, 3.0), (17.0, .2), (18.2, -2.5), (18.6, -6.0), (17.6, -9.6)]   # the pool under the spout, and the stream to the front edge: the same in isle.gd
 
 def landing(P):
-    x, y, z = P[:, 0], P[:, 1], P[:, 2]; o = outline(P[:, [0, 2]], [(.6, -17.0), (9.2, -17.2), (10.4, -20.6), (8.0, -23.4), (2.0, -23.6), (-.8, -20.4)]); d = np.maximum(o + np.clip(3.4 - y, 0, 9) * .10, np.maximum(y - 4.34, -4 - y)); u = np.where(z > -17.6, x, z); d, n = masonry(P, d, u, y + 1.4, 1.15, 2.4, 41.0, .06, .12, .3); return rough(P, d, .12, .04, 43, .8), 0.0, n
+    x, y, z = P[:, 0], P[:, 1], P[:, 2]; o = outline(P[:, [0, 2]], [(.6, -17.0), (9.2, -17.2), (10.4, -20.6), (8.0, -23.4), (2.0, -23.6), (-.8, -20.4)]); d = np.maximum(o + np.clip(3.4 - y, 0, 9) * .10, np.maximum(y - 4.34, -4 - y)); u = np.where(z > -17.6, x, z); d, n = masonry(P, d, u, y + 1.4, 2.2, 4.2, 41.0, .14, .2, .35); return rough(P, d, .12, .02, 43, 1.3), 0.0, n
 
 def spire(P, s, h, cutting=False):
     """A tall rock with something built on it, for the distance."""
@@ -158,7 +161,7 @@ def far_gate(P):
     x, y, z = P[:, 0], P[:, 1], P[:, 2]; d = np.full(len(P), 9.0, F)
     for i in range(3):
         c = -4.4 + 4.4 * i; q = np.maximum(np.maximum(np.abs(x - c) - 2.2, np.abs(z) - .75), np.maximum(-y, y - 6.6 + .5 * i)); hole = np.where(y < 3.4, np.abs(x - c) - 1.45, np.hypot(x - c, y - 3.4) - 1.45); d = np.minimum(d, np.maximum(q, -hole))
-    bite = ball(P, [5.4, 6.6, 0], [3.2, 2.4, 2]) + chisel(P, 1.0, .7, 3); d = cut(d, bite, .1); d, n = masonry(P, d, x, y, 1.0, 1.9, 51.0, .07, .12, .14); rockd = ball(P, [0, -3.4, 0], [7.6, 3.9, 3.4]) + chisel(P, 1.6, 1.2, 14) + .3; return np.minimum(rough(P, d, .12, .05, 15, .7), rockd), 0.0, n
+    bite = ball(P, [5.4, 6.6, 0], [3.2, 2.4, 2]) + chisel(P, 1.0, .7, 3); d = cut(d, bite, .1); d, n = masonry(P, d, x, y, 2.0, 3.4, 51.0, .15, .24, .26); rockd = ball(P, [0, -3.4, 0], [7.6, 3.9, 3.4]) + chisel(P, 1.6, 1.2, 14) + .3; return np.minimum(rough(P, d, .12, .05, 15, .7), rockd), 0.0, n
 
 # --- trees ------------------------------------------------------------------------------------------------------------------------
 

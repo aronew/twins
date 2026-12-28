@@ -8,6 +8,7 @@ const RELIC := preload("res://relic.gdshader"); const GROUND := preload("res://g
 const FLOOR := [Vector2(-14.6, -9.2), Vector2(-15.6, -5.0), Vector2(-14.9, .5), Vector2(-15.4, 4.6), Vector2(-12.9, 8.2), Vector2(-8.6, 10.5), Vector2(-3.8, 10.1), Vector2(.6, 11.4), Vector2(5.4, 10.5), Vector2(9.6, 9.1), Vector2(12.6, 6.8), Vector2(13.5, 3.0), Vector2(12.9, -.4), Vector2(11.3, -3.6), Vector2(10.8, -7.0), Vector2(9.6, -9.2)]
 const POOL := [Vector2(11.2, -9.6), Vector2(11.4, -6.9), Vector2(11.9, -3.7), Vector2(13.5, -.4), Vector2(14.2, 3.0), Vector2(13.8, 6.2), Vector2(13.9, 8.3), Vector2(16.3, 8.3), Vector2(16.6, 6.4), Vector2(17.0, 3.0), Vector2(17.0, .2), Vector2(18.2, -2.5), Vector2(18.6, -6.0), Vector2(17.6, -9.6)]
 const SUN := Vector3(-34, -62, 0)   # lower and more from the side than elsewhere: long shadows, and every edge shows
+const SUN2 := Vector3(-9, 128, 0); const SUN2_K := 1.45; const SUN2_C := Color(.06, .62, 1.0)   # the second light: low, from behind on the right, the colour of the water. It only finds what stands up, never the floor
 const BUST := Vector3(-3.2, 0, -7.1)
 static func plan(look: int) -> Dictionary: return {"look": look, "main": PackedVector2Array(FLOOR), "isles": [[Vector2.ZERO, 14.6, 10.4, 0.0]], "lobes": [[Vector2.ZERO, 14.6, 10.4, 0.0]],
 	"blocks": [[BUST + Vector3(.2, 0, -.2), 1.75], [BUST + Vector3(-1.9, 0, .2), 1.0], [Vector3(-9.6, 0, 3.4), 1.45], [Vector3(8.6, 0, 3.6), 1.0], [Vector3(3.4, 0, 6.9), .8]]}
@@ -68,23 +69,23 @@ static func _built(node: Node3D, stone: Material, L: Dictionary) -> void:
 ## Stones that lie about: heaps at the foot of the walls, a broken rim along the edge, some in the water.
 static func _loose(node: Node3D, stone: Material) -> void:
 	var g := RandomNumberGenerator.new(); g.seed = 12; var all: Array = []
-	for q: Array in [[Vector2(-13.6, -8.4), 5, 1.2], [Vector2(-5.9, -8.7), 5, .9], [Vector2(-.2, -8.5), 4, .7], [Vector2(8.6, -8.4), 4, .8], [Vector2(17.8, -8.2), 5, 1.2], [Vector2(18.2, -.6), 4, 1.0], [Vector2(17.6, 5.0), 5, .9], [Vector2(14.9, .8), 2, .5], [Vector2(12.0, -6.0), 2, .6]]:
-		for i in int(q[1]): var s: float = float(q[2]) * g.randf_range(.45, 1.0); var p: Vector2 = q[0] + Vector2(g.randf_range(-1.3, 1.3), g.randf_range(-.6, .6)); all.append([("rock%d" if g.randf() < .45 else "stone%d") % (g.randi() % 4), at(Vector3(p.x, s * .22, p.y), Vector3(g.randf_range(-16, 16), g.randf() * 360, g.randf_range(-16, 16)), s)])
+	for q: Array in [[Vector2(-13.6, -8.5), 2, 1.75], [Vector2(-5.9, -8.8), 2, 1.25], [Vector2(8.6, -8.5), 2, 1.2], [Vector2(18.6, -8.0), 1, 1.5], [Vector2(18.2, -.6), 2, 1.5], [Vector2(17.6, 5.0), 2, 1.4], [Vector2(14.9, .8), 1, .9]]:
+		for i in int(q[1]): var s: float = float(q[2]) * (1.0 if i == 0 else g.randf_range(.45, .6)); var p: Vector2 = q[0] + (Vector2.ZERO if i == 0 else Vector2(1.5 * float(q[2]) * (1 if g.randf() < .5 else -1), g.randf_range(-.1, .5))); all.append([["rock0", "stone1", "stone2", "rock1", "stone0"][g.randi() % 5], at(Vector3(p.x, s * .22, p.y), Vector3(g.randf_range(-16, 16), g.randf() * 360, g.randf_range(-16, 16)), s)])
 	var poly := PackedVector2Array(FLOOR)   # the rim. Low in front, so it never hides anyone
 	for i in poly.size():
 		var a := poly[i]; var b := poly[(i + 1) % poly.size()]; if (a.y < -8 and b.y < -8) or (a.x > 9.7 and b.x > 9.7 and a.y < 6.8): continue
-		var n := int(a.distance_to(b) / 1.55); var out := (b - a).orthogonal().normalized(); if out.dot(a) < 0: out = -out
+		var n := int(a.distance_to(b) / 2.6); var out := (b - a).orthogonal().normalized(); if out.dot(a) < 0: out = -out
 		for k in n:
-			if g.randf() < .34: continue
-			var p := a.lerp(b, (k + g.randf_range(.25, .75)) / n) + out * g.randf_range(.18, .45); var s := g.randf_range(.62, .95); all.append(["stone%d" % (g.randi() % 4), at(Vector3(p.x, -.16 if p.y > 0 else -.04, p.y), Vector3(g.randf_range(-7, 7), rad_to_deg(-(b - a).angle()) + g.randf_range(-14, 14), g.randf_range(-7, 7)), s)])
+			if g.randf() < .40: continue
+			var p := a.lerp(b, (k + g.randf_range(.25, .75)) / n) + out * g.randf_range(.18, .45); var s := g.randf_range(1.0, 1.35); all.append([["stone0", "stone1", "stone2", "rock2"][g.randi() % 4], at(Vector3(p.x, -.38 if p.y > 0 else -.16, p.y), Vector3(g.randf_range(-7, 7), rad_to_deg(-(b - a).angle()) + g.randf_range(-14, 14), g.randf_range(-7, 7)), s)])
 	heap(node, all, stone)
 
 ## Pieces the storm has already picked up. They hang in the air and are on their way.
 static func _drift(node: Node3D, L: Dictionary) -> void:
 	var g := RandomNumberGenerator.new(); g.seed = 5; var m := skin(L, {"bob": .22, "rim_k": .5}); var all: Array = []
-	put(node, "wedge0", m, at(Vector3(6.9, 6.1, -10.3), Vector3(12, 8, 58), 1.0)); put(node, "wedge1", m, at(Vector3(8.0, 7.1, -10.6), Vector3(-10, 30, 30), .92))
-	for i in 34:
-		var k := pow(g.randf(), .8); var p := Vector3(6.0 + 26.0 * k + g.randf_range(-2.5, 2.5), 4.0 + 13.0 * k + g.randf_range(-2.2, 2.2), -12.0 - 22.0 * k + g.randf_range(-3.5, 3.5)); all.append([("rock%d" if g.randf() < .55 else "stone%d") % (g.randi() % 4), at(p, Vector3(g.randf() * 360, g.randf() * 360, g.randf() * 360), g.randf_range(.22, 1.0) * (1.0 + .8 * k))])
+	put(node, "wedge0", m, at(Vector3(8.3, 7.5, -10.4), Vector3(14, 10, 38), 1.0))
+	for i in 17:
+		var k := pow(g.randf(), .8); var p := Vector3(6.0 + 26.0 * k + g.randf_range(-2.5, 2.5), 4.0 + 13.0 * k + g.randf_range(-2.2, 2.2), -12.0 - 22.0 * k + g.randf_range(-3.5, 3.5)); all.append([("rock%d" if g.randf() < .55 else "stone%d") % (g.randi() % 4), at(p, Vector3(g.randf() * 360, g.randf() * 360, g.randf() * 360), g.randf_range(.55, 1.5) * (1.0 + .8 * k))])
 	heap(node, all, m, false)
 
 ## The pool, the stream that leaves it, and the water that falls into and out of them.
@@ -112,8 +113,8 @@ static func _trees(W: Node3D, node: Node3D, c: RefCounted, L: Dictionary, stone:
 	var red: Color = L.leaf; var pink: Color = L.leaf2
 	for q: Array in [[Vector3(-14.9, 1.4, -12.6), 1.05, 12.0, red], [Vector3(6.6, 4.2, -20.6), 1.15, -14.0, pink], [Vector3(15.6, 2.65, -12.4), 1.0, 25.0, red], [Vector3(-17.6, -3.4, 1.2), .95, 30.0, red], [Vector3(-15.8, -5.4, 11.6), 1.0, 10.0, pink], [Vector3(2.4, -6.0, 15.0), 1.0, -20.0, red], [Vector3(11.6, -5.6, 13.0), .95, 15.0, red], [Vector3(20.6, -3.6, 4.6), .95, 0.0, pink]]:
 		var s: float = q[1]; var t := at(q[0], Vector3(0, q[2], 0), s); put(node, "trunk%d" % (c.rng.randi() % 2), stone, t)
-		for b: Array in [[Vector3(2.3, 4.6, 0), 1.35], [Vector3(-1.25, 3.9, .35), 1.05], [Vector3(.45, 4.9, -.5), 1.20], [Vector3(3.5, 5.2, -.3), .95], [Vector3(2.9, 3.8, .75), .85], [Vector3(1.1, 5.5, .1), 1.0]]: c.leaves(t * (b[0] as Vector3), float(b[1]) * s, .72, (q[3] as Color).lerp(pink if q[3] == red else red, c.r(0, .35)))
-	for p: Vector3 in [Vector3(-16.0, 1.5, -10.6), Vector3(-10.9, 1.5, -10.7), Vector3(.9, 1.5, -11.2), Vector3(14.4, 2.75, -10.8), Vector3(18.6, .0, -9.4), Vector3(18.9, -.2, 1.4), Vector3(-.4, 4.3, -18.0)]: c.leaves(p, c.r(.45, .75), .75, red.lerp(pink, c.r(0, .6))); c.leaves(p + Vector3(c.r(-.7, .7), -.1, c.r(.1, .5)), c.r(.3, .45), .75, red.lerp(pink, c.r(0, .8)))
+		for b: Array in [[Vector3(2.35, 4.15, .15), Vector3(2.15, 1.45, 1.8), 0.0], [Vector3(-1.30, 3.45, .35), Vector3(1.55, 1.15, 1.4), .10], [Vector3(.65, 4.95, -.35), Vector3(1.65, 1.20, 1.5), 1.0]]: c.dome(t * (b[0] as Vector3), (b[1] as Vector3) * s, (q[3] as Color).lerp(pink if q[3] == red else red, .55 * float(b[2])), -.10)   # three big domes, each in one colour
+	for p: Vector3 in [Vector3(-16.0, 1.5, -10.6), Vector3(-10.9, 1.5, -10.7), Vector3(.9, 1.5, -11.2), Vector3(14.4, 2.75, -10.8), Vector3(18.6, .0, -9.4), Vector3(18.9, -.2, 1.4), Vector3(-.4, 4.3, -18.0)]: var z: float = c.r(.75, 1.05); c.dome(p - Vector3(0, .15, 0), Vector3(z, z * .78, z * .9), red.lerp(pink, float(c.rng.randi() % 2)))
 
 ## Grass that hangs over the edge, and creepers.
 static func _edges(W: Node3D, node: Node3D, c: RefCounted, L: Dictionary) -> void:

@@ -98,7 +98,7 @@ func _cut_through() -> void:
 	for i in 6: rig.position = from_.lerp(end_, i / 6.0); rig.stance = "cut"; A.fx.ghost(rig, Color(.55, .95, .85), .20 + i * .03)
 	rig.position = Vector3.ZERO; rig.snap("cut" if left % 2 else "cut2"); pos = end_; leg = 2; st = 0; left -= 1; A.sfx.at(pos, "slice", 1.1, .8); A.sfx.at(pos, "dash", .9, 1.2); A.sfx.at(pos, "swing3", .9, 1.2); A.kick(way * .3); A.punch = maxf(A.punch, .6)
 	A.fx.line(from_ + Vector3(0, 1.2, 0), end_ + way * 1.4 + Vector3(0, 1.2, 0), .8, Fx.PINK, .26, 1, 1.2); A.fx.line(from_ + Vector3(0, 1.2, 0), end_ + way * 1.4 + Vector3(0, 1.2, 0), .34, Fx.WHITE, .16); A.fx.scar(from_, end_ + way * .8, .34, Fx.PINK); A.fx.puff(from_, 7, Color(.80, .74, .66), 5)
-	if hits and A.kit.can_be_hit(): A.kit.hurt(from_)
+	A.kit.lined(from_, end_ + way * .6, HALF + .15, 1.4, from_)
 	if angry: A.fx.later(.16, _aside.bind(end_, way.cross(Vector3.UP)))
 ## The cut leaves the line to both sides.
 func _aside(at: Vector3, d: Vector3) -> void:
@@ -132,7 +132,7 @@ func _fall_cut(dt: float) -> void:
 		2:
 			pos.y = 18.0 * (1 - st / .10); if st < .10: return
 			pos.y = 0; hidden = false; rig.plant(); var to := k - pos; to.y = 0; facing = to.normalized() if to.length() > .4 else facing; rig.snap("down"); A.sfx.at(pos, "slam", 1.0, 1.1); A.sfx.at(pos, "slice", 1.0, .7); A.fx.cracks(pos, 3.4, Fx.PINK, 1.6); A.fx.ring(pos, 3.6, Fx.WHITE, .28); A.fx.puff(pos, 12, Color(.80, .74, .66), 7); A.kick(Vector3(0, 0, .4)); A.rumble(.8, .2); A.punch = maxf(A.punch, .8); A.fx.line(pos + Vector3(0, 7, 0), pos, .7, Fx.WHITE, .18)
-			if k.distance_to(pos) < 2.75 and A.kit.pos.y < 1.0 and A.kit.can_be_hit(): A.kit.hurt(pos)
+			A.kit.struck(pos, 2.75, 1.0, pos)
 			var o := atan2(facing.x, facing.z); for i in (8 if not angry else 12): var a := o + TAU * (i + .5) / (8 if not angry else 12); A.shots.foe_fire(pos, Vector3(sin(a), 0, cos(a)), i % 3 == 0, .9, self)
 			_begin_("kneel"); _open_up(2.5); _say("open", "Now he kneels", "Hit him")
 
@@ -141,7 +141,7 @@ func _swipe(_dt: float) -> void:
 		0:
 			if tick == 0: tick = 1; wait_for = .55 * T.v.warn; warned = A.fx.warn_circle(pos, 2.9, wait_for); A.sfx.at(pos, "draw", .8, 1.2)
 			if st >= wait_for: leg = 1; st = 0; warned = []; A.sfx.at(pos, "swing3", 1.0, 1.1); for q: String in ["cut0", "cut1"]: A.fx.slash(pos, facing if q == "cut0" else -facing, q, 3.0, Fx.PINK, .22, 1.0)
-			if leg == 1 and _kit().distance_to(pos) < 2.95 and A.kit.pos.y < 1.2 and A.kit.can_be_hit(): A.kit.hurt(pos)
+			if leg == 1: A.kit.struck(pos, 2.95, 1.2, pos)
 		1: facing = facing.rotated(Vector3.UP, _dt * 22 * (1 - clampf(st / .28, 0, 1))); if st > .40: _over(.5)
 
 # --- coming and going

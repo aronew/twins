@@ -139,7 +139,7 @@ func _arms(dt: float) -> void:
 func _stab(i: int) -> void:
 	var p: Vector3 = arms[i].at; var s: Node3D = stings[i]; s.pos = p; s.on = true; s.full = 330.0 * T.v.foe_hp; s.hp = s.full; s.age = 0
 	A.fx.cracks(p, WIDE * 1.15, Fx.PINK, 2.0); A.fx.ring(p, WIDE * 1.7, Fx.WHITE, .26); A.fx.puff(p, 9, Color(.72, .74, .95), 6); A.fx.chips(p, 12, Color(.36, .42, .56), 8, Vector3.ZERO, .24); A.fx.burst(p + Vector3(0, .1, 0), 18, Fx.PINK, 15, Vector3.ZERO, .07, 6); A.fx.light(p, Fx.PINK, 5, .2, 8)
-	A.sfx.at(pos, "slam", .9, 1.0 + i * .05); A.sfx.at(pos, "launch", .6, .8); A.kick(Vector3(0, 0, .30)); A.rumble(.7, .15); if _kit().distance_to(p) < WIDE + .12 and A.kit.pos.y < .7: A.kit.hurt(p)
+	A.sfx.at(pos, "slam", .9, 1.0 + i * .05); A.sfx.at(pos, "launch", .6, .8); A.kick(Vector3(0, 0, .30)); A.rumble(.7, .15); A.kit.struck(p, WIDE + .12, .7, p)
 func _loose(i: int) -> void:
 	var a: Dictionary = arms[i]; if a.s == "stuck": A.fx.puff(a.at, 5, Color(.72, .74, .95), 4); A.fx.chips(a.at, 5, Color(.36, .42, .56), 6)
 	A.fx.drop(a.warn); a.warn = []; a.s = ""; rig.tips[i] = null; rig.hot[i] = 0.0; stings[i].on = false
@@ -164,7 +164,7 @@ func _mines_go(dt: float) -> void:
 		var c: Node3D = stones[i]; if not c.on: continue
 		var k := clampf(c.age / .7, 0, 1); c.pos = Vector3(pos.x, 0, pos.z).lerp(_slot(i), smoothstep(0, 1, k)); c.set_meta("up", 4.0 * sin(PI * k) + 2.2 * (1 - k))
 		if life <= 0 and act != "dying": c.on = false; c.visible = false; A.fx.puff(c.center(), 6, Color(.62, .50, .95), 3); A.sfx.at(pos, "tick", .5, .7)
-	for w: Array in walls(): if A.off_line(A.kit.pos, w[0], w[1]) < .40 and A.kit.pos.y < 1.3 and A.kit.can_be_hit(): A.kit.hurt((w[0] as Vector3).lerp(w[1], .5)); A.fx.burst(A.kit.pos + Vector3(0, .8, 0), 14, Fx.PINK, 14)
+	for w: Array in walls(): if A.kit.lined(w[0], w[1], .40, 1.3, (w[0] as Vector3).lerp(w[1], .5)): A.fx.burst(A.kit.pos + Vector3(0, .8, 0), 14, Fx.PINK, 14)
 
 # --- the spiral
 
@@ -193,7 +193,7 @@ func _strikes(dt: float) -> void:
 	for i in range(bolts.size() - 1, -1, -1):
 		var b: Array = bolts[i]; b[2] += dt; if b[2] < b[3]: continue
 		bolts.remove_at(i); var p: Vector3 = b[0]; _flash(center() + Vector3(0, .6, 0), p, true); A.fx.cracks(p, b[1] * 1.1, Color(.80, .72, 1.0), 1.4); A.fx.ring(p, b[1] * 1.6, Fx.WHITE, .24); A.fx.burst(p + Vector3(0, .2, 0), 20, Color(.80, .72, 1.0), 16, Vector3.ZERO, .07, 7); A.fx.star(p + Vector3(0, .4, 0), 2.0, Fx.WHITE, .12); A.fx.light(p, Color(.7, .6, 1.0), 7, .18, 10); A.sfx.at(pos, "strike", .9, .95, .08, .03); A.sfx.at(pos, "boom", .5, 1.3); A.kick(Vector3(0, 0, .16))
-		if _kit().distance_to(p) < b[1] + .1 and A.kit.pos.y < .9: A.kit.hurt(p)
+		A.kit.struck(p, b[1] + .1, .9, p)
 	if not angry or act in ["burst", "fallen", "rise", "dying", "open"]: return
 	bolt_t -= dt; if bolt_t > 0 or bolts.size() > 3: return
 	bolt_t = 1.05 if hp > full * .25 else .75; on_you = not on_you; var k := _kit(); var p: Vector3 = A.back_on(k + Vector3(A.kit.vel.x, 0, A.kit.vel.z) * .5, .4); var wide := 1.5

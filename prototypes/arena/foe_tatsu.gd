@@ -44,10 +44,15 @@ func _fly_to(to: Vector3, speed: float, turn_: float, dt: float) -> void:
 func _round(c: Vector3, rad: float, h: float, speed: float, dt: float) -> void:   # along a circle
 	ang += turnd * speed / maxf(rad, .5) * dt * T.v.foe_speed; var to := c + Vector3(cos(ang) * rad, h, sin(ang) * rad); var d := to - at; way = way.slerp((Vector3(-sin(ang), 0, cos(ang)) * turnd + d * .25).normalized(), 1 - exp(-dt * 12)).normalized(); at = at.move_toward(to, dt * (speed + 9))
 func _burn() -> void:   # paper edges are sharp: whoever the body touches is hurt
-	if not A.kit.can_be_hit() or A.kit.pos.y > 1.6 or hit_t > 0: return
+	if A.kit.pos.y > 1.6 or hit_t > 0: return
 	var k := _kit(); var n: int = Body.MANY - rig.short
-	if at.y < 1.8 and Vector2(at.x - k.x, at.z - k.z).length() < 1.0: hit_t = .5; A.kit.hurt(at); return
-	for i in n: var p: Vector3 = rig.spine[i]; if p.y < 1.7 and Vector2(p.x - k.x, p.z - k.z).length() < rig.wide(i) * .75 + .30: hit_t = .5; A.kit.hurt(p); return
+	if at.y < 1.8 and Vector2(at.x - k.x, at.z - k.z).length() < 1.0:
+		if A.kit.hurt(at): hit_t = .5
+		return
+	for i in n:
+		var p: Vector3 = rig.spine[i]; if p.y > 1.7 or Vector2(p.x - k.x, p.z - k.z).length() > rig.wide(i) * .75 + .30: continue
+		if A.kit.hurt(p): hit_t = .5
+		return
 
 func step(dt: float) -> void:
 	_tick(dt); _fly(dt); hit_t -= dt; tight = move_toward(tight, 1.0 if act == "held" else 0.0, dt * 5)
@@ -118,7 +123,7 @@ func _coil(dt: float) -> void:
 		3:
 			_round(mid_, 2.9, 1.0, 15.0, dt)
 			if st >= wait_for:
-				leg = 4; st = 0; warned = []; A.sfx.at(pos, "slam", 1.0, 1.0); A.sfx.at(pos, "snap", 1.0, .7); A.fx.ring(mid_, 3.0, Fx.PINK, .3); A.fx.burst(mid_ + Vector3(0, .6, 0), 30, Fx.PINK, 17, Vector3.ZERO, .08, 8); A.fx.puff(mid_, 12, Color(.82, .76, .62), 7); A.kick(Vector3(0, 0, .35)); if _kit().distance_to(mid_) < 2.15 and A.kit.pos.y < 1.2 and A.kit.can_be_hit(): A.kit.hurt(mid_)
+				leg = 4; st = 0; warned = []; A.sfx.at(pos, "slam", 1.0, 1.0); A.sfx.at(pos, "snap", 1.0, .7); A.fx.ring(mid_, 3.0, Fx.PINK, .3); A.fx.burst(mid_ + Vector3(0, .6, 0), 30, Fx.PINK, 17, Vector3.ZERO, .08, 8); A.fx.puff(mid_, 12, Color(.82, .76, .62), 7); A.kick(Vector3(0, 0, .35)); A.kit.struck(mid_, 2.15, 1.2, mid_)
 		4:
 			_fly_to(mid_ + Vector3(0, 7, 0) + way * Vector3(1, 0, 1) * 5, 15.0, 6.0, dt); if st > .55: _pull()
 

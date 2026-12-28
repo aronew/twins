@@ -58,7 +58,7 @@ func _over(t: float) -> void: goal = _near_kit(); _begin(t); warned = A.fx.warn_
 
 func _slam() -> void:
 	pos = goal; rig.squash(1); A.fx.cracks(pos, REACH * 1.35, Fx.CORAL, 1.4); A.fx.ring(pos, REACH * 1.5, Fx.PINK, .3); A.fx.puff(pos, 16, Color(.90, .88, .98), 8); A.fx.chips(pos, 12, Color(.42, .44, .58), 8, Vector3.ZERO, .2); A.sfx.at(pos, "slam", 1.0, .75); A.sfx.at(pos, "kick", .8, .6); A.kick(Vector3(0, 0, .45)); A.rumble(.8, .18); A.freeze(.03)
-	var k := Vector2(A.kit.pos.x - pos.x, A.kit.pos.z - pos.z).length(); if k < REACH and A.kit.pos.y < .7: A.kit.hurt(pos)
+	A.kit.struck(pos, REACH, .7, pos)
 	var flat := 0
 	for f: Node3D in A.near(pos, REACH - .3):
 		if f == self or f.up(): continue

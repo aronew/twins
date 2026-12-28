@@ -52,7 +52,7 @@ func struck(p: Node3D, dmg: float, how: String, from: Vector3, who: String) -> b
 	if waiting(): return false
 	if p in stones: return _chip(p, dmg, how, from, who)
 	var k := _soft(p); var to_it: Vector3 = from - p.pos; to_it.y = 0; var away: Vector3 = (-to_it).normalized() if to_it.length() > .01 else -facing; var blade := how in ["cut", "slash", "mark"]
-	if who == "kit" or who == "echo": dmg *= A.deck.harder(how, who)
+	if who == "kit" or who == "echo": dmg *= A.deck.harder(how, who) * A.crits(p, how, who)
 	if not how in ALONE and p._cross(who, to_it):
 		dmg *= T.v.cross_dmg
 		if p == core and now - both_t > .16 and open_t > 0: both_t = now; both += 1; A.fx.burst(rig.core_at(), 10, Fx.GOLD, 15, facing, .07); A.sfx.at(pos, "mark", .7, .8 + both * .12, 0.0, .02); if both >= need: beaten = true
@@ -122,7 +122,7 @@ func _say(id: String, what: String, how: String, now_ := false) -> void: if A.mo
 func _thump(p: Vector3, size: float, loud: float, ring := true) -> void:
 	A.fx.cracks(p, size * 1.35, Fx.PINK, 2.4); A.fx.ring(p, size * 1.5, Fx.WHITE, .30); A.fx.puff(p, int(16 * loud), Color(.80, .72, .92), 7); A.fx.chips(p, int(22 * loud), Color(.45, .36, .55), 9, Vector3.ZERO, .30); A.fx.burst(p + Vector3(0, .1, 0), int(26 * loud), Fx.PINK, 17, Vector3.ZERO, .08, 7); A.fx.light(p, Fx.PINK, 6, .25, 10)
 	A.sfx.at(pos, "meteor", .95 * loud, .85); A.sfx.at(pos, "slam", .8, .7); A.kick(Vector3(0, 0, .55 * loud)); A.freeze(.05, true); A.rumble(1, .25); A.punch = maxf(A.punch, .9 * loud); rig.jolt(Vector3.BACK, 5)
-	if _kit().distance_to(p) < size + .15 and A.kit.pos.y < .7: A.kit.hurt(p)
+	A.kit.struck(p, size + .15, .7, p)
 	if ring and waves.size() < 6: var m := _flat(14, true); waves.append([p, size * .75, 9.0 if not angry else 10.0, false, m]); m.visible = true; if place.size(): var q: Array = place; m.material_override.set_shader_parameter("isle", Vector4(q[0].x, q[0].y, q[1], q[2])); m.material_override.set_shader_parameter("turn", q[3] * .3)
 	elif waves.size() and waves[-1][4].visible: _on_land(waves[-1][4])
 
@@ -135,7 +135,9 @@ func _on_land(m: MeshInstance3D) -> void:
 func _run_waves(dt: float) -> void:
 	for i in range(waves.size() - 1, -1, -1):
 		var w: Array = waves[i]; w[1] += w[2] * dt; var d: float = _kit().distance_to(w[0]) - w[1]
-		if not w[3] and absf(d) < .42 and A.kit.pos.y < .5 and A.kit.state != A.kit.LEAP and A.kit.can_be_hit() and A.ground(_kit()) >= 0: w[3] = true; A.kit.hurt(w[0])
+		if not w[3] and absf(d) < .42 and A.ground(_kit()) >= 0:
+			if A.kit.state == A.kit.LEAP: A.dodged(w[0])   # over it
+			elif A.kit.pos.y < .5 and A.kit.hurt(w[0]): w[3] = true
 		if w[1] > 27 or act == "dying": w[4].queue_free(); waves.remove_at(i)
 
 ## Is one about to reach you? Then a dash is a leap.

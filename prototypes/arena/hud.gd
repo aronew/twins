@@ -47,6 +47,7 @@ func _draw() -> void:
 	if kit.state != kit.DOWN and A.twin_t < 0:
 		var p := at(Vector3(kit.pos.x, 0, kit.pos.z)) + Vector2(0, 26); var n := int(A.dashes_max())
 		for i in n: var q := p + Vector2((i - (n - 1) * .5) * 20, 0); var k := clampf(kit.charges - i, 0, 1); draw_rect(Rect2(q - Vector2(9, 2.5), Vector2(18, 5)), Color(INK, .7)); draw_rect(Rect2(q - Vector2(8, 1.5), Vector2(16 * k, 3)), Fx.CYAN if k >= 1 else Color(.5, .6, .75))
+		if A.crit_t > 0: var c := at(Vector3(kit.pos.x, 0, kit.pos.z)); var k: float = clampf(A.crit_t / maxf(.1, float(A.T.v.crit_time)), 0, 1); draw_set_transform(c, 0, Vector2(1, .5)); draw_arc(Vector2.ZERO, 40, -PI * .5, -PI * .5 + TAU * k, 40, Color(INK, .6), 8, true); draw_arc(Vector2.ZERO, 40, -PI * .5, -PI * .5 + TAU * k, 40, Fx.GOLD, 4.5, true); draw_set_transform(Vector2.ZERO)
 		for i in kit.loaded: var q := p + Vector2((i - (kit.loaded - 1) * .5) * 9, 11); draw_colored_polygon(PackedVector2Array([q + Vector2(0, -4), q + Vector2(3, 0), q + Vector2(0, 4), q + Vector2(-3, 0)]), Fx.GOLD)
 	# the ways on: a sign over each, or at the edge of the screen when it is out of sight
 	if A.rides.on.is_empty() and not A.cards.open:

@@ -45,7 +45,7 @@ func setup(arena) -> void:
 	var dots := ImageTexture.create_from_image(Image.create_from_data(256, 256, false, Image.FORMAT_R8, raw)); for s: Shader in [LAND, GROUND, CARPET, MIST, DISTANT, YARD, Isle.WATER, Isle.FALL]: s.set_default_texture_parameter("dots", dots)
 	_glow = ShaderMaterial.new(); _glow.shader = preload("res://lamp.gdshader"); _glow.render_priority = -6
 	for i in LOOKS.size():
-		var L: Dictionary = LOOKS[i]; var m := ShaderMaterial.new(); m.shader = LAND; m.set_shader_parameter("haze", L.haze); land.append(m)
+		var L: Dictionary = LOOKS[i]; var m := ShaderMaterial.new(); m.shader = LAND; m.set_shader_parameter("haze", L.haze); land.append(m); if i == RELIC: m.set_shader_parameter("cool", .12)
 		var f := ShaderMaterial.new(); f.shader = FLUID; f.set_shader_parameter("color", L.fluid); f.set_shader_parameter("haze", L.haze); fluids.append(f); if i != RELIC: _far(i)   # the test island has its own
 	for i in 2: var g := ShaderMaterial.new(); g.shader = GRASS; blades.append(g)
 	for i in PLANS.size(): areas.append(_area(i))
@@ -87,12 +87,16 @@ func place(a: Dictionary, at: Vector2) -> void: a.at = at; a.node.position = Vec
 ## Stand here from now on: this is the ground, these are the edges, these are the things in the way.
 func enter(a: Dictionary) -> void:
 	here = a; look = a.look; dawn = false; if A.echo and A.echo.rig: for m: ShaderMaterial in A.echo.rig.mats.values(): m.set_shader_parameter("rim", Color(.70, .72, 1.0) if look >= COURT else A.echo.rig.rim)   # Echo is dark: on a dark floor they need a paler edge
-	var deep: bool = look == RELIC; A.sun.rotation_degrees = Isle.SUN if deep else Vector3(-44, -38, 0); A.cam.far = 330.0 if deep else 180.0; A.sky.position.z = -310.0 if deep else -160.0; A.sky.scale = Vector3.ONE * (1.95 if deep else 1.0)   # you see much farther there
+	var deep: bool = look == RELIC; A.sun.rotation_degrees = Isle.SUN if deep else Vector3(-44, -38, 0); A.sun2.visible = deep; if deep: A.sun2.rotation_degrees = Isle.SUN2; A.sun2.light_color = Isle.SUN2_C; A.sun2.light_energy = Isle.SUN2_K
+	A.cam.far = 330.0 if deep else 180.0; A.sky.position.z = -310.0 if deep else -160.0; fit_sky()   # you see much farther there
 	A.islands.clear(); A.outline.clear(); A.blocks.clear(); A.home = Vector3(a.at.x, 0, a.at.y)
 	A.boxes.clear()
 	for q: Array in a.lobes + a.isles.slice(1): A.outline.append([q[0] + a.at, q[1], q[2], q[3]])
 	for p: PackedVector2Array in a.polys: A.add_island(Level.moved(p, a.at))
 	for b: Array in a.blocks: A.blocks.append([b[0] + A.home, b[1]])
+
+## The painted sky always fills the picture, whatever the lens.
+func fit_sky() -> void: A.sky.scale = Vector3.ONE * (1.95 if look == RELIC else 1.0) / A.nearer()
 
 func only(a: Dictionary) -> void: for o in areas: if o != a: o.node.visible = false
 ## Two places to go next, never the one you are in, and never two that look alike.
@@ -569,7 +573,8 @@ func breathe(dt: float) -> void:
 		thin = true; for q: Array in carpets: q[2].mesh = _grass_square(true)
 		for m: ShaderMaterial in land: m.set_shader_parameter("paint", 0.0)
 	for i in 2:
-		var who: Node3D = A.kit if i == 0 else A.echo; var on: bool = who.visible and (i == 0 or A.echo.on) and A.ground(who.pos) >= 0; var q: Array = pools[i]; q[2] = move_toward(q[2], clampf(1.0 - who.pos.y * .22, 0, 1) if on else 0.0, dt * 6)
+		var who: Node3D = A.kit if i == 0 else A.echo; var on: bool = who.visible and (i == 0 or A.echo.on) and A.ground(who.pos) >= 0; var q: Array = pools[i]; if i == 0: (q[0].material_override as ShaderMaterial).set_shader_parameter("tint", Color(.10, .36, 1.0).lerp(Color(1.0, .52, .06), smoothstep(0.0, .35, A.crit_t)))
+		q[2] = move_toward(q[2], clampf(1.0 - who.pos.y * .22, 0, 1) if on else 0.0, dt * 6)
 		q[0].visible = q[2] > .01; q[0].position = Vector3(who.pos.x, .035, who.pos.z); q[1].set_shader_parameter("much", q[2])
 	for f: ShaderMaterial in fluids + [_glow]: f.set_shader_parameter("dim", A.dim)
 	drift_much = lerpf(drift_much, 1.0 if look >= COURT and not A.simple else 0.0, k); drift_.visible = drift_much > .03

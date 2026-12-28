@@ -33,7 +33,7 @@ func _think(dt: float) -> void:
 		STRIKE:
 			var k := clampf(st / LEAP, 0, 1); var end := goal - aim * (r * .75) if two and mate.state == STRIKE else goal + aim * .9; if A.ground(end) < 0: end = goal
 			pos = hop_from.lerp(end, k); hop = 5.2 * k * (1 - k); _shown = aim * 8
-			if k > .55 and not bit and A.kit.can_be_hit() and A.kit.pos.y < .9 and Vector2(A.kit.pos.x - pos.x, A.kit.pos.z - pos.z).length() < r + .42: bit = true; A.kit.hurt(pos)
+			if k > .55 and not bit and A.kit.struck(pos, r + .42, .9, pos): bit = true
 			if k >= 1: _landed(two)
 		REST:
 			_turn(to, dt, 3); if st > .35: state = MOVE; st = 0

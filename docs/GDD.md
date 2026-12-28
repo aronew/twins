@@ -83,6 +83,7 @@ Echo is always **violet** and you are always **cyan**, so you can tell whose cut
 Four ideas would be shared by every style. All are in the arena, none is decided yet:
 
 - **Slipstream.** Dash through a bullet at the last moment and the world slows for a beat, while Echo stays out twice as long.
+  - *On trial on the test island:* it counts against **every** attack, not only bullets, and it pays. For 2 seconds everything you do hits 1.75 times as hard, your blade turns gold, and a gold ring at your feet shows how long is left.
 - **Ring-outs.** Enemies can be knocked off the island. Heavy ones need their armour cracked first.
 - **The super.** Fighting fills a gold bar. For half of it, you jump, the world slows, and something huge grows over your head. You hurl it down where you aim. It splits shields and goes on hurting whoever stays there. Press Blade after the throw to dive in after it. There are three, and you pick them up as cards during a run. In practice, press V to try each:
   - **Twinstar:** Kit's cyan and Echo's violet spinning in one star. It throws everyone outwards and leaves a turning galaxy on the floor.
@@ -136,17 +137,28 @@ This is the first thing we build and the last thing we stop tuning.
 | Input buffer | 0.12 s | A slightly early press still counts |
 | Dash cancels | Everything | The player is never locked in an animation |
 
+**On trial on the test island** (press N), so you can feel both. The rest of the game still uses the table above:
+
+| | Now | On trial |
+|---|---|---|
+| After a dash | 1.4x speed, gone after 0.15 s | You keep **sprinting** at 1.6x until you let go of the stick. 1.3x while you shoot. A cut ends it, a dash slash doesn't |
+| Dash charges | Each back in 0.9 s | Each back in **0.35 s**, and holding the button dashes again and again |
+| Lens | 15°, very long | **31°**. Same size on screen, much more depth |
+
+The slider **New movement and lens** in the Tab menu switches it: 0 off, 1 on the test island, 2 everywhere.
+
 **Isometric correction.** At our camera angle, one metre up the screen covers half as many pixels as one metre sideways. Vertical movement will look slow even when it isn't. We test a 10 to 20% vertical boost to run and dash in Milestone 1 and keep whatever feels even.
 
 ### Jumping between islands
 
 ![Two of the islands, and the three rides between them](images/islands_and_rides.jpg)
 
-There is no jump button. Movement itself carries you across, at three scales:
+There is no jump button. Movement itself carries you across, in two ways:
 
-1. **Leap.** Dash over an edge and the dash becomes an arc of up to 9 m. You land with a burst that pushes small enemies back. Arenas made of several small islets are built around this.
+1. **Leap.** Dash over an edge and the dash becomes an arc of up to 9 m. You land with a burst that pushes small enemies back. Arenas made of several small islets are built around this. Land up to 42° beside your aim still counts: the dash turns towards it.
 2. **Travel.** Clear an island, pick a card, and the ways on open at its edge. One is on foot, over [stepping stones](#a-level). The others are the rides below. Each has something to catch on the way.
-3. **Fall.** Missing a leap is a slip, not a death. You pop back at the edge half a second later. It costs one heart in a fight and nothing outside one. Walking stops at an edge, so only a dash can take you over it, and only a careless one: with nowhere to land, a dash stops at the edge if it would go less than 3 m over, and a quick second press can't throw you off either. You fall when you dash outward from within about 2 m of the edge.
+
+**Nobody falls off.** Kit is too fast for that to be fair, and Windblown leaves it out too. A dash with nowhere to land slides along the edge, or stops there. If the ground goes away under you, on a crumbling stone or when Aurelion's platform breaks up, Kit springs to the nearest solid ground at once. On Aurelion's platform, still standing on a piece when it drops costs a heart, because you were warned. Enemies can still be knocked off, and that stays worth trying.
 
 | Ride | How it starts | What you do on it | Takes |
 |---|---|---|---|
@@ -160,7 +172,7 @@ Rules for every ride: nothing can hurt you, you always have something to do, the
 
 Kit is fast, so there is room: the islands you fight on are about 27 m across, and from the middle one dash never reaches the edge.
 
-Leaps are forgiving: 0.12 s of grace after leaving the edge, and if you would land within 1.2 m of solid ground, the game pulls you onto it.
+Leaps are forgiving: if you would land within 1.2 m of solid ground, the game pulls you onto it.
 
 ---
 
@@ -305,7 +317,7 @@ Levels are drawn new every time, by rules that keep the look of the mockups:
 - **Each island has a taste:** a swarm, gunners, heavies, or a mix.
 - **Always fair:** every jump can be made, and the two ways out of an island are never the same kind.
 
-**On foot** is the newest way across. Stones rise out of the clouds one after another and you dash from one to the next. Some crack and fall under you, some slide, and bigger ones hold enemies. Off to the side there is often a chest over a longer jump. Falling costs a few gems, never a heart.
+**On foot** is the newest way across. Stones rise out of the clouds one after another and you dash from one to the next. Some crack and fall under you, some slide, and bigger ones hold enemies. Off to the side there is often a chest over a longer jump. You can't fall: when a stone drops away, you spring to the next solid ground.
 
 **At the end of a level** the compass rises out of the ground. Stand on it and it throws you so high that the whole level shrinks away. The clouds close over you, and you come down at home.
 

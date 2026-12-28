@@ -94,6 +94,27 @@ static func _ball(c: Color, fine: int, seed_: int) -> ArrayMesh:
 		var col := cold.lerp(c, smoothstep(-.70, .05, y)).lerp(warm, smoothstep(.10, .95, y + g.randf_range(-.22, .22))); var tone_ := g.randf_range(.90, 1.10); col = Color(col.r * tone_, col.g * tone_, col.b * tone_); var n := (o + Vector3.UP * .35).normalized(); leaf.call([back, mid - w, mid + w], col, n); leaf.call([mid - w, tip, mid + w], col.darkened(.04), n)
 	return t.commit()
 
+## A crown for the test island: one big smooth dome in clear colours, with large leaves lying on it like tiles and a ragged rim. size: how wide, how high, how deep.
+func dome(p: Vector3, size: Vector3, c: Color, turn := 0.0) -> void:
+	var key := "dome" + c.to_html(false) + str(rng.randi() % 3); if not _balls.has(key): _balls[key] = _dome(c, hash(key))
+	st.append_from(_balls[key], 0, at * Transform3D(Basis(Vector3.BACK, turn) * Basis(Vector3.UP, r(0, TAU)).scaled_local(size), p))
+static func _dome(c: Color, seed_: int) -> ArrayMesh:
+	var t := SurfaceTool.new(); t.begin(Mesh.PRIMITIVE_TRIANGLES); var g := RandomNumberGenerator.new(); g.seed = seed_; var warm := c.lerp(Color(1.0, .80, .34), .30).lightened(.06); var cold := c.lerp(Color(.26, .06, .36), .62)
+	var tone := func(y: float) -> Color: return cold.lerp(c, smoothstep(-.10, .30, y)).lerp(warm, smoothstep(.52, .86, y))
+	var put := func(v: Array, col: Array, n: Array) -> void:
+		var f := ((v[2] as Vector3) - (v[0] as Vector3)).cross((v[1] as Vector3) - (v[0] as Vector3)); var mid: Vector3 = (n[0] + n[1] + n[2]) / 3.0; var order := [0, 1, 2] if f.dot(mid) >= 0 else [0, 2, 1]
+		for i: int in order: t.set_normal((n[i] as Vector3).normalized()); t.set_color(col[i]); t.set_uv(Vector2.ONE); t.set_uv2(Vector2(1, 0)); t.add_vertex(v[i])
+	var on := func(j: float, i: float) -> Vector3: var a: float = PI * .5 * j / 5.0; var b := TAU * i / 14.0; var w := 1.0 + .05 * sin(b * 3.0 + seed_ % 7); return Vector3(sin(a) * cos(b) * w, cos(a), sin(a) * sin(b) * w)
+	for j in 5: for i in 14:
+		for q: Array in [[[j, i], [j, i + 1], [j + 1, i]], [[j, i + 1], [j + 1, i + 1], [j + 1, i]]]: var v: Array = q.map(func(z: Array) -> Vector3: return on.call(z[0], z[1])); put.call(v, v.map(func(z: Vector3) -> Color: return tone.call(z.y)), v)
+	for i in 14: var a: Vector3 = on.call(5, i); var b: Vector3 = on.call(5, i + 1); put.call([a, b, Vector3(0, -.10, 0)], [cold.darkened(.25), cold.darkened(.25), cold.darkened(.45)], [Vector3(a.x, -.6, a.z), Vector3(b.x, -.6, b.z), Vector3.DOWN])   # underneath
+	for i in 84:   # leaves: the lower third of them hang over the rim
+		var rim: bool = i >= 52; var y: float = g.randf_range(.02, .16) if rim else 1.0 - .92 * (i + .5) / 52.0; var b: float = TAU * (i - 52 + g.randf_range(-.3, .3)) / 32.0 if rim else i * 2.39996; var k := sqrt(maxf(0, 1 - y * y)); var o := Vector3(cos(b) * k, y, sin(b) * k)
+		var side := (o.cross(Vector3.UP) if absf(o.y) < .97 else Vector3.RIGHT).normalized().rotated(o, g.randf_range(-.45, .45)); var down := side.cross(o).normalized(); if down.y > 0: down = -down
+		var big: float = g.randf_range(.30, .42); var tip := o * 1.05 + (down + o * (.30 if rim else .10)).normalized() * big; var back := o * 1.01 - down * big * .40; var w := side * big * .36; var mid := o * 1.07; var col: Color = tone.call(y + g.randf_range(-.16, .22)); col = col.lightened(.05) if g.randf() < .5 else col.darkened(.05); var n := (o + Vector3.UP * .25).normalized()
+		put.call([back, mid - w, mid + w], [col, col, col], [n, n, n]); put.call([mid - w, tip, mid + w], [col, col.darkened(.05), col], [n, n, n])
+	return t.commit()
+
 ## A pine in the snow: a dark cone, and on it rows of hanging twigs, dark at the root and pale at the tip. Each colour is grown three times and then copied.
 func pine(p: Vector3, h: float, c: Color, white: Color) -> void:
 	var key := "pine" + c.to_html(false) + str(rng.randi() % 3) + ("r" if rough else ""); if not _balls.has(key): _balls[key] = _pine(c, white, 6 if rough else 10, hash(key))

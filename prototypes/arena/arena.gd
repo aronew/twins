@@ -5,7 +5,7 @@ const T := preload("res://tune.gd"); const Rig := preload("res://rig.gd"); const
 const Kit := preload("res://kit.gd"); const Echo := preload("res://echo.gd"); const Foe := preload("res://foe.gd"); const Shots := preload("res://shots.gd"); const Hud := preload("res://hud.gd"); const Power := preload("res://power.gd"); const Deck := preload("res://deck.gd"); const Cards := preload("res://cards.gd"); const World := preload("res://world.gd"); const Rides := preload("res://rides.gd"); const Path := preload("res://path.gd"); const Loot := preload("res://loot.gd"); const Run := preload("res://run.gd"); const Flight := preload("res://flight.gd"); const Purse := preload("res://purse.gd"); const Roost := preload("res://roost.gd"); const Armory := preload("res://armory.gd"); const Family := preload("res://family.gd")
 
 var islands: Array[PackedVector2Array] = []; var boxes: Array[Rect2] = []; var blocks: Array = []; var home := Vector3.ZERO; var world: Node3D; var rides: Node3D; var path: Node3D; var loot: Node3D; var run_: Node3D; var flight: Node3D; var roost: Node3D; var purse: RefCounted; var between := false; var promise := ""; var stick := Vector3.ZERO
-var kit: Node3D; var echo: Node3D; var shots: Node3D; var fx: Node3D; var power: Node3D; var deck: Node3D; var cards: Control; var sfx: Node; var music: Node; var hud: Control; var cam: Camera3D; var sun: DirectionalLight3D; var env: Environment;
+var kit: Node3D; var echo: Node3D; var shots: Node3D; var fx: Node3D; var power: Node3D; var deck: Node3D; var cards: Control; var sfx: Node; var music: Node; var hud: Control; var cam: Camera3D; var sun: DirectionalLight3D; var sun2: DirectionalLight3D; var env: Environment;
 var foes: Array[Node3D] = []; var comebacks: Array = []
 var mode := "practice"; var style := "cross"; var styles: Array = []; var guns: Array = ["spark", "spark"]; var armory: Node3D; var fam: Node3D   # guns: Kit's, and Echo's
 var auto := true; var paused := true; var pad := false
@@ -54,6 +54,7 @@ func _warm_up() -> void:
 
 func _light() -> void:
 	sun = DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-44, -38, 0); sun.shadow_enabled = true; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL; sun.directional_shadow_max_distance = 100; sun.shadow_opacity = .82; sun.shadow_blur = .9; add_child(sun)
+	sun2 = DirectionalLight3D.new(); sun2.shadow_enabled = false; sun2.visible = false; add_child(sun2)   # the second light, from the other side: every place can have its own colour of it. So far only the test island does
 	var w := WorldEnvironment.new(); env = Environment.new(); env.background_mode = Environment.BG_COLOR; env.background_color = Color(.6, .7, .95); env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.glow_enabled = true; env.glow_intensity = .55; env.glow_strength = .95; env.glow_bloom = .0; env.glow_hdr_threshold = .94; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE; w.environment = env; add_child(w)
 	sky = MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(120, 44); sky.mesh = q; var sm := ShaderMaterial.new(); sm.shader = preload("res://sky.gdshader"); sky.material_override = sm; sky.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; sky.position.z = -160; cam.add_child(sky)
@@ -116,14 +117,26 @@ func plan_dash(p: Vector3, d: Vector3) -> Dictionary:
 	if off < 0: return out
 	if ground(p + d * len_) >= 0: return out
 	for turn: float in [0.0, 6.0, -6.0, 12.0, -12.0, 18.0, -18.0]:   # forgiving: a leap bends a little toward land
-		var e := d.rotated(Vector3.UP, deg_to_rad(turn)); var s := off + .4
+		var e := d.rotated(Vector3.UP, deg_to_rad(turn)); var s := off + .4; var gap: bool = T.v.falling >= 1 or ground(p + e * (off + .1)) < 0
 		while s <= T.v.leap_len:
+			if not gap and ground(p + e * s) < 0: gap = true
+			if not gap and ground(p + e * s) == ground(p): s += .2; continue   # turned this far there is floor all the way: nothing to leap over
 			if ground(p + e * s) >= 0 and (ground(p + e * s) != ground(p) or s > off + 1.0):
 				var far := minf(s + 1.1, T.v.leap_len + .8); var at := p + e * (far if ground(p + e * far) >= 0 else s + .2)
 				return {"dir": e, "to": push_out(at, .4), "leap": true, "missed": false}
 			s += .2
 	var tip: Vector3 = p + d * float(T.v.leap_len); var near_ := back_on(tip)
 	if near_.distance_to(tip) < 1.6 and ground(near_) != ground(p): return {"dir": (near_ - p).normalized(), "to": near_, "leap": true, "missed": false}
+	if T.v.falling < 1:
+		for turn: float in [24.0, -24.0, 30.0, -30.0, 36.0, -36.0, 42.0, -42.0]:   # land further to the side, if it is not far
+			var e := d.rotated(Vector3.UP, deg_to_rad(turn)); var s := off + .4
+			while s <= minf(off + 5.0, T.v.leap_len):
+				var g := ground(p + e * s); if g >= 0 and g != ground(p): return {"dir": e, "to": push_out(p + e * (s + 1.1) if ground(p + e * (s + 1.1)) == g else p + e * (s + .2), .4), "leap": true, "missed": false}
+				s += .2
+		for turn: float in ([10, -10, 20, -20, 30, -30, 40, -40, 50, -50, 60, -60] if len_ - off > .8 else []):   # nothing out there: along the edge instead, at full speed
+			var e := d.rotated(Vector3.UP, deg_to_rad(turn)); var s := .3
+			while s <= len_ and ground(p + e * s) >= 0: s += .3
+			if s > len_ and ground(p + e * len_) >= 0: return {"dir": e, "to": push_out(p + e * len_, .4), "leap": false, "missed": false, "along": true}
 	if len_ - off < T.v.catch or T.v.falling < 1 or kit.caught > 0: out.to = p + d * maxf(off - .25, .05); out.caught = true; return out   # only a bit over, or the edge has just caught you, and nowhere to land: stop there
 	out.to = p + d * maxf(len_, off + 1.8); out.leap = true; out.missed = true; return out
 
@@ -217,10 +230,31 @@ func did(id: String, _p := Vector3.ZERO) -> void:
 
 func landed() -> void: chain = chain + 1 if chain_t > 0 else 1; chain_t = 1.4
 
+## The new way to move: quick dashes, a sprint after them, a dodge that counts against everything, and the deeper lens.
+func quick() -> bool: return T.v.quick >= 2 or T.v.quick >= 1 and world.look == world.RELIC
+## A dash took you out of a blow at the last moment. What it was does not matter.
+func dodged(p: Vector3) -> void:
+	if not quick() or kit.slip_done or T.v.slip < 1: return
+	kit.slip_done = true; slipstream(p)
+
+var crit_t := 0.0; var slipped := -9.0; var crit_fx := 0.0
+## For a moment after a dodge, whatever the two of you hit is a critical hit. This is how much harder.
+func crits(f: Node3D, how: String, who: String) -> float:
+	if crit_t <= 0 or who != "kit" and who != "echo" or how in Foe.QUIET: return 1.0
+	if clock - crit_fx > .05:
+		crit_fx = clock; var c: Vector3 = f.center(); var heavy: bool = how != "shot"
+		fx.star(c, 1.5 if heavy else .9, Fx.GOLD, .12 if heavy else .08); fx.burst(c, 12 if heavy else 5, Fx.GOLD, 17 if heavy else 12, Vector3.ZERO, .06); sfx.at(c, "mark", .8 if heavy else .45, 1.5, .06, .06)
+		if heavy: kick(kit.aim * .10)
+	return T.v.crit
+
 func slipstream(p: Vector3) -> void:
 	fam.petal(p)
 	if T.v.slip < 1 or slip_t > 0: return
-	slip_t = T.v.slip_time; echo.left += echo.life(); sfx.play("slip"); fx.ring(kit.pos, 3.0, Fx.VIOLET, .4); fx.ghost(kit.rig, Fx.VIOLET, .5); fx.star(p, .9, Fx.WHITE, .1); score(1); did("slip", kit.pos)
+	if quick():
+		if crit_t <= 0: sfx.play("mark", 1.0, 1.2); fx.ring(kit.pos, 2.2, Fx.GOLD, .35); fx.light(kit.pos, Fx.GOLD, 4, .2, 6)
+		crit_t = T.v.crit_time; if clock - slipped < 1.0: return   # the reward every time, the slow motion only now and then
+		slipped = clock
+	slip_t = T.v.slip_time if not quick() else T.v.crit_slow; echo.left += echo.life(); sfx.play("slip"); fx.ring(kit.pos, 3.0, Fx.VIOLET, .4); fx.ghost(kit.rig, Fx.VIOLET, .5); fx.star(p, .9, Fx.WHITE, .1); score(1); did("slip", kit.pos)
 
 ## Ready, and somebody is there to be hit, so a full bar is never wasted on nobody.
 func twin_ready() -> bool: return meter >= T.v.twin_need and twin_t < 0 and not echo.dancing and foes.any(func(f: Node3D) -> bool: return not f.gone and not f.waiting() and on_screen(f.pos, 0))
@@ -334,7 +368,7 @@ var sections: Node3D   # the floor of the last fight, which can come apart
 func _wipe() -> void:
 	if is_instance_valid(sections): sections.over(); sections.queue_free(); sections = null
 	for f in foes: _bury(f)
-	foes.clear(); comebacks.clear(); shots.clear(); fx.clear(); power.clear(); armory.clear(); deck.clear(); rides.clear(); path.clear(); loot.clear(); flight.clear(); echo.reset(); hold = false; twin_t = -1; slip_t = 0; slow_t = 0; frozen = 0; stain = 0
+	foes.clear(); comebacks.clear(); shots.clear(); fx.clear(); power.clear(); armory.clear(); deck.clear(); rides.clear(); path.clear(); loot.clear(); flight.clear(); echo.reset(); hold = false; twin_t = -1; slip_t = 0; crit_t = 0; slow_t = 0; frozen = 0; stain = 0
 
 func practice(isle := false) -> void:
 	mode = "practice"; roost.leave(); if isle: world.isle()
@@ -440,6 +474,7 @@ func step(rt: float, it: Dictionary) -> void:
 	var dt := rt
 	if slow_t > 0: slow_t -= rt; dt = rt * .25
 	if slip_t > 0: slip_t -= rt
+	if crit_t > 0: crit_t = maxf(0, crit_t - dt)
 	var fdt := dt * foe_time()
 	clock += dt; stick = it.move; path.step(dt); if is_instance_valid(sections): sections.step(dt)
 	kit.step(dt, it); echo.step(dt); rides.step(dt); flight.step(dt); loot.step(dt)
@@ -467,16 +502,25 @@ func show_all(d: float) -> void:
 	for f in foes: f.show_body(fdt)
 	shots.show_all(); armory.show_all(); fam.show_all(); _camera(d); power.show_all(); rides.breathe(frame); flight.show_all(); roost.show_body(frame); hud.queue_redraw(); var up_there: bool = kit.state == kit.NOVA and not kit.thrown
 	var want := 1.0 if twin_t >= 0 and not twin_hit else .85 if echo.dancing else .72 if up_there else .40 if slip_t > 0 else 0.0
-	dim = move_toward(dim, want, d * (7.0 if want > dim else 12.0)); world.breathe(d); sun.light_energy = lerpf(world.tint.sun_k, .06, dim); env.ambient_light_energy = lerpf(world.tint.sky_k, .14, dim); (sky.material_override as ShaderMaterial).set_shader_parameter("dim", dim)
+	dim = move_toward(dim, want, d * (7.0 if want > dim else 12.0)); world.breathe(d); sun.light_energy = lerpf(world.tint.sun_k, .06, dim); if sun2.visible: sun2.light_energy = lerpf(world.Isle.SUN2_K, .05, dim)
+	env.ambient_light_energy = lerpf(world.tint.sky_k, .14, dim); (sky.material_override as ShaderMaterial).set_shader_parameter("dim", dim)
 	post.visible = T.v.fancy == 1 or (T.v.fancy == 2 and not simple); env.glow_enabled = post.visible; var pm := post.material as ShaderMaterial; pm.set_shader_parameter("punch", clampf(punch * .55, 0, 1)); pm.set_shader_parameter("hurt", stain); pm.set_shader_parameter("dim", dim)
 	ink -= d; lines = move_toward(lines, .62 if up_there and kit.st > .12 else 0.0, d * 4.0); if up_there: line_at = kit.palms() + Vector3(0, .9, 0)
 	if lines > 0 or ink > 0: pm.set_shader_parameter("at", cam.unproject_position(line_at) / get_viewport().get_visible_rect().size)
 	pm.set_shader_parameter("ink", 1.0 if ink > 0 else 0.0); pm.set_shader_parameter("ink_tint", ink_tint); pm.set_shader_parameter("lines", lines * float(T.v.frames)); pm.set_shader_parameter("beat", floorf(real * 24)); fx.gore = T.v.blood
 
+## The lens. A wide one stands closer: Kit stays as big as before, but near and far spread apart, and you look between things instead of at a flat picture.
+var _lens := 15.0
+func nearer() -> float: return tan(deg_to_rad(7.5)) / tan(deg_to_rad(_lens * .5))
+func _look_through(d: float, now: bool) -> void:
+	var want: float = T.v.lens if quick() else 15.0; if absf(want - _lens) < .01 and not now: return
+	_lens = want if now else lerpf(_lens, want, 1.0 - exp(-d * 4.0)); if absf(want - _lens) < .05: _lens = want
+	cam.fov = _lens; cam.near = clampf(5.0 * nearer(), 1.5, 5.0); world.fit_sky()
+
 ## Leads the way you aim, snaps in on a big hit, and leans a little with every blow.
 func _camera(d: float, now := false) -> void:
-	kicked = kicked.lerp(Vector3.ZERO, minf(1, d * 15)); punch = move_toward(punch, 0, d * (5.0 + punch * 4)); roll = lerpf(roll, 0, minf(1, d * 9))
-	var want: Vector3 = Vector3(kit.pos.x, 0, kit.pos.z) + kit.aim * 1.7 + Vector3(kit.vel.x, 0, kit.vel.z) * .07
+	_look_through(d, now); kicked = kicked.lerp(Vector3.ZERO, minf(1, d * 15)); punch = move_toward(punch, 0, d * (5.0 + punch * 4)); roll = lerpf(roll, 0, minf(1, d * 9))
+	var want: Vector3 = Vector3(kit.pos.x, 0, kit.pos.z) + kit.aim * 1.7 + Vector3(kit.vel.x, 0, kit.vel.z) * (.07 if not quick() else .15)
 	var deep: bool = world.look == world.RELIC; if mode == "practice" and not deep: want.x -= 1.3
 	_open = lerpf(_open, (1.0 if foes.is_empty() else .42) if deep else 0.0, 1.0 - exp(-d * (.7 if foes.is_empty() and deep else 1.8))) if not now else 1.0 if deep else 0.0   # the test island: back and lower, so you see the place; closer in a fight
 	want = want.lerp(home + Vector3(.4, 0, -5.4), .55 * _open) + Vector3(0, 1.7, 0) * _open
@@ -490,7 +534,7 @@ func _camera(d: float, now := false) -> void:
 	focus = want if now else focus.lerp(want, 1.0 - exp(-(7.5 + 6.0 * _wide) * d)); cam.rotation = Vector3(deg_to_rad(-30 - 40 * flight.tilt + float(_view[1]) * _far + 8.0 * _open * (1.0 - flight.tilt)), 0, roll + kicked.x * .012)
 	_rise = lerpf(_rise, 1.0 if kit.state == kit.NOVA and not kit.diving and (not kit.thrown or kit.st < .2) else 0.0, 1.0 - exp(-d * 11))   # makes room above while Kit is up there
 	var in_: float = punch * 1.7 - _rise * 5.0 - _wide * 25.0 - _far * float(_view[0]) + (5.0 * smoothstep(0, .26, twin_t) if twin_t >= 0 and not twin_hit else 0.0) - flight.tilt * 6.0 - _calm_ * 21.0 - _open * 33.0 + (2.5 if echo.dancing else 0.0); _in = lerpf(_in, in_, minf(1, d * 26)) if not now else -21.0 * _calm_ - 33.0 * _open
-	var back := cam.global_basis.z; cam.position = focus + Vector3(0, .5 + _rise * 2.3 + _up, 0) + back * (float(T.v.zoom) - _in) + cam.global_basis.x * kicked.x + cam.global_basis.y * -kicked.z; (sky.material_override as ShaderMaterial).set_shader_parameter("at", Vector2(cam.position.x, cam.position.z))
+	var back := cam.global_basis.z; cam.position = focus + Vector3(0, .5 + _rise * 2.3 + _up, 0) + back * (float(T.v.zoom) - _in) * nearer() + cam.global_basis.x * kicked.x + cam.global_basis.y * -kicked.z; (sky.material_override as ShaderMaterial).set_shader_parameter("at", Vector2(cam.position.x, cam.position.z))
 var _far := 0.0; var _den := Vector3.ZERO; var _view: Array = [18.5, 0.0, Vector3(.5, .5, .5), Vector3(0, 0, -3.0)]; var _calm_ := 0.0; var _open := 0.0; var _lag := .016; var _slow := 0.0; var simple := false; var _in := 0.0; var _rise := 0.0; var _wide := 0.0; var _up := 0.0; var outline: Array = []
 
 # --- what the player wants
@@ -563,7 +607,7 @@ func _switch() -> void:
 	else: _asked = real; hud.say("Again to give up this run")
 var _asked := -9.0
 
-static func nothing() -> Dictionary: return {"move": Vector3.ZERO, "aim": Vector3.ZERO, "aim_at": Vector3.ZERO, "fire": false, "blade": false, "fire_p": false, "blade_p": false, "dash_p": false, "swap_p": false, "twin_p": false, "nova_p": false, "flask_p": false, "use_p": false, "use": false}
+static func nothing() -> Dictionary: return {"move": Vector3.ZERO, "aim": Vector3.ZERO, "aim_at": Vector3.ZERO, "fire": false, "blade": false, "fire_p": false, "blade_p": false, "dash_p": false, "swap_p": false, "twin_p": false, "nova_p": false, "flask_p": false, "use_p": false, "use": false, "dash": false}
 
 func read_input() -> Dictionary:
 	var it := nothing(); var key := func(a: Key, b: Key) -> float: return 1.0 if Input.is_physical_key_pressed(a) or Input.is_physical_key_pressed(b) else 0.0
@@ -573,10 +617,10 @@ func read_input() -> Dictionary:
 		if ls.length() > .2: mv = Vector3(ls.x, 0, ls.y) * clampf((ls.length() - .2) / .7, 0, 1) / maxf(ls.length(), .01)
 		var a: Vector3 = Vector3(rs.x, 0, rs.y) if rs.length() > .3 else mv if mv.length() > .3 else kit.aim
 		it.aim = _help(a.normalized()); it.aim_at = kit.pos + it.aim * _reach(it.aim); it.aim_at.y = .6
-		it.use = Input.is_joy_button_pressed(0, JOY_BUTTON_A); it.fire = Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) > .3; it.blade = Input.is_joy_button_pressed(0, JOY_BUTTON_RIGHT_SHOULDER)
+		it.use = Input.is_joy_button_pressed(0, JOY_BUTTON_A); it.dash = Input.get_joy_axis(0, JOY_AXIS_TRIGGER_LEFT) > .35; it.fire = Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) > .3; it.blade = Input.is_joy_button_pressed(0, JOY_BUTTON_RIGHT_SHOULDER)
 	else:
 		var m := get_viewport().get_mouse_position(); it.aim_at = mouse_at(m); var a: Vector3 = it.aim_at - kit.pos; a.y = 0; it.aim = a.normalized() if a.length() > .2 else kit.aim
-		it.use = Input.is_physical_key_pressed(KEY_E); it.fire = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT); it.blade = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+		it.use = Input.is_physical_key_pressed(KEY_E); it.dash = Input.is_physical_key_pressed(KEY_SPACE); it.fire = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT); it.blade = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
 	it.move = mv.limit_length(1)
 	for k: String in tapped: it[k] = true
 	tapped.clear(); return it

@@ -86,7 +86,7 @@ func _crumble(s: Dictionary, dt: float, on: int) -> void:
 ## Nothing under you any more. A dash gets you out, right up to the last moment.
 func _give_way(s: Dictionary) -> void:
 	var k = A.kit; var here: bool = A.ground(k.pos) == s.idx and k.pos.y < .3 and k.state in [k.FREE, k.SLAM, k.DASH]; A.set_island(s.idx, PackedVector2Array()); A.fx.puff(s.pos, 10, Color(.93, .92, 1.0), 5); A.fx.chips(s.pos, 12, Color(.62, .50, .66), 6, Vector3.ZERO, .22); A.sfx.play("crack", .55, 1.2)
-	if here and k.state != k.DASH: k.state = k.FALL; k.st = 0; k.vel = Vector3.ZERO; A.sfx.play("fall")
+	if here and k.state != k.DASH: k.spring()
 	for f: Node3D in A.foes: if not f.gone and not f.up() and A.ground(f.pos) < 0 and f.pos.distance_to(s.pos) < 3: f.state = f.FALLING; f.st = 0
 
 ## Whoever stands on a moving stone, or is in the air on the way to it, goes with it.

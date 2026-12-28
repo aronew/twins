@@ -2,7 +2,7 @@ extends Node3D
 ## The floor of the throne in the last phase: a disc and six wedges that have come apart and drift. Whoever stands on one goes with it.
 ## A section that is struck too hard falls out of the sky, and comes back a while later. When it is all over they find each other again.
 
-const Throne := preload("res://throne.gd"); const Fx := preload("res://fx.gd")
+const T := preload("res://tune.gd"); const Throne := preload("res://throne.gd"); const Fx := preload("res://fx.gd")
 const WIDE := 1.9; const AWAY := 6.5; const BACK := 5          # how far apart they drift, how long a fallen one stays away, and which one lies in front of him
 var A; var area := {}; var list: Array = []; var apart := false; var whole := true; var wide := 0.0; var pull := 0.0; var t := 0.0; var glow := 0.0; var rest := 9.0; var line: Array = []; var size := Vector2.ZERO
 
@@ -36,7 +36,9 @@ func fall(k: int) -> void:
 	var kit = A.kit; var here: bool = A.ground(kit.pos) == s.idx and kit.pos.y < .3 and kit.state in [kit.FREE, kit.SLAM]; s.s = "falls"; s.t = 0.0; A.set_island(s.idx, PackedVector2Array())
 	for a: Array in A.fx.live: if is_instance_valid(a[0]) and a[1].get_shader_parameter("mode") in [8, 10] and Vector2(a[0].position.x - heart(k).x, a[0].position.z - heart(k).z).length() < 6.5: A.fx.drop(a)   # no cracks left hanging in the air
 	var m := heart(k); for i in 7: A.fx.later(i * .03, func() -> void: A.fx.puff(m + Vector3(randf_range(-4, 4), 0, randf_range(-3, 3)), 4, Color(.80, .66, .96), 6); A.fx.chips(m + Vector3(randf_range(-4, 4), .1, randf_range(-3, 3)), 5, Throne.VIOLET2, 7, Vector3.ZERO, .26))
-	if here: kit.state = kit.FALL; kit.st = 0; kit.vel = Vector3.ZERO; A.sfx.play("fall")
+	if here:
+		if T.v.falling < 1: kit.hurt(heart(k))   # no fall, but you were warned: it still costs a heart
+		if kit.state != kit.DOWN: kit.spring()
 	if A.echo.on and A.ground(A.echo.pos) < 0: A.echo.pos = A.back_on(A.echo.pos, .6)
 
 func _lay(s: Dictionary) -> void:

@@ -68,7 +68,7 @@ func _spin(dt: float) -> void:
 		2:
 			turned += dt * 30; var p: Vector3 = pos + way * FAST * (1.0 if not angry else 1.12) * T.v.foe_speed * dt; _shown = way * 8; going += dt; if fmod(now, .05) < dt: A.fx.puff(pos - way * 1.4, 2, Color(.80, .74, .60), 5)
 			if fmod(now, .07) < dt: A.fx.burst(pos + Vector3(0, .15, 0), 3, Fx.GOLD, 12, -way, .06)
-			if _kit().distance_to(p) < WIDE + .30 and A.kit.pos.y < 1.4 and A.kit.can_be_hit(): A.kit.hurt(pos)
+			A.kit.struck(p, WIDE + .30, 1.4, pos)
 			var b := _rock(p, WIDE * .80)
 			if b.size(): _crash(b, true); return
 			if A.ground(p + way * WIDE * .75) < 0: _crash([], false); return
