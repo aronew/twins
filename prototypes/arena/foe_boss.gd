@@ -111,7 +111,8 @@ func _inside(p: Vector3, room: float) -> Vector3:   # a spot with all of it on t
 	var q := d / (size - Vector2(room, room)); if q.length() > 1: d /= q.length()
 	return Vector3(A.home.x + d.x, 0, A.home.z + d.y)
 func _over(t: float) -> void: cool = t * (1.0 if not angry else .7); _begin_("walk")
-func _say(id: String, what: String, how: String) -> void: if A.mode in ["fight", "practice"] and not A.met.has(kind + "_" + id) and A.hud.quiet(): A.met[kind + "_" + id] = true; A.hud.say(what, how)
+## A hint, once. It waits until the last one is gone, unless it is about right now.
+func _say(id: String, what: String, how: String, now_ := false) -> void: if A.mode in ["fight", "practice"] and not A.met.has(kind + "_" + id) and (now_ or A.hud.quiet()): A.met[kind + "_" + id] = true; A.hud.say(what, how)
 
 # --- the floor
 

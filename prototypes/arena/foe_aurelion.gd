@@ -111,7 +111,7 @@ func step(dt: float) -> void:
 		"drop": _drop(dt)
 		"rings": _rings(dt)
 		"rays": _rays(dt)
-		"shatter": if st > .55: _begin_("fallen"); open_t = 5.6; both = 0; took = 0; beaten = false; A.sfx.play("wave", .9, 1.2); _say("open", "The prism is open", "Now! From both sides at once, and it stays open longer")
+		"shatter": if st > .55: _begin_("fallen"); open_t = 5.6; both = 0; took = 0; beaten = false; A.sfx.play("wave", .9, 1.2); _say("open", "The prism is open", "Now! From both sides at once, and it stays open longer", true)
 		"fallen": _fallen()
 		"rise": _get_up(dt)
 		"rage": _rage(dt)
@@ -281,7 +281,7 @@ func _come_apart(dt: float) -> void:
 			for k in 6: var a := deg_to_rad(Throne.SEAMS[k]); var d := Vector3(cos(a), 0, sin(a)); A.fx.line(A.home + d * 3.6 + Vector3(0, .2, 0), A.home + d * 14.0 + Vector3(0, .2, 0), 2.6, Color(.80, .62, 1.0), .5); for m in 5: A.fx.later(m * .03, func() -> void: A.fx.burst(A.home + d * (4.0 + m * 2.2), 12, Throne.VIOLET2, 17, Vector3.ZERO, .10, 13); A.fx.chips(A.home + d * (4.0 + m * 2.2), 5, Throne.VIOLET2, 11, Vector3.ZERO, .34))
 			for i in 3: A.fx.ring(A.home, 8.0 + i * 6.0, [Fx.WHITE, PALE, Throne.VIOLET2][i], .5 + .14 * i)
 			A.fx.light(A.home, Color(.8, .6, 1.0), 10, .6, 20)
-	if leg == 2 and st > 3.3: order = 0; both = 0; took = 0; beaten = false; core.on = true; _say("sun", "His core is a sun now", "It is always open. Mind the gaps: dash across"); _over(.4)
+	if leg == 2 and st > 3.3: order = 0; both = 0; took = 0; beaten = false; core.on = true; _say("sun", "His core is a sun now", "It is always open. Mind the gaps: dash across", true); _over(.4)
 
 ## A hand picks the section you stand on. It glows, and then it is gone.
 func _drop(dt: float) -> void:
@@ -291,7 +291,7 @@ func _drop(dt: float) -> void:
 			if tick < many and st > 1.35:
 				var i := _near_hand(); if grabs[i].s != "": return
 				tick += 1; st = 0; var k := _pick(); if k < 0: _raise(i, _open_sky(_kit(), 1.6), 1.1); return
-				floor_.warn(k); _raise(i, floor_.heart(k), 1.55, k); _say("drop", "The ground glows", "Dash to the next section before he strikes")
+				floor_.warn(k); _raise(i, floor_.heart(k), 1.55, k); _say("drop", "The ground glows", "Dash to the next section before he strikes", true)
 			if tick >= many and st > .5 and not grabs.any(func(g: Dictionary) -> bool: return g.s in ["up", "down"]): _over(.8)
 func _pick() -> int:   # never the disc in the middle, and never more than two gone
 	if not floor_ or floor_.missing() >= 2: return -1
@@ -309,7 +309,7 @@ func _rings(dt: float) -> void:
 				gap = clampf(gap + way * randf_range(.10, .24), -.95, .95); if absf(gap) > .80 or randf() < .25: way = -way
 				for i in 58: var a := lerpf(-1.42, 1.42, i / 57.0); if absf(a - gap) > .13: A.shots.rain(c, Vector3(sin(a), 0, cos(a)), .92, self)
 				A.fx.ring(Vector3(c.x, 0, c.z), 7.0, PALE, .4); A.fx.star(c, 4.0, Fx.WHITE, .16); A.sfx.play("boom", .7, 1.2 + tick * .04); A.kick(Vector3(0, 0, .18)); rig.squash(.5)
-			if tick >= 6 and st > 1.0: _say("rings", "", ""); _over(.6)
+			if tick >= 6 and st > 1.0: _over(.6)
 ## Rays: first thin, then they burn, and turn like the spokes of a wheel.
 func _ray(i: int) -> Array: var c := Vector3(pos.x, 0, pos.z + 1.0); var a := ray_a + (i - 3) * .335; return [c, c + Vector3(sin(a), 0, cos(a)) * 34.0]
 func _rays(dt: float) -> void:
