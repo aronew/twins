@@ -26,3 +26,11 @@ float loose(vec2 p, out vec2 z) {
 	vec2 v = p / 2.9; vec2 vi = floor(v); vec2 vf = fract(v) - 0.5; float vh = h(vi + 3.0); vec2 o = (vec2(h(vi + 11.0), h(vi + 17.0)) - 0.5) * 0.5; z = (vf - o) * mix(vec2(1.0, 1.7), vec2(1.4, 1.2), h(vi + 23.0)); float an = atan(z.y, z.x);
 	return mix(-1.0, (0.10 + 0.10 * h(vi + 29.0) - length(z) * (0.92 + 0.10 * cos(floor(an * 1.1 + vh * 6.0) * 2.4))) * 2.9, step(0.76, vh));
 }
+// The test island (isle.gd). The way from the stairs down to the front edge: broken flagstones, fewer and fewer. How far inside one you are (below 0: between them), and which one.
+float trail(vec2 p, out vec2 id) {
+	float k = (p.y + 9.2) / 20.0; float side = abs(p.x - 4.85 + 1.4 * k + 8.0 * k * k) * mix(1.0, 0.78, clamp(k, 0.0, 1.0)); float in_ = 2.35 + 1.1 * (noise(p * 0.45 + 9.0) - 0.5) - side; id = vec2(0.0); if (in_ < -0.4) return -1.0;
+	vec2 q = p / 1.32; vec2 c = floor(q); vec2 f = q - c; float a = 9.0; float b = 9.0; vec2 at = vec2(0.0); for (int y = -1; y <= 1; y++) { for (int x = -1; x <= 1; x++) { vec2 o = vec2(float(x), float(y)); vec2 z = o + 0.16 + 0.68 * vec2(h(c + o), h(c + o + 37.0)) - f; float d = dot(z, z); if (d < a) { b = a; a = d; id = c + o; at = z; } else if (d < b) { b = d; } } }
+	float gone = step(h(id + 5.0), mix(0.04, 0.62, smoothstep(0.1, 1.0, k + max(0.0, 0.7 - in_) * 0.5))); vec2 mid = p + at * 1.32; float mk = (mid.y + 9.2) / 20.0; gone = max(gone, step(2.2, abs(mid.x - 4.85 + 1.4 * mk + 8.0 * mk * mk) * 0.85)); return mix((sqrt(b) - sqrt(a)) * 0.66 - 0.055 + (noise(p * 4.0) - 0.5) * 0.06, -1.0, gone);
+}
+// Where one stroke of a sword went through all of it: how far the straight line is, and how wide the gap still is here.
+float slit(vec2 p, out float wide) { wide = 0.11 * smoothstep(6.4, -4.0, p.y); return abs(p.x * 0.36 + p.y * 0.25 - 0.808) / 0.4383; }

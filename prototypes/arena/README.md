@@ -8,6 +8,7 @@ Open this folder in Godot 4.7 and press F5. You start at home. **Stand on the co
 
 - **F** drinks your healing flask. You have one, and it fills up at home.
 - **E** buys things at home. Gems are for this run. Light is for good, and you can pay in a bit at a time.
+- **N**, from home or practice, takes you to the test island: how good can one place look? Enemies keep coming and nothing can hurt you. On a gamepad, hold the left bumper and press D-pad down
 - **T**, or the balloon, takes you to the practice ground, where nothing can hurt you. It has one island in each of the four places. There, **B brings out the next enemy**, and that one fights back. First come twelve kinds of enemies, then the three guards (Bramble from level 1, Kasa from level 2, Tatsu from level 4), then the three bosses: Tempest from level 3, Vesper from level 5, and Aurelion from level 6. For him you fly to his throne, and the next B brings you back. C tries the rides, V changes the super, G changes your gun, H changes Echo's, and 1 to 6 change how Echo fights. On a run you find all of these instead.
 - **Esc** shows all the controls and moves.
 
@@ -31,6 +32,10 @@ Press Tab. The game waits while you drag the sliders, and your numbers are kept.
 | `roost.gd`, `village.gd`, `npc.gd` | Home: how it works, what stands there, and who lives there |
 | `purse.gd` | Gems, Light, prices, and saving |
 | `yard.gd` | What people built in the Runestone Court and the Lantern Wharf: carved cubes, the rusted frame, the deck, lanterns, ropes, masts, stalls |
+| `isle.gd` | The test island: where everything stands, its water, wind, shadows and what you see in the distance |
+| `models/relic.glb`, `models/paint.png` | Its sculpted stones, and the painted picture that covers them |
+| `models/make/` | The code that sculpts and paints them. `python relic.py` makes all of them, `python relic.py bust gate` only those. Needs numpy, numba, scipy, scikit-image, fast-simplification and Pillow |
+| `relic.gdshader`, `ivy.gdshader`, `water.gdshader`, `fall.gdshader`, `cloth.gdshader`, `shaft.gdshader` | How its stone, creepers, water, waterfalls, cloth and beams of light look |
 | `craft.gd` | Builds low-poly shapes: rock, crystals, trees, snowy pines, arches |
 | `rides.gd` | The ways between islands: jump pad, zipline, sky ray |
 | `deck.gd` | Every card and what it does |

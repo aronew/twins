@@ -42,7 +42,7 @@ func _ready() -> void:
 	var t0 := Time.get_ticks_msec()
 	# parts can run side by side: -- moves, -- moves _air_and_slams _shared, or -- play dance
 	var a := OS.get_cmdline_user_args()
-	if a.is_empty() or a[0] == "moves": for part: String in a.slice(1) if a.size() > 1 else ["_moving", "_volt", "_tide", "_bloom", "_burst", "_swift", "_twin", "_fused", "_guns", "_armory", "_hands", "_hands2", "_finds", "_blade", "_combos", "_flow", "_air_and_slams", "_styles", "_echo", "_nova", "_shared", "_foes", "_cards", "_rides", "_levels", "_stones", "_purse", "_home", "_run", "_music", "_sound", "_guards", "_bramble", "_kasa", "_tatsu", "_flask", "_slow", "_fields", "_room", "_flights", "_pop", "_mole", "_reed", "_bell", "_kite", "_five", "_jelly", "_hound", "_fist", "_prism", "_late", "_who", "_tempest", "_enraged", "_vesper", "_mines", "_storm", "_king", "_crown", "_apart"]: await call(part)
+	if a.is_empty() or a[0] == "moves": for part: String in a.slice(1) if a.size() > 1 else ["_moving", "_volt", "_tide", "_bloom", "_burst", "_swift", "_twin", "_fused", "_guns", "_armory", "_hands", "_hands2", "_finds", "_blade", "_combos", "_flow", "_air_and_slams", "_styles", "_echo", "_nova", "_shared", "_foes", "_cards", "_rides", "_levels", "_stones", "_purse", "_home", "_run", "_music", "_sound", "_guards", "_bramble", "_kasa", "_tatsu", "_flask", "_slow", "_fields", "_isle", "_room", "_flights", "_pop", "_mole", "_reed", "_bell", "_kite", "_five", "_jelly", "_hound", "_fist", "_prism", "_late", "_who", "_tempest", "_enraged", "_vesper", "_mines", "_storm", "_king", "_crown", "_apart"]: await call(part)
 	if a.is_empty() or a[0] == "play": await _soak([a[1]] if a.size() > 1 else ["cross", "dance", "bounce", "thread", "encore", "tag"])
 	if a.is_empty() or a[0] == "journey": await _journey(int(a[1]) if a.size() > 1 else 1)
 	OS.remove_logger(errors); check("no script errors", errors.n == 0, "%d, first: %s" % [errors.n, errors.first])
@@ -665,6 +665,24 @@ func _fields() -> void:
 		check("  snow or rising light only where it belongs", W.drift_.visible == (l >= W.COURT))
 	A.simple = true; for i in 300: W.breathe(.016)
 	check("a slow machine leaves the snow out", not W.drift_.visible); A.simple = false; W.thin = false
+
+func _isle() -> void:
+	print("The test island"); fresh(); var W = A.world; var I = W.Isle
+	for k: String in ["guardian", "plinth", "bust", "gate", "stairs", "landing", "left_wall", "right_wall", "island", "column0", "column1", "column2", "drums", "far_gate", "spire0", "spire1", "trunk0", "trunk1", "ivy", "wedge0", "wedge1"]: if I.part(k) == null: check("the piece " + k + " is there", false)
+	var tris := 0; for m: Mesh in I._parts.values(): tris += m.surface_get_array_index_len(0) / 3
+	check("every sculpted piece is there, and not too heavy", I._parts.size() >= 29 and tris < 260000, "%d pieces, %d triangles" % [I._parts.size(), tris])
+	A.practice(true); while W.jobs.size(): W.jobs.pop_front().call()
+	check("you can go there from practice", W.look == W.RELIC and A.mode == "practice"); check("  and stand on it", A.ground(A.kit.pos) == 0 and A.push_out(A.kit.pos, .4).is_equal_approx(A.kit.pos))
+	var poly: PackedVector2Array = A.islands[0]; var least := 99.0; for i in 48: least = minf(least, W.Level.reach(poly, TAU * i / 48.0))
+	check("  a dash from the middle never reaches the edge", least > T.v.dash_len + 2.0, "%.1f metres" % least)
+	var bad := 0; for b: Array in A.blocks: if not Geometry2D.is_point_in_polygon(Vector2(b[0].x, b[0].z), poly): bad += 1
+	check("  what stands in the way stands on the island", bad == 0 and A.blocks.size() == 5)
+	A.wave_wait = 0; go(.1); check("enemies come in groups", A.foes.size() == A.ISLE_WAVES[0].size() and A.foes.all(func(f: Node3D) -> bool: return f.live and A.ground(f.pos) >= 0))
+	go(2.0); for f in A.foes.duplicate(): f.idle = true; f.armour = false; f.hurt(9999, "gun", f.pos + Vector3(0, 0, 1), "spark")
+	go(1.0); check("  they do not come back one by one", A.comebacks.is_empty() and A.foes.is_empty(), A.foes.map(func(f: Node3D) -> String: return "%s %d" % [f.kind, f.hp])); go(2.6); check("  the next group does", A.foes.size() == A.ISLE_WAVES[1].size() and A.wave == 2)
+	A.next_foe(); check("  no boss drops in here", not is_instance_valid(A.boss)); A.try_rides(); check("  and no rides leave", A.rides.on.is_empty())
+	A.practice(); check("the old light is back afterwards", W.look == 0 and A.cam.far == 180.0 and A.sun.rotation_degrees.is_equal_approx(Vector3(-44, -38, 0)) and A.sky.scale.x == 1.0)
+	A.practice(true); check("it is only built once", W.jobs.is_empty() and W.look == W.RELIC); A.to_isle(); check("the same key brings you home", A.flight.busy()); go(4.0); check("  and you are", A.mode == "home" and W.look == 2)
 
 func _slow() -> void:
 	print("Slow machines"); run_(); var vp: Viewport = A.get_viewport(); var pace := func(fps: float, secs: float) -> void: for i in int(fps * secs): A._ease(1.0 / fps)

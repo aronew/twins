@@ -128,6 +128,45 @@ Rules the last two follow:
 - **Tall things stand behind.** At the front edge, nothing is high enough to hide anyone. A check measures it.
 - **Something must break the main colour.** The purple court needs its rust and coral grass, and the blue wharf needs its lanterns and magenta cloth.
 
+### The test island
+
+One island built to answer one question: can our game stand next to Windblown? You reach it from home or practice with **N**. It is not part of a run yet.
+
+![The test island, from the game](images/test_island.jpg)
+
+**What it tells without a word.** A giant guardian with long ears stood here. Somebody cut him in two with one stroke, and the same straight line runs on through the wall, the gate, the stairs and the floor. That is Kasa, the guard of level 2. Cloth, leaves, trees and loose stones all pull the same way: up and to the right, to Aurelion's storm.
+
+**The six things that changed the picture**, in the order they mattered:
+
+| | Before | Now |
+|---|---|---|
+| **Height** | The floor filled the picture | Walls, a gate with stairs, a statue and trees rise behind the fight. The camera sits lower and farther back, and comes closer when enemies arrive |
+| **Shapes** | Straight blocks | Sculpted stone: chipped corners, carved rings, folds, a clean cut |
+| **A calm floor** | Bright red, full of detail | Dark plum. The bright things are the twins, the enemies and what stands behind |
+| **Two colours** | Red on red | Coral and rust against pale blue stone and teal water |
+| **Air** | Everything equally clear | Each layer behind is paler than the one in front, with waterfalls far away |
+| **One direction** | Things stood around | Everything leans with the storm |
+
+**Measured** on whole pictures, scaled to the same size. Light and colour strength in percent, busyness is how much fine detail there is:
+
+| | Floor: light | Floor: colour | Behind it: light | Behind it: busyness |
+|---|---|---|---|---|
+| Your Windblown arch picture | 19 | 73 | 62 | 2.2 |
+| Crimson Ruins | 30 | 72 | 35 | 3.4 |
+| **The test island** | 17 | 73 | 47 | 4.9 |
+
+The floor matches. What stands behind is still darker and has more fine detail than Windblown's, whose shapes are bigger and simpler. That is the next thing to improve.
+
+**How it is made.** No model was drawn by hand or bought:
+
+1. A script ([`models/make/relic.py`](../prototypes/arena/models/make/relic.py)) describes each piece as a mathematical shape, chips and carves it, and turns it into a model. All 30 pieces take about half a minute.
+2. The sculpt also stores where a corner is open, where an edge is, where the cut is fresh, and where rain would run.
+3. One painted picture that repeats ([`models/paint.png`](../prototypes/arena/models/paint.png)) gives brush strokes, carved lines and patches. The surface puts moss on whatever faces up, light on the edges and violet in the corners.
+
+So a new gate or statue costs a few lines and half a minute, and all of it stays in one style. **This picture can be replaced by a better one**, painted by you or by a generator, and every stone in the game changes with it.
+
+**What it costs to draw:** 810,000 triangles and about 340 draw calls, inside the budget in [section 7](#7-technical-setup). It is about twice as heavy as Crimson Ruins on a machine without a graphics card. Nobody has measured it on a real one yet.
+
 ---
 
 ## 4. Palette
@@ -232,9 +271,26 @@ Your three mockups use three different HUD styles. I suggest the octagon frames 
 
 ### AI-generated assets
 
-Useful for concepts and mood. Two cautions:
+**Higgsfield** can take a character or a piece of the world from a picture to a model. Prices looked up on December 28, 2026, nothing generated yet:
 
-- Generated 3D models usually have messy geometry, which breaks the ink outlines and is hard to animate. Use them as a blockout to model over.
+| Step | Credits |
+|---|---|
+| Four concept pictures | 4 |
+| One light, painted 3D model from a picture | 20 |
+| The same in high detail | 38 |
+| A skeleton, so it can move | 5 |
+| New paint on a model we already have | 10 |
+
+The way I'd use it:
+
+1. **Picture first.** Concepts in our colours, next to each other, until one is right. This is the cheapest step, so this is where to be picky.
+2. **Places:** keep our own sculpting, because it gives clean pieces that fit together. Use the generator for the paint on them, and for special pieces that are hard to describe, such as faces and creatures.
+3. **Characters and enemies:** picture, light model, skeleton. Then our own movement, timing and effects on top, because that is what makes them feel good.
+4. **One of each before many.** One enemy goes the whole way and stands in the game next to the others. Only then the rest.
+
+Two cautions:
+
+- Generated 3D models often have messy geometry, which breaks ink outlines and is hard to animate. One test tells us how bad it is.
 - Steam requires you to disclose AI-generated content that [players see or hear in the game](https://www.pcgamer.com/software/ai/steam-updates-ai-disclosure-form-to-specify-that-its-focused-on-ai-generated-content-that-is-consumed-by-players-not-efficiency-tools-used-behind-the-scenes/). Behind-the-scenes tool use is exempt.
 
 ---

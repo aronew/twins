@@ -4,7 +4,7 @@ extends Node3D
 const Craft := preload("res://craft.gd"); const Level := preload("res://level.gd"); const Village := preload("res://village.gd"); const Yard := preload("res://yard.gd"); const YARD := preload("res://yard.gdshader"); const LAND := preload("res://land.gdshader"); const GROUND := preload("res://ground.gdshader"); const GRASS := preload("res://grass.gdshader"); const CARPET := preload("res://carpet.gdshader"); const MIST := preload("res://mist.gdshader"); const DISTANT := preload("res://distant.gdshader"); var distant: Array = []   # [material, look]
 const FLUID := preload("res://fluid.gdshader")
 ## Colours read from the mockups. The last two have floors that somebody built (yard.gd): floor, joint and carved are theirs, and the first six colours are the grass beside them.
-const COURT := 3; const WHARF := 4; const BELL := 5; const Belfry := preload("res://belfry.gd"); const THRONE := 6; const Throne := preload("res://throne.gd")   # BELL: where Vesper waits. THRONE: where it ends
+const COURT := 3; const WHARF := 4; const BELL := 5; const Belfry := preload("res://belfry.gd"); const THRONE := 6; const Throne := preload("res://throne.gd"); const RELIC := 7; const Isle := preload("res://isle.gd")   # BELL: where Vesper waits. THRONE: where it ends. RELIC: the test island
 static func laid(l: int) -> bool: return l == COURT or l == WHARF   # a floor of slabs or planks
 const FIELDS := [0, 1, COURT, WHARF]   # the looks a level can have; 2 is home
 const LOOKS := [
@@ -22,6 +22,8 @@ const LOOKS := [
 		"slate": Color("3c5266"), "carved": Color("c9a6ff"), "lid": Color("a08cb0"), "rock": Color("6f4f9c"), "low": Color("35245f"), "gem": Color("9a6cff"), "fluid": Color("62dff2"), "haze": Color("a98be0"), "top": Color("6a55c4"), "bottom": Color("ff9aa8"), "cloud": Color("e3b4e4"), "shade": Color("9674d0"), "sun": Color(1.0, .84, .76), "sun_k": .90, "sky": Color(.70, .64, 1.0), "sky_k": .44},
 	{"name": "The Prism Throne", "base": Color("6a5a84"), "lit": Color("8a78a4"), "deep": Color("463a68"), "soil": Color("6a5a80"), "blade": Color("8a6ac0"), "blade2": Color("5e4a94"), "leaf": Color("8f5fc8"), "leaf2": Color("d880c8"), "bark": Color("5a3f5a"), "plant": Color("e87ac8"), "stone": Color("877783"), "seam": Color("483a52"), "inlay": Color("c98a34"),
 		"lid": Color("a08cb8"), "rock": Color("6a5290"), "low": Color("34225f"), "gem": Color("9a62ff"), "fluid": Color("7fe0f6"), "haze": Color("b28ae8"), "carved": Color("d0a8ff"), "top": Color("5a52cc"), "bottom": Color("ff9cc0"), "cloud": Color("f2b0dc"), "shade": Color("a06cd8"), "sun": Color(1.0, .88, .80), "sun_k": .92, "sky": Color(.72, .66, 1.0), "sky_k": .44},
+	{"name": "The Cut Guardian", "base": Color("3c1e38"), "lit": Color("55283a"), "deep": Color("281634"), "soil": Color("382842"), "blade": Color("66303c"), "blade2": Color("3e1c38"), "leaf": Color("d63e44"), "leaf2": Color("f0813e"), "bark": Color("4c3048"), "plant": Color("e8586a"), "stone": Color("6f7ca6"), "seam": Color("281c40"), "inlay": Color("ecd9d2"),
+		"lid": Color("a9b2cc"), "rock": Color("6f7ba6"), "low": Color("3a3470"), "gem": Color("b9e8ff"), "fluid": Color("46c6d0"), "haze": Color("b698ee"), "carved": Color("f2603e"), "top": Color("7a60dc"), "bottom": Color("ffb2c6"), "cloud": Color("ffd4da"), "shade": Color("c496e8"), "sun": Color(1.0, .79, .56), "sun_k": 1.22, "sky": Color(.56, .56, 1.0), "sky_k": .50},
 ]
 ## The same place once he has fallen: the storm is gone and the sun is back.
 const DAWN := {"top": Color("58acf6"), "bottom": Color("ffc4b0"), "cloud": Color("fff0d8"), "shade": Color("f0b8b0"), "sun": Color(1.0, .92, .72), "sun_k": 1.0, "sky": Color(.86, .80, 1.0), "sky_k": .46}
@@ -40,11 +42,11 @@ var A; var areas: Array = []; var places: Array = []; var jobs: Array = []; var 
 
 func setup(arena) -> void:
 	A = arena; var rng := RandomNumberGenerator.new(); rng.seed = 3; var raw := PackedByteArray(); raw.resize(65536); for i in 65536: raw[i] = rng.randi() & 255
-	var dots := ImageTexture.create_from_image(Image.create_from_data(256, 256, false, Image.FORMAT_R8, raw)); for s: Shader in [LAND, GROUND, CARPET, MIST, DISTANT, YARD]: s.set_default_texture_parameter("dots", dots)
+	var dots := ImageTexture.create_from_image(Image.create_from_data(256, 256, false, Image.FORMAT_R8, raw)); for s: Shader in [LAND, GROUND, CARPET, MIST, DISTANT, YARD, Isle.WATER, Isle.FALL]: s.set_default_texture_parameter("dots", dots)
 	_glow = ShaderMaterial.new(); _glow.shader = preload("res://lamp.gdshader"); _glow.render_priority = -6
 	for i in LOOKS.size():
 		var L: Dictionary = LOOKS[i]; var m := ShaderMaterial.new(); m.shader = LAND; m.set_shader_parameter("haze", L.haze); land.append(m)
-		var f := ShaderMaterial.new(); f.shader = FLUID; f.set_shader_parameter("color", L.fluid); f.set_shader_parameter("haze", L.haze); fluids.append(f); _far(i)
+		var f := ShaderMaterial.new(); f.shader = FLUID; f.set_shader_parameter("color", L.fluid); f.set_shader_parameter("haze", L.haze); fluids.append(f); if i != RELIC: _far(i)   # the test island has its own
 	for i in 2: var g := ShaderMaterial.new(); g.shader = GRASS; blades.append(g)
 	for i in PLANS.size(): areas.append(_area(i))
 	_light_up(); _bits(); tint = (LOOKS[0] as Dictionary).duplicate(); home()
@@ -74,11 +76,18 @@ func throne() -> void:
 	if alone.is_empty(): alone = _begin(Level._court("aurelion"), 91); jobs.append_array(alone.todo); alone.erase("todo")
 	hide_all(); place(alone, Vector2.ZERO); enter(alone)
 
+## The test island: how good can one place look? Built the same way, the first time.
+var relic := {}
+func isle() -> void:
+	if relic.is_empty(): relic = _begin(Isle.plan(RELIC), 77); jobs.append_array(relic.todo); relic.erase("todo")
+	hide_all(); place(relic, Vector2.ZERO); enter(relic)
+
 func place(a: Dictionary, at: Vector2) -> void: a.at = at; a.node.position = Vector3(at.x, 0, at.y); a.node.visible = true
 
 ## Stand here from now on: this is the ground, these are the edges, these are the things in the way.
 func enter(a: Dictionary) -> void:
 	here = a; look = a.look; dawn = false; if A.echo and A.echo.rig: for m: ShaderMaterial in A.echo.rig.mats.values(): m.set_shader_parameter("rim", Color(.70, .72, 1.0) if look >= COURT else A.echo.rig.rim)   # Echo is dark: on a dark floor they need a paler edge
+	var deep: bool = look == RELIC; A.sun.rotation_degrees = Isle.SUN if deep else Vector3(-44, -38, 0); A.cam.far = 330.0 if deep else 180.0; A.sky.position.z = -310.0 if deep else -160.0; A.sky.scale = Vector3.ONE * (1.95 if deep else 1.0)   # you see much farther there
 	A.islands.clear(); A.outline.clear(); A.blocks.clear(); A.home = Vector3(a.at.x, 0, a.at.y)
 	A.boxes.clear()
 	for q: Array in a.lobes + a.isles.slice(1): A.outline.append([q[0] + a.at, q[1], q[2], q[3]])
@@ -114,6 +123,7 @@ func _begin(P: Dictionary, seed_: int) -> Dictionary:
 	var L: Dictionary = LOOKS[P.look]; var node := Node3D.new(); node.visible = false; add_child(node); var c := Craft.new(seed_); var grass: Array = []; var polys: Array = []; var todo: Array = []; var pieces: Array = []
 	for k in P.isles.size(): var q: Array = P.isles[k]; polys.append(P.main if k == 0 and P.has("main") else shape(q[0], q[1], q[2], q[3]))
 	if P.look == THRONE: todo = Throne.jobs(self, node, L, land[THRONE], pieces); return {"look": P.look, "isles": P.isles, "lobes": P.lobes, "polys": polys, "blocks": P.blocks, "node": node, "at": Vector2.ZERO, "todo": todo, "pieces": pieces}
+	if P.look == RELIC: return {"look": P.look, "isles": P.isles, "lobes": P.lobes, "polys": polys, "blocks": P.blocks, "node": node, "at": Vector2.ZERO, "todo": Isle.jobs(self, node, L, RELIC)}
 	for k in P.isles.size():
 		var q: Array = P.isles[k]; var poly: PackedVector2Array = polys[k]; todo.append(func() -> void: _top(node, poly, q[0], P.look, k == 0, P.get("court", Vector2.ZERO)); if k > 0 or P.look < COURT: _tufts(c, poly, q[0], grass, L, k == 0 and not P.has("home"), P.blocks, P.has("court"))); todo.append(func() -> void: _rock(c, poly, q[0], L, k == 0 or P.has("home"), 1.0, P.look if laid(P.look) and k == 0 else 0))
 	if laid(P.look): todo.append_array(_edge(c, polys[0], L, P.look, P.get("ways", [.785, 2.356, -.785, -2.356]), true))
@@ -564,4 +574,4 @@ func breathe(dt: float) -> void:
 	for f: ShaderMaterial in fluids + [_glow]: f.set_shader_parameter("dim", A.dim)
 	drift_much = lerpf(drift_much, 1.0 if look >= COURT and not A.simple else 0.0, k); drift_.visible = drift_much > .03
 	if drift_.visible:
-		var m := drift_.material_override as ShaderMaterial; m.set_shader_parameter("focus", c); m.set_shader_parameter("much", drift_much * (.80 if drift_look == WHARF else .62)); if look >= COURT and look != drift_look: drift_look = look; m.set_shader_parameter("tint", LOOKS[look].carved.lightened(.35)); m.set_shader_parameter("way", Vector3(-.75, -1.05, .2) if look == WHARF else Vector3(.10, .42, 0)); m.set_shader_parameter("size", .085 if look == WHARF else .06)
+		var m := drift_.material_override as ShaderMaterial; m.set_shader_parameter("focus", c); m.set_shader_parameter("much", drift_much * (.80 if drift_look == WHARF else 1.0 if drift_look == RELIC else .62)); if look >= COURT and look != drift_look: drift_look = look; m.set_shader_parameter("tint", LOOKS[look].carved.lightened(.35 if look != RELIC else 0.0)); m.set_shader_parameter("way", Vector3(-.75, -1.05, .2) if look == WHARF else Vector3(3.2, -.30, -.6) if look == RELIC else Vector3(.10, .42, 0)); m.set_shader_parameter("size", .085 if look == WHARF else .34 if look == RELIC else .06); m.set_shader_parameter("leaf", 1.0 if look == RELIC else 0.0)

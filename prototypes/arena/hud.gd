@@ -67,9 +67,10 @@ func _draw() -> void:
 		_mine(); if not A.flight.busy(): _map(z)
 	elif A.mode == "home":
 		if not A.flight.busy(): _shop(z)
-		_mine()
+		_mine(); if not A.flight.busy(): _back(12, 116, 300, 40); text(Vector2(32, 143), "%s: visit the test island" % ("Left bumper + down" if A.pad else "N"), 18, SOFT)
+	elif not plain and A.world.look == A.world.RELIC: _back(12, 12, 440, 80); text(Vector2(32, 52), "Test island", 32, PAPER, slant); text(Vector2(32, 80), "Nothing here can hurt you. %s: back home" % ("D-pad down" if A.pad else "T"), 17, SOFT)
 	elif not plain: _back(12, 12, 440, 80 if A.rides.list.size() else 146 + _to_try() * 50); text(Vector2(32, 52), "Practice", 32, PAPER, slant); text(Vector2(32, 80), "Nothing here can hurt you. Enemies come back.", 17, SOFT)
-	if A.mode == "practice" and not plain and A.rides.list.is_empty(): _moves(z)
+	if A.mode == "practice" and not plain and A.rides.list.is_empty() and A.world.look != A.world.RELIC: _moves(z)
 	if A.mode in ["fight", "practice", "test"] and is_instance_valid(A.boss) and not A.boss.idle: _boss(z)
 	if caption != "": text(Vector2(40 if A.cards.hands.is_empty() else 100, z.y - 36), caption, 30, PAPER, slant, 5)
 	if plain: return
@@ -232,6 +233,7 @@ func _back(x: float, y: float, w: float, h: float) -> void: draw_colored_polygon
 func _to_try() -> int: var fresh_ := MOVES.filter(func(m: Array) -> bool: return ticks.has(m[0]) and A.real - ticks[m[0]] < 1.6).size(); return maxi(0, mini(4, MOVES.size() - ticks.size())) + fresh_
 
 func _keys() -> String:
+	if A.world.look == A.world.RELIC: return "D-pad: left and right change style, up changes guns, down goes home.  Start: help.  Back: sliders" if A.pad else "1 to 6: style     G: guns     V: super     T: go home     Tab: sliders     Esc: help"
 	return "D-pad: left and right change style, up changes guns, down goes home.  X: next enemy.  Start: help.  Back: sliders" if A.pad else "1 to 6: style     G: guns     " + "V: super     C: rides     B: next enemy     T: go home" + "     Tab: sliders     Esc: help"
 
 ## Practice shows the next few moves to learn. The whole list is on the help screen.
@@ -254,7 +256,7 @@ func _menu(z: Vector2) -> void:
 	if cover: draw_line(Vector2(2, 2), Vector2(9, 9), INK, 5, true); draw_colored_polygon(PackedVector2Array([Vector2(9, 2), Vector2(16, 2), Vector2(9, 9)]), INK)   # part of the warm-up
 	draw_rect(Rect2(Vector2.ZERO, z), Color(.03, .05, .12, 1.0 if cover else .86)); var x := z.x * .5; var top := z.y * .5 - 430; var soft := Color(.86, .84, .97)
 	text(Vector2(x, top + 84), "TWINS", 92, PAPER, slant, 16, 1); text(Vector2(x, top + 124), "Feel test", 25, Fx.CYAN, font, 6, 1)
-	var rows := [["Move", "W A S D", "Left stick"], ["Aim", "Mouse", "Right stick"], ["Fire", "Left mouse", "Right trigger"], ["Blade", "Right mouse", "Right bumper"], ["Dash", "Space", "Left trigger"], ["Swap", "Q or Left Shift", "Left bumper"], ["Drink the flask", "F", "X"], ["Buy, at home", "E", "A"], ["Super", "E", "Click right stick"], ["Twin Strike", "R", "Both bumpers"], ["Fighting style", "1 to 3", "D-pad left, right"], ["Guns", "G", "D-pad up"], ["Home or practice", "T", "D-pad down"], ["Try another super", "V, in practice", ""], ["Try the rides", "C, in practice", ""], ["Next enemy", "B, in practice", "X"], ["Sliders", "Tab", "Back"], ["Fullscreen", "F11 or O", ""]]
+	var rows := [["Move", "W A S D", "Left stick"], ["Aim", "Mouse", "Right stick"], ["Fire", "Left mouse", "Right trigger"], ["Blade", "Right mouse", "Right bumper"], ["Dash", "Space", "Left trigger"], ["Swap", "Q or Left Shift", "Left bumper"], ["Drink the flask", "F", "X"], ["Buy, at home", "E", "A"], ["Super", "E", "Click right stick"], ["Twin Strike", "R", "Both bumpers"], ["Fighting style", "1 to 3", "D-pad left, right"], ["Guns", "G", "D-pad up"], ["Home or practice", "T", "D-pad down"], ["Test island", "N", "Left bumper, D-pad down"], ["Try another super", "V, in practice", ""], ["Try the rides", "C, in practice", ""], ["Next enemy", "B, in practice", "X"], ["Sliders", "Tab", "Back"], ["Fullscreen", "F11 or O", ""]]
 	var a := x - 700; var y := top + 186; text(Vector2(a, y), "Controls", 26, Fx.GOLD); text(Vector2(a + 190, y), "Keyboard", 19, soft, font, 4); text(Vector2(a + 370, y), "Gamepad", 19, soft, font, 4)
 	for r: Array in rows: y += 30; text(Vector2(a, y), r[0], 21); text(Vector2(a + 190, y), r[1], 19, soft, font, 4); text(Vector2(a + 370, y), r[2], 19, soft, font, 4)
 	var b := x - 60; y = top + 186; text(Vector2(b, y), "Moves", 26, Fx.GOLD)

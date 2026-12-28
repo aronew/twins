@@ -3,7 +3,7 @@ shader_type spatial;
 render_mode specular_disabled;
 #include "floor.gdshaderinc"
 uniform vec3 stone : source_color = vec3(0.5); uniform vec3 seam : source_color = vec3(0.3); uniform vec3 inlay : source_color = vec3(0.9, 0.6, 0.2);
-uniform float cracked = 0.0; uniform float split = 0.0;   // a stone that will not hold: dark lines from the middle, wider and wider
+uniform sampler2D paint : filter_linear_mipmap, repeat_enable; uniform float cracked = 0.0; uniform float split = 0.0;   // a stone that will not hold: dark lines from the middle, wider and wider
 uniform vec2 court = vec2(1.0); uniform vec3 wet[7]; uniform float hot = 0.0; varying vec3 l;
 float cut(float x) { return clamp(x / max(fwidth(x), 0.0005) + 0.5, 0.0, 1.0); }
 void vertex() { l = VERTEX; }
@@ -65,8 +65,13 @@ void fragment() {
 		c = mix(c, gold * 0.80, cut(st8 + 0.02)); c = mix(c, mix(vec3(0.30, 0.16, 0.48), vec3(0.38, 0.22, 0.58), step(0.0, (r4.x - r4.y) * p.x * p.y)), cut(st8 - 0.055)); c = mix(c, gold * 1.05, cut(st4 + 0.03)); bool lit_ = (p.x * p.y > 0.0) == (ab.x > ab.y); c = mix(c, lit_ ? gold * 1.18 : vec3(0.32, 0.15, 0.58), cut(st4 - 0.065)); c = mix(c, vec3(0.86, 0.76, 0.92), cut(0.20 - ab.x - ab.y));
 		c = mix(c, c * vec3(0.80, 0.72, 0.94), smoothstep(0.62, 1.0, er) * 0.55); float beat = 0.72 + 0.28 * sin(TIME * 18.0); c = mix(c, mix(c * vec3(1.1, 0.35, 0.65), vec3(1.0, 0.16, 0.52), 0.55), hot * beat * 0.80);
 	}
-	if (kind != 2 && kind != 5 && kind != 6) { vec2 fi; float fe = flags(p, UV.x, fi); vec3 ft = mix(s * (0.76 + 0.30 * h(fi + 3.0)), t0, 0.14 + 0.25 * step(0.75, h(fi + 6.0))); c = mix(c, t0 * 0.46, cut(fe + 0.07) * 0.75); c = mix(c, ft, cut(fe)); c = mix(c, min(ft * 1.2, vec3(0.98)), cut(fe) * (1.0 - cut(fe - 0.045)) * 0.7); }
-	if (kind != 2 && kind != 5 && kind != 6) { vec2 z; float e = loose(p, z); c = mix(c, t0 * 0.48, cut(e + 0.09) * 0.8); c = mix(c, s, cut(e)); c = mix(c, min(s * 1.18, vec3(0.98)), cut(e) * cut(-z.y * 0.6 + z.x * 0.2 - 0.02)); }
+	if (kind == 7) {   // the test island: quiet dark turf, an old way of cool flagstones, and the line where the sword went through
+		c = mix(c, c * vec3(0.80, 0.78, 1.02), smoothstep(0.35, 0.75, noise(p * 0.22 + 3.0)) * 0.6); vec2 id; float e = trail(p, id); float k = h(id + 11.0); vec4 pt = texture(paint, p * 0.19 + k * 3.0); vec3 st = stone * mix(0.56, 0.92, smoothstep(0.15, 0.9, pt.g * 0.75 + k * 0.25)); st = mix(st, seam, pt.r * 0.45); st = mix(st, t0, 0.22); st = mix(st, st * vec3(0.90, 0.92, 1.12), step(0.6, k));
+		float moss = smoothstep(0.0, 0.22, (pt.b - 0.66) + 0.40 * smoothstep(0.16, 0.0, e) + 0.20 * step(0.75, k)); st = mix(st, mix(t0 * 0.75, t0 * 1.10, pt.g), moss * 0.8); c = mix(c, seam * 0.55, cut(e + 0.09) * 0.85); c = mix(c, st, cut(e)); c = mix(c, min(st * 1.25 + 0.01, vec3(0.9)), cut(e) * (1.0 - cut(e - 0.04)) * (1.0 - moss) * 0.5);
+		float wide; float s = slit(p, wide); float w2 = wide; float side_ = step(0.0, p.x * 0.36 + p.y * 0.25 - 0.808); c = mix(c, mix(inlay, stone * 1.4, 0.45) * (0.72 + 0.3 * pt.g), cut(w2 + mix(0.035, 0.085, side_) * smoothstep(0.0, 0.06, wide) - s) * step(0.01, wide) * 0.8); c = mix(c, vec3(0.055, 0.03, 0.10), cut(w2 - s) * step(0.012, wide));
+	}
+	if (kind != 2 && kind != 5 && kind != 6 && kind != 7) { vec2 fi; float fe = flags(p, UV.x, fi); vec3 ft = mix(s * (0.76 + 0.30 * h(fi + 3.0)), t0, 0.14 + 0.25 * step(0.75, h(fi + 6.0))); c = mix(c, t0 * 0.46, cut(fe + 0.07) * 0.75); c = mix(c, ft, cut(fe)); c = mix(c, min(ft * 1.2, vec3(0.98)), cut(fe) * (1.0 - cut(fe - 0.045)) * 0.7); }
+	if (kind != 2 && kind != 5 && kind != 6 && kind != 7) { vec2 z; float e = loose(p, z); c = mix(c, t0 * 0.48, cut(e + 0.09) * 0.8); c = mix(c, s, cut(e)); c = mix(c, min(s * 1.18, vec3(0.98)), cut(e) * cut(-z.y * 0.6 + z.x * 0.2 - 0.02)); }
 	if (cracked > 0.5) {
 		float r = length(p); float a = atan(p.y, p.x) / 6.28318 + 0.5 + (noise(p * 1.9) - 0.5) * 0.16; float w = 6.28318 * r / 7.0; float ray = abs(fract(a * 7.0) - 0.5) * w; float loop_ = abs(r - 1.05 - (noise(p * 2.3 + 5.0) - 0.5) * 0.8); float g2 = min(ray, loop_); float wide = 0.035 + 0.15 * split;
 		c = mix(c, mix(stone, base, 0.35), 0.45); c = mix(c, min(c * 1.25, vec3(1.0)), cut(wide + 0.05 - g2) * 0.7); c = mix(c, deep * 0.22, cut(wide - g2));

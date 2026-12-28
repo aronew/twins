@@ -276,7 +276,7 @@ func may_attack(f: Node3D) -> bool:
 
 func killed(f: Node3D) -> void:
 	kills += 1; if mode != "test" and f.kind in Foe.BOSSES: music.beaten()
-	if mode == "practice" and f != boss and not f.kind in Foe.BOSSES: comebacks.append([f.kind, f.home, f.turret, 1.8, f.live])
+	if mode == "practice" and f != boss and not f.kind in Foe.BOSSES and world.look != world.RELIC: comebacks.append([f.kind, f.home, f.turret, 1.8, f.live])
 	elif mode == "fight" and f.guard <= 0 and run_.last_one(): slow_t = .35; punch = 1.2
 
 # --- practice and fights
@@ -291,7 +291,7 @@ var met := {}; var rival := -1
 const RIVALS := ["pop", "mole", "reed", "bell", "kite", "jelly", "hound", "fist", "prism", "mite", "beetle", "shell", "bramble", "kasa", "tatsu", "tempest", "vesper", "aurelion"]
 ## Practice: brings out one enemy that fights back, and each time a different kind.
 func next_foe() -> void:
-	if mode != "practice" or rides.busy() or flight.busy(): return
+	if mode != "practice" or rides.busy() or flight.busy() or world.look == world.RELIC: return
 	var there: bool = world.here.has("pieces"); var king: bool = RIVALS[(rival + 1) % RIVALS.size()] == "aurelion"
 	if king and not there: flight.title = "The Prism Throne"; flight.under = Foe.TITLES.aurelion; flight.wake(_to_throne, next_foe); return   # he needs his own floor: over there, through the clouds
 	if there and not king: flight.title = "Practice"; flight.under = ""; flight.wake(_from_throne, next_foe); return
@@ -303,6 +303,22 @@ func next_foe() -> void:
 	if was_big: _dummies()
 	var at: Vector3 = home + Vector3(6.5, 0, -1.5) if kit.pos.distance_to(home + Vector3(6.5, 0, -1.5)) > 5 else home + Vector3(-6.5, 0, 1.5); spawn(kind, back_on(push_out(at, 1.2), 1.0)).live = true; if kind == "hound": spawn(kind, back_on(push_out(home + home - at, 1.2), 1.0)).live = true   # never one alone
 	hud.say(Foe.NAMES[kind], Foe.HINTS.get(kind, ""))
+
+## The test island, from home or from practice, and back again.
+func to_isle() -> void:
+	if flight.busy() or rides.busy() or cards.open or not mode in ["home", "practice"]: return
+	if world.look == world.RELIC: _switch(); return
+	flight.title = "The Cut Guardian"; flight.under = "The test island"; if mode == "home": roost.keep_cards()
+	flight.wake(func() -> void: practice(true), func() -> void: pass)
+const ISLE_WAVES := [["beetle", "mite", "mite", "beetle"], ["pop", "mite", "mite", "shell", "beetle"], ["mole", "beetle", "beetle", "mite", "mite", "mite"], ["reed", "shell", "pop", "mite", "mite"]]
+## Enemies come in small groups, and there are always more.
+func _isle_step(dt: float) -> void:
+	if foes.any(func(f: Node3D) -> bool: return not f.gone): wave_wait = 2.4; return
+	wave_wait -= dt; if wave_wait > 0 or flight.busy() or kit.state == kit.DOWN: return
+	wave_wait = 2.4; var list: Array = ISLE_WAVES[wave % ISLE_WAVES.size()]; wave += 1; sfx.play("warn", 1.0, .6)
+	for i in list.size():
+		var at := home; for k in 12: at = home + Vector3(randf_range(-10, 9), 0, randf_range(-4.5, 7.5)); if at.distance_to(kit.pos) > 5.5 and push_out(at, 1.0).is_equal_approx(at) and ground(at) >= 0: break
+		spawn(list[i], back_on(push_out(at, 1.0), 1.0)).live = true
 
 func _to_throne() -> void: rides.clear(); world.throne(); kit.visible = true; kit.reset(home + Vector3(0, 0, 4))
 func _from_throne() -> void: world.home(); kit.visible = true; kit.reset(Vector3(-5, 0, 2.5)); _dummies()
@@ -320,10 +336,12 @@ func _wipe() -> void:
 	for f in foes: _bury(f)
 	foes.clear(); comebacks.clear(); shots.clear(); fx.clear(); power.clear(); armory.clear(); deck.clear(); rides.clear(); path.clear(); loot.clear(); flight.clear(); echo.reset(); hold = false; twin_t = -1; slip_t = 0; slow_t = 0; frozen = 0; stain = 0
 
-func practice() -> void:
-	mode = "practice"; roost.leave(); world.home(); _wipe(); cards.close(); deck.empty(true); cards.show_held(); chain = 0; meter = T.v.twin_need   # both supers are there to be tried at once
-	kit.reset(Vector3(-5, 0, 2.5))
-	_dummies()
+func practice(isle := false) -> void:
+	mode = "practice"; roost.leave(); if isle: world.isle()
+	else: world.home()
+	_wipe(); cards.close(); deck.empty(true); cards.show_held(); chain = 0; meter = T.v.twin_need   # both supers are there to be tried at once
+	kit.reset(Vector3(-1.5, 0, 5.0) if isle else Vector3(-5, 0, 2.5)); wave = 0; wave_wait = 4.0
+	if not isle: _dummies()
 
 ## Things to hit in practice, wherever you are.
 func _dummies() -> void:
@@ -333,7 +351,7 @@ func _dummies() -> void:
 
 ## Practice: open two ways on straight away. Again for two others.
 func try_rides() -> void:
-	if mode != "practice" or rides.busy() or flight.busy() or world.here.has("pieces"): return
+	if mode != "practice" or rides.busy() or flight.busy() or world.here.has("pieces") or world.look == world.RELIC: return
 	for f in foes: _bury(f)
 	foes.clear(); comebacks.clear(); shots.clear(); if rides.on.is_empty(): world.enter(world.here); world.only(world.here); rides.open()
 
@@ -437,6 +455,7 @@ func step(rt: float, it: Dictionary) -> void:
 	elif mode == "home": roost.step(dt, it)
 	else:
 		if mode == "practice" and twin_t < 0 and kit.state != kit.NOVA: meter = minf(T.v.twin_need, meter + dt * T.v.twin_need / 9.0)   # in practice the bar fills by itself
+		if world.look == world.RELIC: _isle_step(dt)
 		for i in range(comebacks.size() - 1, -1, -1):
 			comebacks[i][3] -= dt
 			if comebacks[i][3] <= 0: var c: Array = comebacks[i]; comebacks.remove_at(i); spawn(c[0], c[1], not c[2] and not c[4], c[2]).live = c[4]
@@ -458,7 +477,9 @@ func show_all(d: float) -> void:
 func _camera(d: float, now := false) -> void:
 	kicked = kicked.lerp(Vector3.ZERO, minf(1, d * 15)); punch = move_toward(punch, 0, d * (5.0 + punch * 4)); roll = lerpf(roll, 0, minf(1, d * 9))
 	var want: Vector3 = Vector3(kit.pos.x, 0, kit.pos.z) + kit.aim * 1.7 + Vector3(kit.vel.x, 0, kit.vel.z) * .07
-	if mode == "practice": want.x -= 1.3
+	var deep: bool = world.look == world.RELIC; if mode == "practice" and not deep: want.x -= 1.3
+	_open = lerpf(_open, (1.0 if foes.is_empty() else .42) if deep else 0.0, 1.0 - exp(-d * (.7 if foes.is_empty() and deep else 1.8))) if not now else 1.0 if deep else 0.0   # the test island: back and lower, so you see the place; closer in a fight
+	want = want.lerp(home + Vector3(.4, 0, -5.4), .55 * _open) + Vector3(0, 1.7, 0) * _open
 	if mode == "home": want = want.lerp(home, .30) + Vector3(0, 0, -2.2)
 	_calm_ = lerpf(_calm_, 1.0 if mode == "home" else 0.0, 1.0 - exp(-d * 3.0)) if not now else 1.0 if mode == "home" else 0.0
 	if flight.busy(): want = Vector3(kit.pos.x, 0, kit.pos.z)
@@ -466,11 +487,11 @@ func _camera(d: float, now := false) -> void:
 	big = big or is_instance_valid(sections) and (not sections.whole or sections.rest < 1.2)   # stay back while the floor finds itself again
 	_far = lerpf(_far, 1.0 if big else 0.0, 1.0 - exp(-d * (2.2 if big else 1.0))) if not now else float(big); want += ((_den - want) * (_view[2] as Vector3) + (_view[3] as Vector3)) * _far   # room for the big one
 	var riding: bool = rides.busy() or flight.busy(); _wide = lerpf(_wide, 1.0 if riding else 0.0, 1.0 - exp(-d * (2.6 if riding else 3.4))); _up = lerpf(_up, kit.pos.y * .72 if riding else 0.0, 1.0 - exp(-d * 7)); if riding and rides.busy(): want += rides.on.dir * 3.5
-	focus = want if now else focus.lerp(want, 1.0 - exp(-(7.5 + 6.0 * _wide) * d)); cam.rotation = Vector3(deg_to_rad(-30 - 40 * flight.tilt + float(_view[1]) * _far), 0, roll + kicked.x * .012)
+	focus = want if now else focus.lerp(want, 1.0 - exp(-(7.5 + 6.0 * _wide) * d)); cam.rotation = Vector3(deg_to_rad(-30 - 40 * flight.tilt + float(_view[1]) * _far + 8.0 * _open * (1.0 - flight.tilt)), 0, roll + kicked.x * .012)
 	_rise = lerpf(_rise, 1.0 if kit.state == kit.NOVA and not kit.diving and (not kit.thrown or kit.st < .2) else 0.0, 1.0 - exp(-d * 11))   # makes room above while Kit is up there
-	var in_: float = punch * 1.7 - _rise * 5.0 - _wide * 25.0 - _far * float(_view[0]) + (5.0 * smoothstep(0, .26, twin_t) if twin_t >= 0 and not twin_hit else 0.0) - flight.tilt * 6.0 - _calm_ * 21.0 + (2.5 if echo.dancing else 0.0); _in = lerpf(_in, in_, minf(1, d * 26)) if not now else -21.0 * _calm_
+	var in_: float = punch * 1.7 - _rise * 5.0 - _wide * 25.0 - _far * float(_view[0]) + (5.0 * smoothstep(0, .26, twin_t) if twin_t >= 0 and not twin_hit else 0.0) - flight.tilt * 6.0 - _calm_ * 21.0 - _open * 33.0 + (2.5 if echo.dancing else 0.0); _in = lerpf(_in, in_, minf(1, d * 26)) if not now else -21.0 * _calm_ - 33.0 * _open
 	var back := cam.global_basis.z; cam.position = focus + Vector3(0, .5 + _rise * 2.3 + _up, 0) + back * (float(T.v.zoom) - _in) + cam.global_basis.x * kicked.x + cam.global_basis.y * -kicked.z; (sky.material_override as ShaderMaterial).set_shader_parameter("at", Vector2(cam.position.x, cam.position.z))
-var _far := 0.0; var _den := Vector3.ZERO; var _view: Array = [18.5, 0.0, Vector3(.5, .5, .5), Vector3(0, 0, -3.0)]; var _calm_ := 0.0; var _lag := .016; var _slow := 0.0; var simple := false; var _in := 0.0; var _rise := 0.0; var _wide := 0.0; var _up := 0.0; var outline: Array = []
+var _far := 0.0; var _den := Vector3.ZERO; var _view: Array = [18.5, 0.0, Vector3(.5, .5, .5), Vector3(0, 0, -3.0)]; var _calm_ := 0.0; var _open := 0.0; var _lag := .016; var _slow := 0.0; var simple := false; var _in := 0.0; var _rise := 0.0; var _wide := 0.0; var _up := 0.0; var outline: Array = []
 
 # --- what the player wants
 
@@ -496,7 +517,7 @@ func _input(e: InputEvent) -> void:
 			JOY_BUTTON_DPAD_RIGHT: _cycle(1)
 			JOY_BUTTON_DPAD_LEFT: _cycle(-1)
 			JOY_BUTTON_DPAD_UP: if not paused: next_gun(1 if Input.is_joy_button_pressed(e.device, JOY_BUTTON_LEFT_SHOULDER) else 0)
-			JOY_BUTTON_DPAD_DOWN: if not paused: _switch()
+			JOY_BUTTON_DPAD_DOWN: if not paused: (to_isle if Input.is_joy_button_pressed(e.device, JOY_BUTTON_LEFT_SHOULDER) else _switch).call()
 			JOY_BUTTON_A:
 				if hud.menu: hud.toggle_menu()
 				elif cards.open: cards.pick(cards.sel)
@@ -524,6 +545,7 @@ func _tap(k: Key) -> void:
 		KEY_C: if not paused: try_rides()
 		KEY_B: if not paused: next_foe()
 		KEY_T: if not paused: _switch()
+		KEY_N: if not paused: to_isle()
 		KEY_F: tapped.flask_p = true
 		KEY_O, KEY_F11: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
 	if cards.open:
