@@ -637,7 +637,8 @@ func _room() -> void:
 ## The four places a level can be in.
 func _fields() -> void:
 	print("Places"); run_(); var W = A.world; var all: Array = W.FIELDS; var met: Array = []; A.run_.fixed = -1; A.run_.bag.clear(); A.run_.last_look = -1
-	A.run_.on = false; var first: int = A.run_._look(); A.run_.fresh(); check("a run begins in Amber Meadow, and the next levels are the other places", first == 0 and not 0 in A.run_.bag and A.run_.bag.size() == all.size() - 1, A.run_.bag); A.run_.bag.clear()
+	A.run_.on = false; var first: int = A.run_._look(); A.run_.fresh(); check("the levels after the first are the other places", not first in A.run_.bag and A.run_.bag.size() == all.size() - 1, A.run_.bag); var firsts := {}; for i in 60: A.run_.on = false; firsts[A.run_._look()] = true
+	A.run_.on = true; check("  and a run can begin in any of them", firsts.size() == all.size(), firsts.keys()); A.run_.bag.clear(); A.run_.last_look = -1
 	for i in 40: var l: int = A.run_._look(); met.append(l); A.run_.last_look = l
 	var twice := 0; var whole := true
 	for i in 39: twice += 1 if met[i] == met[i + 1] else 0

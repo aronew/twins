@@ -13,16 +13,14 @@ func alive() -> int: return A.foes.filter(func(o: Node3D) -> bool: return not o.
 
 ## A new run: nothing in your hands.
 func fresh() -> void:
-	on = true; n = 0; last_look = -1; bag = A.world.FIELDS.filter(func(l: int) -> bool: return l != 0); bag.shuffle(); taught.clear(); clock = 0; cards_got = 0; A.deck.empty(false); A.guns = ["spark", "spark"]; A.styles = []; A.purse.new_run(); A.kills = 0; A.fight = 0; A.promise = ""; A.meter = A.T.v.twin_need * .5
+	on = true; n = 0; last_look = -1; taught.clear(); clock = 0; cards_got = 0; A.deck.empty(false); A.guns = ["spark", "spark"]; A.styles = []; A.purse.new_run(); A.kills = 0; A.fight = 0; A.promise = ""; A.meter = A.T.v.twin_need * .5
 
-## Which place comes next. A run always begins in Amber Meadow, the place whose sound and music are the furthest along. After that:
-## all of them in a shuffled order before any comes back, and never the same twice in a row.
+## Which place comes next. A run can begin anywhere. All places come in a shuffled order before any comes back, and never the same twice in a row.
 var bag: Array = []
 func _look() -> int:
 	var all: Array = A.world.FIELDS
 	if fixed >= 0: var f: int = all[fixed % all.size()]; return f if f != last_look else all[(fixed + 1) % all.size()]
-	if not on: return 0
-	if bag.is_empty(): bag = all.duplicate(); bag.shuffle(); if bag[-1] == last_look: bag.push_front(bag.pop_back())
+	if bag.is_empty() or not on: bag = all.duplicate(); bag.shuffle(); if bag[-1] == last_look: bag.push_front(bag.pop_back())
 	return bag.pop_back()
 
 ## Draw the next level and start building it. Never the same colours twice in a row.

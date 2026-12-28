@@ -300,7 +300,7 @@ About four fights, then a guard or a boss (section 10). **The loop: fight, open 
 Levels are drawn new every time, by rules that keep the look of the mockups:
 
 - **Different every run:** where the islands are, their shapes, cover and plants, the ways across, which rewards you are offered, and who is waiting.
-- **A run begins in Amber Meadow.** After that the other places come in a shuffled order.
+- **A run can begin anywhere.** The four places come in a shuffled order, and you see all of them before one comes back.
 - **Always the same:** the colours, plants, rocks and light of that world, so it still feels like one place.
 - **Each island has a taste:** a swarm, gunners, heavies, or a mix.
 - **Always fair:** every jump can be made, and the two ways out of an island are never the same kind.
