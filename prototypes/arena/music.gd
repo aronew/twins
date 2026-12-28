@@ -7,7 +7,7 @@ const PLACES := {0: "meadow", 1: "ruins", 2: "home", 3: "court", 4: "wharf"}    
 const FIGHTS := {"bramble": "guard", "kasa": "guard", "tatsu": "guard", "tempest": "tempest", "vesper": "vesper", "aurelion": "aurelion"}
 const LAYERS := {"home": "ae", "won": "a", "lost": "a"}                             # all the others have a, b and e
 const LONG := {"home": 1971200, "meadow": 2257920, "ruins": 2457600, "court": 2016000, "wharf": 1971200, "guard": 2116800, "tempest": 2016000, "vesper": 2195200, "aurelion": 2173248}   # samples, 44100 a second
-const LOUD := {"a": 1.0, "b": 1.0, "e": .95}
+const LOUD := {"a": 1.0, "b": 1.0, "e": .95}; const UNDER := .54                      # so that in a fight the hits are louder than the music
 var A; var web: JavaScriptObject; var bus := -1; var cur := ""; var on := {}; var wait := 0.0; var was_down := false; var said := {}; var soft: AudioEffectLowPassFilter; var hush := 0.0
 
 func setup(arena) -> void:
@@ -50,7 +50,7 @@ func tick(dt: float) -> void:
 			p.vol[k] = move_toward(p.vol[k], want, dt / ((.07 if k == "e" else .30) if want > p.vol[k] else (.55 if k == "e" else 1.8))); _level(id, k, p.vol[k] * p.gain * LOUD[k])
 		if p.gain <= 0 and p.to <= 0: _stop(id)
 	# a card to choose, or a pause: as if from under water. And everything makes room for Twin Strike
-	hush = move_toward(hush, 1.0 if A.paused or A.cards.open else 0.0, dt * 5); _master(pow(float(T.v.music), 1.6) * (1.0 - .35 * hush) * (.55 if A.twin_t >= 0 else 1.0), hush)
+	hush = move_toward(hush, 1.0 if A.paused or A.cards.open else 0.0, dt * 5); _master(UNDER * pow(float(T.v.music), 1.6) * (1.0 - .35 * hush) * (.55 if A.twin_t >= 0 else 1.0), hush)
 
 func _stream(id: String, k: String) -> AudioStreamOggVorbis: var s: AudioStreamOggVorbis = load("res://music/%s_%s.ogg" % [id, k]); return s
 func _start(id: String) -> void:

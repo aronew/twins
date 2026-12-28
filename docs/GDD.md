@@ -538,7 +538,7 @@ The blade does about 145 up close. Mixing is best: against a beetle, guns alone 
 
 ![Bramble twice, Kasa and Tatsu](images/guards.jpg)
 
-Each level ends with somebody worth remembering. Guards are smaller than bosses and over in 25 to 55 seconds. Each belongs to its place, and each teaches the rule every boss keeps: **gold means hit me now.**
+Each level ends with somebody worth remembering. Guards are smaller than bosses, and the bot beats them in 25 to 50 seconds. Each belongs to its place, and each teaches the rule every boss keeps: **gold means hit me now.**
 
 | Guard | Who | Attacks | How you beat it |
 |---|---|---|---|
