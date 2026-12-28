@@ -35,20 +35,20 @@ func _over(t: float) -> void: cool = t * (1.0 if not angry else .75); _begin_("w
 func _slide(p: Vector3) -> void: seat = seat.lerp(Vector3(p.x, 0, p.z), .02)   # the camera follows it slowly
 
 ## Gold: hit it now.
-func _open_up(t: float) -> void: open_t = t; both = 0; took = 0; beaten = false; A.shots.clear_near(pos, 5.0); A.sfx.play("wave", .6, 1.6); A.fx.ring(Vector3(pos.x, 0, pos.z), r + 1.6, Fx.GOLD, .4); A.fx.light(Vector3(pos.x, 0, pos.z) + facing, Fx.GOLD, 4, .35, 8)
+func _open_up(t: float) -> void: open_t = t; both = 0; took = 0; beaten = false; A.shots.clear_near(pos, 5.0); A.sfx.at(pos, "wave", .6, 1.6); A.fx.ring(Vector3(pos.x, 0, pos.z), r + 1.6, Fx.GOLD, .4); A.fx.light(Vector3(pos.x, 0, pos.z) + facing, Fx.GOLD, 4, .35, 8)
 func _topple() -> void:
-	beaten = false; both = 0; took = 0; open_t = 0; A.fx.drop(warned); warned = []; _begin_("fallen"); quiet = hold + 1.2; A.shots.theirs.clear(); A.sfx.play("crack", 1.0, .75); A.sfx.play("finish", .8, .95); A.slow_t = .22; A.punch = 1.5; A.kick(Vector3(.2, 0, .3)); A.rumble(.9, .3); A.impact(rig.core_at(), Fx.GOLD); A.fx.ring(pos, 5.5, Fx.GOLD, .45); A.fx.burst(rig.core_at(), 32, Fx.GOLD, 19, facing, .08); A.score(3); A.did("topple", pos)
+	beaten = false; both = 0; took = 0; open_t = 0; A.fx.drop(warned); warned = []; _begin_("fallen"); quiet = hold + 1.2; A.shots.theirs.clear(); A.sfx.at(pos, "crack", 1.0, .75); A.sfx.at(pos, "finish", .8, .95); A.slow_t = .22; A.punch = 1.5; A.kick(Vector3(.2, 0, .3)); A.rumble(.9, .3); A.impact(rig.core_at(), Fx.GOLD); A.fx.ring(pos, 5.5, Fx.GOLD, .45); A.fx.burst(rig.core_at(), 32, Fx.GOLD, 19, facing, .08); A.score(3); A.did("topple", pos)
 	if A.mode != "test": A.hud.say("It is down" if kind != "kasa" else "He is down", ("All of it is soft now" if kind != "kasa" else "Give him everything") if not A.met.has("tempest_down") else ""); A.met["tempest_down"] = true
 
 func _die_now() -> void:
 	if act == "dying": return
-	open_t = 0; A.fx.drop(warned); warned = []; _begin_("dying"); A.shots.theirs.clear(); A.slow_t = .4; A.freeze(.1, true); A.sfx.play("roar", .9, 1.1); A.sfx.play("finish", 1.0, 1.0); A.impact(rig.core_at(), Fx.GOLD); A.kit.safe = maxf(A.kit.safe, 3.0)
+	open_t = 0; A.fx.drop(warned); warned = []; _begin_("dying"); A.shots.theirs.clear(); A.slow_t = .4; A.freeze(.1, true); A.sfx.at(pos, "roar", .9, 1.1); A.sfx.at(pos, "finish", 1.0, 1.0); A.impact(rig.core_at(), Fx.GOLD); A.kit.safe = maxf(A.kit.safe, 3.0)
 ## Small bursts all over it, then one big one.
 func _dying(long_: float, bits: Color) -> void:
-	shake = .2; if st > leg * .15 and st < long_ - .1: leg += 1; var p := center() + Vector3(randf_range(-1, 1), randf_range(-.6, 1.0), randf_range(-1, 1)) * r; A.power.boom(p, randf_range(.7, 1.2), 3.0, .5); A.fx.chips(p, 6, bits, 8, Vector3.ZERO, .22); A.fx.burst(p, 10, Fx.GOLD, 15); A.kick(Vector3(randf() - .5, 0, randf() - .5) * .22); A.sfx.play("pop", .85, .8 + leg * .06, .05, .02)
+	shake = .2; if st > leg * .15 and st < long_ - .1: leg += 1; var p := center() + Vector3(randf_range(-1, 1), randf_range(-.6, 1.0), randf_range(-1, 1)) * r; A.power.boom(p, randf_range(.7, 1.2), 3.0, .5); A.fx.chips(p, 6, bits, 8, Vector3.ZERO, .22); A.fx.burst(p, 10, Fx.GOLD, 15); A.kick(Vector3(randf() - .5, 0, randf() - .5) * .22); A.sfx.at(pos, "pop", .85, .8 + leg * .06, .05, .02)
 	if st >= long_: _finish_(bits)
 func _finish_(bits: Color) -> void:
-	var at := center(); gone = true; visible = true; rig.show(); A.fx.wreck(rig, -facing, Vector3.ZERO, Fx.GOLD); visible = false; A.impact(at, Fx.GOLD); A.slow_t = .6; A.punch = 2.2; A.roll = .03; A.kick(Vector3(.3, 0, .5)); A.rumble(1, .5); A.sfx.play("nova", 1.0, 1.0); A.sfx.play("finish", 1.1, .9); A.fx.light(pos, Fx.GOLD, 10, .5, 16); A.fx.cracks(pos, 6, Fx.GOLD, 2.4)
+	var at := center(); gone = true; visible = true; rig.show(); A.fx.wreck(rig, -facing, Vector3.ZERO, Fx.GOLD); visible = false; A.impact(at, Fx.GOLD); A.slow_t = .6; A.punch = 2.2; A.roll = .03; A.kick(Vector3(.3, 0, .5)); A.rumble(1, .5); A.sfx.at(pos, "nova", 1.0, 1.0); A.sfx.at(pos, "finish", 1.1, .9); A.fx.light(pos, Fx.GOLD, 10, .5, 16); A.fx.cracks(pos, 6, Fx.GOLD, 2.4)
 	for i in 2: A.fx.ring(pos, 6.0 + i * 5, [Fx.WHITE, Fx.GOLD][i], .42 + i * .12)
 	A.fx.chips(at, 50, bits, 14, Vector3.ZERO, .34); A.fx.burst(at, 60, Fx.GOLD, 25, Vector3.ZERO, .11, 10); A.power.boom(at, 2.6, 3.0, .9); for i in 5: A.fx.later(.06 + i * .06, func() -> void: A.power.boom(at + Vector3(randf_range(-2.2, 2.2), randf_range(-.8, 1.6), randf_range(-1.6, 2)), randf_range(.8, 1.4), 3.0, .6))
 	A.fx.pay(Vector3(pos.x, 0, pos.z) + facing, 55); leave(); A.killed(self)

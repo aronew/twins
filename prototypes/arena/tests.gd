@@ -42,7 +42,7 @@ func _ready() -> void:
 	var t0 := Time.get_ticks_msec()
 	# parts can run side by side: -- moves, -- moves _air_and_slams _shared, or -- play dance
 	var a := OS.get_cmdline_user_args()
-	if a.is_empty() or a[0] == "moves": for part: String in a.slice(1) if a.size() > 1 else ["_moving", "_volt", "_tide", "_bloom", "_burst", "_swift", "_twin", "_fused", "_guns", "_armory", "_hands", "_hands2", "_finds", "_blade", "_combos", "_flow", "_air_and_slams", "_styles", "_echo", "_nova", "_shared", "_foes", "_cards", "_rides", "_levels", "_stones", "_purse", "_home", "_run", "_music", "_guards", "_bramble", "_kasa", "_tatsu", "_flask", "_slow", "_fields", "_room", "_flights", "_pop", "_mole", "_reed", "_bell", "_kite", "_five", "_jelly", "_hound", "_fist", "_prism", "_late", "_who", "_tempest", "_enraged", "_vesper", "_mines", "_storm", "_king", "_crown", "_apart"]: await call(part)
+	if a.is_empty() or a[0] == "moves": for part: String in a.slice(1) if a.size() > 1 else ["_moving", "_volt", "_tide", "_bloom", "_burst", "_swift", "_twin", "_fused", "_guns", "_armory", "_hands", "_hands2", "_finds", "_blade", "_combos", "_flow", "_air_and_slams", "_styles", "_echo", "_nova", "_shared", "_foes", "_cards", "_rides", "_levels", "_stones", "_purse", "_home", "_run", "_music", "_sound", "_guards", "_bramble", "_kasa", "_tatsu", "_flask", "_slow", "_fields", "_room", "_flights", "_pop", "_mole", "_reed", "_bell", "_kite", "_five", "_jelly", "_hound", "_fist", "_prism", "_late", "_who", "_tempest", "_enraged", "_vesper", "_mines", "_storm", "_king", "_crown", "_apart"]: await call(part)
 	if a.is_empty() or a[0] == "play": await _soak([a[1]] if a.size() > 1 else ["cross", "dance", "bounce", "thread", "encore", "tag"])
 	if a.is_empty() or a[0] == "journey": await _journey(int(a[1]) if a.size() > 1 else 1)
 	OS.remove_logger(errors); check("no script errors", errors.n == 0, "%d, first: %s" % [errors.n, errors.first])
@@ -587,6 +587,33 @@ func _music() -> void:
 	var b := await keeper_(1); M = A.music; listen.call(.2); check("a guard has its own music, at once", M.cur == "guard" and M.on.guard.gain == 1.0, M.cur); check("  calm at first", M.on.guard.vol.b == 0.0); b.angry = true; listen.call(.6); check("  and more of it when it is angry", M.on.guard.vol.b == 1.0); b.hurt(99999, "nova", b.pos, "bowl"); listen.call(.5); check("  it stops when the guard falls", M.cur == "" and M.on.is_empty(), M.on.keys()); await until(func() -> bool: return b.gone, 4); listen.call(1.0); check("  a short song for winning", M.on.is_empty() and M.get_children().size() >= 1, M.get_children().size()); listen.call(6.0); check("  and the place goes on", M.cur == M.PLACES[A.world.look], M.cur)
 	for q: Array in [[3, "tempest"], [5, "vesper"], [6, "aurelion"]]: run_(21, q[0]); A.run_.jump(A.run_.plan.nodes.size() - 1); await until(func() -> bool: A.kit.safe = 1; return is_instance_valid(A.boss), 9); A.music.tick(.1); check("%s has a piece of its own" % q[1], A.music.cur == q[1], A.music.cur)
 
+## What you hear: real sounds, never twice the same, from where they happen, and never too much at once.
+func _sound() -> void:
+	print("Sound"); fresh(); var X = A.sfx; X.volume = .8; for k: String in X.REAL.duplicate(): if k in X.fetch: X._fetch(k)
+	check("every sound has its files", X.REAL.all(func(k: String) -> bool: return X.takes[k].size() > 0)); check("  what is heard all the time has several", ["shot", "shot2", "hit", "cut", "swing", "pop", "step", "boom"].all(func(k: String) -> bool: return X.takes[k].size() >= 4))
+	var code := ""; for f in DirAccess.get_files_at("res://"): if f.ends_with(".gd") and f != "tests.gd": code += FileAccess.get_file_as_string("res://" + f)
+	var find := RegEx.create_from_string('sfx\\.(?:play\\(|at\\([^"]*?)"([a-z0-9]+)"(?: if [^,]*? else "([a-z0-9]+)")?'); var lost := {}; var n := 0
+	for m in find.search_all(code):
+		for w in [m.get_string(1), m.get_string(2)]: if w != "": n += 1; if not X.takes.has(w) and not X.bank.has(w) and not X.todo.has(w): lost[w] = true
+	check("every sound the game asks for exists", n > 200 and lost.is_empty(), "%d asked, missing: %s" % [n, lost.keys()])
+	var twice := false; for i in 40: var a = X.before.get("hit", -1); X._take("hit"); twice = twice or X.before.hit == a
+	check("the same take never comes twice in a row", not twice)
+	var tick_ := func(t: float) -> void: for i in roundi(t * 60): X._process(1.0 / 60)
+	X.note = true; var f: Node3D = foe("mite", 5.0); tick_.call(1.0); X.said.clear()
+	for i in 30: X.hit(f, false, false, "kit"); tick_.call(1.0 / 17)
+	check("the first hit of a burst is the loudest", X.said.size() > 15 and X.said[0][2] > X.said[-1][2] * 1.4, [X.said.size(), X.said[0][2], X.said[-1][2]]); check("  and a burst is never quicker than an ear can follow", X.said.size() <= 30 and X.clock > 1.0)
+	X.said.clear(); for i in 3: X.hit(f, false, false, "kit")
+	check("  three at once are one", X.said.size() <= 1, X.said.size())
+	tick_.call(3.0); X.said.clear(); X.at(A.focus, "warn"); X.hit(f, false, false, "kit"); tick_.call(2.0); X.hit(f, false, false, "kit"); check("a warning makes the small sounds step back", X.said[1][2] < X.said[2][2] * .75, [X.said[1][2], X.said[2][2]])
+	X.at(A.focus + A.cam.basis.x * 6, "foe"); var right: float = X.around.filter(func(p) -> bool: return X.talk.has(p) and X.talk[p][0] == "foe")[0].global_position.x; tick_.call(.2); X.said.clear(); X.at(A.focus - A.cam.basis.x * 6, "swing3"); var left: float = X.around.filter(func(p) -> bool: return X.talk.has(p) and X.talk[p][0] == "swing3")[0].global_position.x
+	check("a sound comes from where it happens", right > left + 200, [left, right])
+	tick_.call(2.0); X.said.clear(); X.at(A.focus, "foe", 1.0, 1.0, 0.0); tick_.call(2.0); X.at(A.focus + Vector3(25, 0, 0), "foe", 1.0, 1.0, 0.0); check("  and is softer from far away", X.said[1][2] < X.said[0][2] * .6, [X.said[0][2], X.said[1][2]])
+	tick_.call(3.0); X.play("nova"); var deep: float = X.dip; tick_.call(3.0); check("the music makes room for the biggest moments", deep > .4 and X.dip == 0.0, [deep, X.dip])
+	for i in 60: X.play("swing", .5, 1.0, .0, .0)
+	X.play("hurt"); check("being hurt is heard, however busy it is", X.talk.values().any(func(t: Array) -> bool: return t[0] == "hurt")); X.volume = 0.0; X.said.clear(); X.play("hurt"); check("the slider turns it off", X.said.is_empty())
+	fresh(); X = A.sfx; X.volume = .8; X.note = true; for i in 60: go(1.0 / 60, {"move": Vector3.RIGHT if i < 30 else Vector3.LEFT}); X._process(1.0 / 60)
+	var steps: int = X.said.filter(func(q: Array) -> bool: return q[0] == "step").size(); check("Kit's feet are heard", steps >= 3 and steps <= 8, steps); X.volume = 0.0
+
 ## Kit is fast, so there has to be room.
 func _room() -> void:
 	print("Room"); run_(); var small := 9e9; var near := 9e9; var tries := 0; var over := 0; var g := RandomNumberGenerator.new(); g.seed = 3
@@ -606,6 +633,7 @@ func _room() -> void:
 ## The four places a level can be in.
 func _fields() -> void:
 	print("Places"); run_(); var W = A.world; var all: Array = W.FIELDS; var met: Array = []; A.run_.fixed = -1; A.run_.bag.clear(); A.run_.last_look = -1
+	A.run_.on = false; var first: int = A.run_._look(); A.run_.fresh(); check("a run begins in Amber Meadow, and the next levels are the other places", first == 0 and not 0 in A.run_.bag and A.run_.bag.size() == all.size() - 1, A.run_.bag); A.run_.bag.clear()
 	for i in 40: var l: int = A.run_._look(); met.append(l); A.run_.last_look = l
 	var twice := 0; var whole := true
 	for i in 39: twice += 1 if met[i] == met[i + 1] else 0
@@ -893,7 +921,7 @@ func _apart() -> void:
 
 func _mines() -> void:
 	print("Vesper's mines"); var b := await boss_("mines", 5); await at_(b, "mines", 1); await until(func() -> bool: return b.alive_stones().size() == 4, 3); check("four mines come out", b.alive_stones().size() == 4, b.alive_stones().size()); b.set_meta("only", "none"); var early: int = A.kit.hearts; for i in 30: A.kit.safe = 0; A.kit.pos = b.stones[0].pos.lerp(b.stones[1].pos, .5); go(H)
-	check("  the lightning between them comes after a warning", A.kit.hearts == early, A.kit.hearts); b.cool = 99; await until(func() -> bool: return b.quiet <= 0, 4); A.kit.hearts = 99; A.kit.safe = 0; A.kit.pos = b.stones[0].pos.lerp(b.stones[1].pos, .5); go(.1); check("  and then it hurts", A.kit.hearts == 98, A.kit.hearts)
+	check("  the lightning between them comes after a warning", A.kit.hearts == early, A.kit.hearts); b.cool = 99; await until(func() -> bool: return b.quiet <= 0, 4); A.kit.hearts = 99; A.kit.safe = 0; A.kit.pos = b.stones[0].pos.lerp(b.stones[1].pos, .5); go(.3); check("  and then it hurts", A.kit.hearts == 98, A.kit.hearts)
 	A.kit.hearts = 99; for i in 20: A.kit.safe = 0; A.kit.pos = b.stones[1].pos.lerp(b.stones[2].pos, .5); go(H)
 	check("  the gap between two pairs is safe", A.kit.hearts == 99, A.kit.hearts); var was: Vector3 = b.stones[0].pos; go(1.0); check("  they go round", b.stones[0].pos.distance_to(was) > .8, b.stones[0].pos.distance_to(was)); check("  and stay on the court", b.alive_stones().all(func(c: Node3D) -> bool: return A.ground(c.pos) >= 0))
 	stand(0, 11); go(.1); var hp: float = b.hp; b.stones[1].hurt(9999, "loaded", A.kit.pos, "kit"); check("a mine can be broken", b.alive_stones().size() == 3); check("  its lightning hits Vesper", hp - b.hp > b.full * .008, hp - b.hp); A.kit.hearts = 99; A.kit.safe = 0; A.kit.pos = b.stones[0].pos.lerp(b.stones[1].pos, .5); go(.1); check("  and that wall is gone", A.kit.hearts == 99, A.kit.hearts); stand(0, 11)

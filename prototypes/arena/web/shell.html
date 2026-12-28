@@ -71,12 +71,22 @@ window.fetch = (what, opt) => {
 		}
 	})().catch(e => console.warn('no saving here', e));
 }
+// A browser plays the game's sounds without the limiter the game has elsewhere, so the page adds one: many at once get denser, never crackly.
+(() => {
+	if (!window.AudioNode) return; const plug = AudioNode.prototype.connect, lids = new WeakMap();
+	AudioNode.prototype.connect = function (to, ...rest) {
+		if (!(to instanceof AudioDestinationNode) || to.context.twins || to.context instanceof OfflineAudioContext) return plug.call(this, to, ...rest);
+		let lid = lids.get(to);
+		if (!lid) { lid = to.context.createDynamicsCompressor(); lid.threshold.value = -9; lid.knee.value = 6; lid.ratio.value = 14; lid.attack.value = .002; lid.release.value = .14; const after = to.context.createGain(); after.gain.value = .72; plug.call(lid, after); plug.call(after, to); lids.set(to, lid); window.TwinsLid = after; }
+		plug.call(this, lid); return to;
+	};
+})();
 // The music. The game says what to play and how loud, and this plays it, so that a busy moment in the game cannot make it crackle.
 // Each file begins a little before the loop and ends a little after it: wherever a browser starts counting, the loop has no seam.
 window.TwinsMusic = (() => {
 	const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
-	const EDGE = .2, FROM = .15, ctx = new AC({ latencyHint: 'playback' }), out = ctx.createGain(), low = ctx.createBiquadFilter(), lid = ctx.createDynamicsCompressor(), kept = new Map(), on = new Map();
-	low.type = 'lowpass'; low.frequency.value = 20000; lid.threshold.value = -4; lid.ratio.value = 12; lid.attack.value = .003; lid.release.value = .12; out.gain.value = 0; out.connect(low); low.connect(lid); lid.connect(ctx.destination);
+	const EDGE = .2, FROM = .15, ctx = Object.assign(new AC({ latencyHint: 'playback' }), { twins: true }), out = ctx.createGain(), low = ctx.createBiquadFilter(), lid = ctx.createDynamicsCompressor(), kept = new Map(), on = new Map();
+	low.type = 'lowpass'; low.frequency.value = 20000; lid.threshold.value = -4; lid.ratio.value = 12; lid.attack.value = .003; lid.release.value = .12; out.gain.value = 0; out.connect(low); low.connect(lid); lid.connect(ctx.destination); const air = ctx.createGain(); air.connect(lid);   // air: wind and birds, which the music's volume does not touch
 	const wake = () => { if (ctx.state !== 'running' && !document.hidden) ctx.resume().catch(() => {}); };
 	for (const e of ['pointerdown', 'keydown', 'pointerup']) addEventListener(e, wake, true);
 	document.addEventListener('visibilitychange', () => { if (document.hidden) ctx.suspend().catch(() => {}); else wake(); });
@@ -92,7 +102,7 @@ window.TwinsMusic = (() => {
 	const play = (buffer, gain, long) => { const s = ctx.createBufferSource(); s.buffer = buffer; s.connect(gain); if (long) { s.loop = true; s.loopStart = FROM; s.loopEnd = FROM + long; } return s; };
 	return {
 		start(id, layers, long) {
-			const me = { gains: {}, sources: [], gone: false }; for (const k of layers) { const g = me.gains[k] = ctx.createGain(); g.gain.value = 0; g.connect(out); } on.set(id, me);
+			const me = { gains: {}, sources: [], gone: false }; for (const k of layers) { const g = me.gains[k] = ctx.createGain(); g.gain.value = 0; g.connect(id.startsWith('air') ? air : out); } on.set(id, me);
 			load(id, layers).then(all => { if (me.gone) return; const t = ctx.currentTime + .05; [...layers].forEach((k, i) => { const s = play(all[i], me.gains[k], long); s.start(t, FROM); me.sources.push(s); }); }).catch(() => {});
 		},
 		level(id, k, v) { const m = on.get(id); if (m && m.gains[k]) slide(m.gains[k].gain, v, .015); },

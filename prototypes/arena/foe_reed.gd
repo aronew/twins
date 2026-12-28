@@ -12,12 +12,12 @@ func _think(dt: float) -> void:
 	match state:
 		MOVE:
 			_turn(to, dt, 8); _go(to * (clampf((far - 9.0) * .4, -1, 1) if A.on_screen(pos) else 1.0) + to.cross(Vector3.UP) * orbit * .4, dt)
-			if far < 3.8 and hopped <= 0: hopped = 4.0; back = .32; line_to = to; A.sfx.play("leap", .4, 1.5); A.fx.puff(pos, 4); return
+			if far < 3.8 and hopped <= 0: hopped = 4.0; back = .32; line_to = to; A.sfx.at(pos, "leap", .4, 1.5); A.fx.puff(pos, 4); return
 			if wait <= 0 and far < 17 and A.may_attack(self): _begin(1.20)
 		WARN:
 			if st < wait_for * FOLLOW: _turn(to, dt, 14)
 			aim = facing
-			if st >= wait_for: state = STRIKE; st = 0; _spit(aim, true, 3.0); A.sfx.play("bolt", .9); A.fx.line(pos + aim * .8 + Vector3(0, .75, 0), pos + aim * 5.0 + Vector3(0, .75, 0), .6, Fx.PINK, .16, 7, 1.4); rig.jolt(-aim, 9)
+			if st >= wait_for: state = STRIKE; st = 0; _spit(aim, true, 3.0); A.sfx.at(pos, "bolt", .9); A.fx.line(pos + aim * .8 + Vector3(0, .75, 0), pos + aim * 5.0 + Vector3(0, .75, 0), .6, Fx.PINK, .16, 7, 1.4); rig.jolt(-aim, 9)
 		STRIKE:
 			if st > .22:
 				if A.run_.hard() >= 3 and again < 1: again += 1; _begin(.62)   # later on, a second one

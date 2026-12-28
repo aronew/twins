@@ -116,6 +116,7 @@ const GROUPS := {
 		["frames", "Impact frames and speed lines: 1 on, 0 off", 1, 0, 1, 1],
 		["shake", "Camera shake", 1.0, 0.0, 3.0, 0.1],
 		["sound", "Sounds: how loud", 0.8, 0.0, 1.0, 0.05],
+		["hits", "Bullet hits: how loud", 1.0, 0.0, 2.0, 0.05],
 		["music", "Music: how loud", 0.7, 0.0, 1.0, 0.05],
 		["fancy", "Glow and lens: 0 off, 1 on, 2 auto", 2, 0, 2, 1],
 		["zoom", "Camera distance", 39.0, 28.0, 60.0, 1.0],

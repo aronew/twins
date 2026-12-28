@@ -23,7 +23,7 @@ func daze(t: float) -> void:
 func hurt(dmg: float, how: String, from_: Vector3, who: String) -> bool:
 	if shut() and not gone and not waiting() and not how in HEAVY:
 		dmg *= .20
-		if ping <= 0 and not how in QUIET: ping = .10; A.sfx.play("clang", .5, .8, .06, .05); A.fx.star(center() + (from_ - pos).normalized() * r, .7, Fx.WHITE, .07); A.fx.burst(center(), 3, Fx.GOLD, 9, Vector3.ZERO, .05)
+		if ping <= 0 and not how in QUIET: ping = .10; A.sfx.at(pos, "hard", 1.0, .8, .06, .05); A.fx.star(center() + (from_ - pos).normalized() * r, .7, Fx.WHITE, .07); A.fx.burst(center(), 3, Fx.GOLD, 9, Vector3.ZERO, .05)
 	return super(dmg, how, from_, who)
 
 func _physics(dt: float) -> void:
@@ -48,16 +48,16 @@ func _think(dt: float) -> void:
 		WARN:
 			if st < wait_for * .55: goal = _near_kit(); if warned.size() and is_instance_valid(warned[0]): warned[0].position = Vector3(goal.x, .05, goal.z)
 			var p := pos.lerp(Vector3(goal.x, pos.y, goal.z), 1.0 - exp(-dt * 11)); pos = Vector3(p.x, pos.y, p.z)
-			if st >= wait_for * CLENCH and st - dt < wait_for * CLENCH: A.fx.star(center() + Vector3(0, .2, 0), 2.2, Fx.GOLD, .20); A.fx.ring(center(), 1.3, Fx.GOLD, .22); rig.flash(1.0, Fx.GOLD); A.sfx.play("full", .7, 1.3)
-			if st >= wait_for: state = STRIKE; st = 0; warned = []; hop_from = pos; A.sfx.play("hurl", .9, .6)
+			if st >= wait_for * CLENCH and st - dt < wait_for * CLENCH: A.fx.star(center() + Vector3(0, .2, 0), 2.2, Fx.GOLD, .20); A.fx.ring(center(), 1.3, Fx.GOLD, .22); rig.flash(1.0, Fx.GOLD); A.sfx.at(pos, "full", .7, 1.3)
+			if st >= wait_for: state = STRIKE; st = 0; warned = []; hop_from = pos; A.sfx.at(pos, "hurl", .9, .6)
 		STRIKE:
 			var k := clampf(st / FALL, 0, 1); pos = hop_from.lerp(goal, k * k); if k >= 1: _slam()
 		REST: if st > .3: state = MOVE; st = 0
 
-func _over(t: float) -> void: goal = _near_kit(); _begin(t); warned = A.fx.warn_circle(goal, REACH, (t + FALL) * T.v.warn); A.sfx.play("draw", .4, .6)
+func _over(t: float) -> void: goal = _near_kit(); _begin(t); warned = A.fx.warn_circle(goal, REACH, (t + FALL) * T.v.warn); A.sfx.at(pos, "draw", .4, .6)
 
 func _slam() -> void:
-	pos = goal; rig.squash(1); A.fx.cracks(pos, REACH * 1.35, Fx.CORAL, 1.4); A.fx.ring(pos, REACH * 1.5, Fx.PINK, .3); A.fx.puff(pos, 16, Color(.90, .88, .98), 8); A.fx.chips(pos, 12, Color(.42, .44, .58), 8, Vector3.ZERO, .2); A.sfx.play("slam", 1.0, .75); A.sfx.play("kick", .8, .6); A.kick(Vector3(0, 0, .45)); A.rumble(.8, .18); A.freeze(.03)
+	pos = goal; rig.squash(1); A.fx.cracks(pos, REACH * 1.35, Fx.CORAL, 1.4); A.fx.ring(pos, REACH * 1.5, Fx.PINK, .3); A.fx.puff(pos, 16, Color(.90, .88, .98), 8); A.fx.chips(pos, 12, Color(.42, .44, .58), 8, Vector3.ZERO, .2); A.sfx.at(pos, "slam", 1.0, .75); A.sfx.at(pos, "kick", .8, .6); A.kick(Vector3(0, 0, .45)); A.rumble(.8, .18); A.freeze(.03)
 	var k := Vector2(A.kit.pos.x - pos.x, A.kit.pos.z - pos.z).length(); if k < REACH and A.kit.pos.y < .7: A.kit.hurt(pos)
 	var flat := 0
 	for f: Node3D in A.near(pos, REACH - .3):

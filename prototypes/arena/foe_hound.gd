@@ -29,7 +29,7 @@ func _think(dt: float) -> void:
 			elif wait <= 0 and same and far < 7.0 and A.may_attack(self): leap(.70)
 		WARN:
 			if st < wait_for * .50: _aim_at(prey)
-			if st >= wait_for: state = STRIKE; st = 0; warned = []; aim = facing; hop_from = pos; bit = false; A.sfx.play("leap", .7, 1.35); A.fx.puff(pos, 5)
+			if st >= wait_for: state = STRIKE; st = 0; warned = []; aim = facing; hop_from = pos; bit = false; A.sfx.at(pos, "leap", .7, 1.35); A.fx.puff(pos, 5)
 		STRIKE:
 			var k := clampf(st / LEAP, 0, 1); var end := goal - aim * (r * .75) if two and mate.state == STRIKE else goal + aim * .9; if A.ground(end) < 0: end = goal
 			pos = hop_from.lerp(end, k); hop = 5.2 * k * (1 - k); _shown = aim * 8
@@ -44,20 +44,20 @@ func stun(t: float) -> void: if state != STRIKE: super(t)
 ## Two more may join in only if there is room for both.
 func _room() -> bool: return A.foes.filter(func(f: Node3D) -> bool: return not f.gone and f.attacking()).size() < 2 + A.run_.hard() / 2
 
-func leap(t: float) -> void: _begin(t); warned = A.fx.warn_lane(pos, facing, 1, 1, t * T.v.warn); _aim_at(A.fam.prey(self)); A.sfx.play("growl", .8, 1.0, .06, .05)
+func leap(t: float) -> void: _begin(t); warned = A.fx.warn_lane(pos, facing, 1, 1, t * T.v.warn); _aim_at(A.fam.prey(self)); A.sfx.at(pos, "growl", .8, 1.0, .06, .05)
 func _aim_at(prey: Vector3) -> void:
 	goal = A.back_on(A.push_out(Vector3(prey.x, 0, prey.z), r * .8), .7); var d := goal - pos; d.y = 0; if d.length() < .3: return
 	var l := d.length() + (.2 if paired() else 1.4); facing = d.normalized(); aim = facing
 	if warned.size() and is_instance_valid(warned[0]): warned[0].transform = Transform3D(Basis.looking_at(facing, Vector3.UP).scaled_local(Vector3(.72, 1, l * .5)), pos + facing * l * .5 + Vector3(0, .05, 0))
 
 func _landed(two: bool) -> void:
-	hop = 0; rig.squash(.8); A.fx.puff(pos, 5); A.sfx.play("land", .8, 1.2)
+	hop = 0; rig.squash(.8); A.fx.puff(pos, 5); A.sfx.at(pos, "land", .8, 1.2)
 	if two and mate.state == STRIKE and mate.st > LEAP * .8 and not bit and not mate.bit: _crash(); return
 	if not two and not bit and A.run_.hard() >= 5 and again < 1: again += 1; leap(.42); return   # alone, and late in the run: once more
 	again = 0; _rest(randf_range(1.3, 1.9))
 
 func _crash() -> void:
-	var at: Vector3 = (center() + mate.center()) * .5 + Vector3(0, .2, 0); var other := mate; A.did("crash", at); A.sfx.play("clang", 1.0, .75); A.sfx.play("kick", .9, .8); A.fx.star(at, 2.6, Fx.GOLD, .16); A.fx.burst(at, 30, Fx.GOLD, 17, Vector3.ZERO, .08, 8); A.fx.chips(at, 12, LOOKS.hound[2], 9); A.fx.light(at, Fx.GOLD, 5, .15); A.freeze(.05); A.kick(aim * .2); A.score(2)
+	var at: Vector3 = (center() + mate.center()) * .5 + Vector3(0, .2, 0); var other := mate; A.did("crash", at); A.sfx.at(pos, "clang", 1.0, .75); A.sfx.at(pos, "kick", .9, .8); A.fx.star(at, 2.6, Fx.GOLD, .16); A.fx.burst(at, 30, Fx.GOLD, 17, Vector3.ZERO, .08, 8); A.fx.chips(at, 12, LOOKS.hound[2], 9); A.fx.light(at, Fx.GOLD, 5, .15); A.freeze(.05); A.kick(aim * .2); A.score(2)
 	for f: Node3D in [self, other]:
 		var back: Vector3 = -f.aim; f.hop = 0; f.wait = 1.8; f.hurt(40, "bowl", at, "bowl"); if f.gone: continue
 		f.daze(2.3); f.wait = 1.8; f.bump = .4; f.push(back * 11.0); f.rig.jolt(back, 16)

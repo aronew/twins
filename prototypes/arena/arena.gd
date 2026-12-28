@@ -20,7 +20,7 @@ var tapped := {}; var trig := [false, false]
 func _ready() -> void:
 	T.load_saved(); process_priority = -1; purse = Purse.new(); purse.keep = auto; purse.load_saved(); run_ = Run.new(); add_child(run_); run_.setup(self)
 	cam = Camera3D.new(); cam.fov = 15; cam.near = 5; cam.far = 180; cam.rotation_degrees.x = -30; add_child(cam); cam.current = true; _light(); world = World.new(); add_child(world); world.setup(self)
-	sfx = Sfx.new(); add_child(sfx); music = Music.new(); add_child(music); music.setup(self); fx = Fx.new(); fx.cam = cam; fx.isles = outline; add_child(fx); fx.gem_got.connect(_picked)
+	sfx = Sfx.new(); sfx.A = self; add_child(sfx); music = Music.new(); add_child(music); music.setup(self); fx = Fx.new(); fx.cam = cam; fx.isles = outline; add_child(fx); fx.gem_got.connect(_picked)
 	fam = Family.new(); add_child(fam); deck = Deck.new(); deck.A = self; add_child(deck); fam.setup(self); shots = Shots.new(); shots.A = self; add_child(shots); armory = Armory.new(); armory.A = self; add_child(armory); kit = Kit.new(); add_child(kit); kit.setup(self); echo = Echo.new(); add_child(echo); echo.setup(self); power = Power.new(); add_child(power); power.setup(self); rides = Rides.new(); add_child(rides); rides.setup(self); path = Path.new(); add_child(path); path.setup(self); loot = Loot.new(); add_child(loot); loot.setup(self); flight = Flight.new(); add_child(flight); flight.setup(self); roost = Roost.new(); add_child(roost); roost.setup(self)
 	var under := CanvasLayer.new(); add_child(under); post = ColorRect.new(); post.set_anchors_preset(Control.PRESET_FULL_RECT); post.mouse_filter = Control.MOUSE_FILTER_IGNORE; var pm := ShaderMaterial.new(); pm.shader = preload("res://post.gdshader"); post.material = pm; under.add_child(post)
 	var layer := CanvasLayer.new(); layer.layer = 2; add_child(layer); hud = Hud.new(); hud.A = self; layer.add_child(hud); cards = Cards.new(); cards.A = self; layer.add_child(cards)
@@ -159,7 +159,7 @@ func closest(p: Vector3, reach: float) -> Node3D:
 func shock(p: Vector3, r: float, dmg: float, how: String, pop: float, big: bool, not_me: Node3D = null, who := "kit") -> int:
 	var c := Fx.GOLD if big else Fx.CYAN; cut_plane = Vector3.ZERO
 	fx.ring(p, r * 1.25, Fx.WHITE if not big else c, .30 if not big else .40); fx.cracks(p, r * (.9 if not big else 1.0), c, 1.3); fx.puff(p, 9 if not big else 18, Color(.56, .64, .86), r * 2.6); fx.chips(p, 10 if not big else 24, Color(.32, .42, .56), r * 1.9, Vector3.ZERO, .16 if not big else .26); fx.burst(p + Vector3(0, .1, 0), 14 if not big else 34, c, r * 6, Vector3.ZERO, .07, 5); fx.light(p, c, 5 if not big else 9, .2, 8 if not big else 13)
-	sfx.play("meteor" if big else "slam", 1.0, 1.0, .05, .05); if big: power.boom(p + Vector3(0, .5, 0), r * .42, 3.0, .5)
+	sfx.at(p, "meteor" if big else "slam", 1.0, 1.0, .05, .05); if big: power.boom(p + Vector3(0, .5, 0), r * .42, 3.0, .2)
 	kick(Vector3(0, 0, .30 if not big else .55)); freeze(.055 if not big else .09, true); rumble(.7 if not big else 1.0, .15); punch = maxf(punch, .8 if not big else 1.5); shots.clear_near(p, r); var n := 0
 	for f: Node3D in foes: if not f.gone: f.tremor(p, r)
 	for f: Node3D in near(p, r):
@@ -196,7 +196,7 @@ func score(n: float) -> void:
 
 func crossed(f: Node3D) -> void:
 	if clock - last_cross < .22: return
-	last_cross = clock; score(1); sfx.play("cross", .6, 1.0, .0, .12); fx.star(f.center(), 1.4, Fx.WHITE, .10); did("cross", f.pos)
+	last_cross = clock; score(1); sfx.at(f.pos, "cross", .8, 1.0, .05, .12); fx.star(f.center(), 1.4, Fx.WHITE, .10); did("cross", f.pos)
 	if echo.on: fx.line(Vector3(kit.pos.x, .7, kit.pos.z), Vector3(echo.pos.x, .7, echo.pos.z), .22, Echo.HUE, .14)
 	freeze(.025)
 
@@ -253,7 +253,7 @@ func _twin(rt: float) -> void:
 	while twin_n < twin_list.size() and twin_t >= .30 + twin_n * _twin_gap():
 		var f: Node3D = twin_list[twin_n]; twin_n += 1; var a := .35 + fmod(twin_n * 2.4, 2.4); var c := Fx.CYAN if twin_n % 2 else Echo.HUE; var d := Vector3(cos(a), sin(a) * .5, -sin(a) * .87) * 15.0
 		if not is_instance_valid(f): continue
-		fx.line(f.center() - d, f.center() + d, .55, c, .75, 1, 1.2); fx.slit(f.center(), Vector3(cos(a + 1.3), sin(a + 1.3) * .5, -sin(a + 1.3)), 1.4 + f.r, Fx.WHITE, .7); sfx.play("slice", .8, .9 + twin_n * .05, .0, .02); kick(Vector3(cos(a), 0, -sin(a)) * .05)
+		fx.line(f.center() - d, f.center() + d, .55, c, .75, 1, 1.2); fx.slit(f.center(), Vector3(cos(a + 1.3), sin(a + 1.3) * .5, -sin(a + 1.3)), 1.4 + f.r, Fx.WHITE, .7); sfx.at(f.pos, "slice", .8, .9 + twin_n * .05, .0, .02); kick(Vector3(cos(a), 0, -sin(a)) * .05)
 	if twin_t > twin_end and not twin_hit:
 		twin_hit = true; twin_gone = false; sfx.play("twin", 1.2); impact(kit.pos + Vector3(0, 1, 0), Color(.16, .55, 1.0)); freeze(.1, true); punch = 2.2; roll = .035; kick(Vector3(.4, 0, .3)); rumble(1, .4); shots.theirs.clear(); fx.light(kit.pos, Fx.CYAN, 8, .3, 16); var n := 0
 		for f: Node3D in twin_list:

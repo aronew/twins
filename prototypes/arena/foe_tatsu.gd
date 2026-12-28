@@ -86,12 +86,12 @@ func _swoop(dt: float) -> void:
 			if tick == 0:
 				tick = 1; if left <= 0: left = 1 if not stirred() else 2 if not angry else 3
 				var k := _kit(); var a := atan2(at.z - k.z, at.x - k.x); if absf(sin(a)) > .82: a += .5   # mostly from the side, where there is the most to see
-				var d := Vector3(cos(a), 0, sin(a)); goal = _over_edge(k, d) + d * 4.0; A.sfx.play("dash", .6, .7)
+				var d := Vector3(cos(a), 0, sin(a)); goal = _over_edge(k, d) + d * 4.0; A.sfx.at(pos, "dash", .6, .7)
 			_fly_to(goal + Vector3(0, 2.6, 0), 19.0 if not angry else 22.0, 7.5, dt)
-			if (at - goal).length() < 5.0 or st > 1.9: leg = 1; st = 0; wait_for = (.95 if tick == 1 else .7) * T.v.warn; _stripe(); warned = A.fx.warn_lane(from_, (end_ - from_).normalized(), from_.distance_to(end_), 2.5, wait_for + .1); A.sfx.play("warn", .9, .9); A.sfx.play("growl", .7, 1.5); _say("swoop", "It comes through the stripe", "Get off it. The whole body follows")
+			if (at - goal).length() < 5.0 or st > 1.9: leg = 1; st = 0; wait_for = (.95 if tick == 1 else .7) * T.v.warn; _stripe(); warned = A.fx.warn_lane(from_, (end_ - from_).normalized(), from_.distance_to(end_), 2.5, wait_for + .1); A.sfx.at(pos, "warn", .9, .9); A.sfx.at(pos, "growl", .7, 1.5); _say("swoop", "It comes through the stripe", "Get off it. The whole body follows")
 		1:
 			var back := (from_ - end_).normalized(); _fly_to(from_ + back * (5.0 - 3.0 * st / wait_for) + Vector3(0, 2.2, 0), 7.0, 9.0, dt); var d := (end_ - from_).normalized(); if st > wait_for * .5: way = way.slerp(d, 1 - exp(-dt * 14)).normalized()
-			if st >= wait_for: leg = 2; st = 0; warned = []; way = d; at = Vector3(at.x, 1.1, at.z); var o := Geometry2D.get_closest_point_to_segment(Vector2(at.x, at.z), Vector2(from_.x, from_.z) - Vector2(d.x, d.z) * 8, Vector2(from_.x, from_.z)); at = Vector3(o.x, 1.1, o.y); fast = 24.0; A.sfx.play("dash", 1.1, .6); A.sfx.play("fall", .8, 1.4); A.kick(d * .25)
+			if st >= wait_for: leg = 2; st = 0; warned = []; way = d; at = Vector3(at.x, 1.1, at.z); var o := Geometry2D.get_closest_point_to_segment(Vector2(at.x, at.z), Vector2(from_.x, from_.z) - Vector2(d.x, d.z) * 8, Vector2(from_.x, from_.z)); at = Vector3(o.x, 1.1, o.y); fast = 24.0; A.sfx.at(pos, "dash", 1.1, .6); A.sfx.at(pos, "fall", .8, 1.4); A.kick(d * .25)
 		2:
 			var d := (end_ - from_).normalized(); way = d; at += d * 23.0 * T.v.foe_speed * dt; at.y = 1.05; if fmod(now, .06) < dt and A.ground(at) >= 0: A.fx.puff(at, 2, Color(.82, .76, .62), 5); A.fx.chips(at, 1, Body.PAPER, 6, -d, .16)
 			if (at - end_).dot(d) > Body.GAP * (Body.MANY - rig.short) + 1.0:
@@ -108,17 +108,17 @@ func _over_edge(p: Vector3, d: Vector3) -> Vector3:
 
 func _coil(dt: float) -> void:
 	match leg:
-		0: mid_ = _room(_kit(), 3.0); wide = 4.9; ang = atan2(at.z - mid_.z, at.x - mid_.x); var d := way * Vector3(1, 0, 1); turnd = 1.0 if Vector3(-sin(ang), 0, cos(ang)).dot(d) > 0 else -1.0; leg = 1; st = 0; A.sfx.play("growl", .9, 1.3); A.sfx.play("warn", .7, 1.1); _say("coil", "It coils around you", "Dash out, right through it")
+		0: mid_ = _room(_kit(), 3.0); wide = 4.9; ang = atan2(at.z - mid_.z, at.x - mid_.x); var d := way * Vector3(1, 0, 1); turnd = 1.0 if Vector3(-sin(ang), 0, cos(ang)).dot(d) > 0 else -1.0; leg = 1; st = 0; A.sfx.at(pos, "growl", .9, 1.3); A.sfx.at(pos, "warn", .7, 1.1); _say("coil", "It coils around you", "Dash out, right through it")
 		1:   # up there it only shows what is coming
 			_round(mid_, wide, 2.5, 14.0, dt); if st < .7: mid_ = mid_.lerp(_room(_kit(), 3.0), 1 - exp(-dt * 5))
-			if st > 1.15 * T.v.warn: leg = 2; st = 0; A.sfx.play("dash", .9, .8)
+			if st > 1.15 * T.v.warn: leg = 2; st = 0; A.sfx.at(pos, "dash", .9, .8)
 		2:
 			wide = lerpf(4.9, 2.9, smoothstep(0, 1.7, st)); _round(mid_, wide, 1.0, 14.5 if not angry else 16.0, dt); if fmod(now, .07) < dt: A.fx.chips(at, 1, Body.PAPER, 5, -way, .14)
-			if st > 1.7: leg = 3; st = 0; wait_for = .72 * T.v.warn; warned = A.fx.warn_circle(mid_, 2.1, wait_for); A.sfx.play("warn", .9, 1.3)
+			if st > 1.7: leg = 3; st = 0; wait_for = .72 * T.v.warn; warned = A.fx.warn_circle(mid_, 2.1, wait_for); A.sfx.at(pos, "warn", .9, 1.3)
 		3:
 			_round(mid_, 2.9, 1.0, 15.0, dt)
 			if st >= wait_for:
-				leg = 4; st = 0; warned = []; A.sfx.play("slam", 1.0, 1.0); A.sfx.play("snap", 1.0, .7); A.fx.ring(mid_, 3.0, Fx.PINK, .3); A.fx.burst(mid_ + Vector3(0, .6, 0), 30, Fx.PINK, 17, Vector3.ZERO, .08, 8); A.fx.puff(mid_, 12, Color(.82, .76, .62), 7); A.kick(Vector3(0, 0, .35)); if _kit().distance_to(mid_) < 2.15 and A.kit.pos.y < 1.2 and A.kit.can_be_hit(): A.kit.hurt(mid_)
+				leg = 4; st = 0; warned = []; A.sfx.at(pos, "slam", 1.0, 1.0); A.sfx.at(pos, "snap", 1.0, .7); A.fx.ring(mid_, 3.0, Fx.PINK, .3); A.fx.burst(mid_ + Vector3(0, .6, 0), 30, Fx.PINK, 17, Vector3.ZERO, .08, 8); A.fx.puff(mid_, 12, Color(.82, .76, .62), 7); A.kick(Vector3(0, 0, .35)); if _kit().distance_to(mid_) < 2.15 and A.kit.pos.y < 1.2 and A.kit.can_be_hit(): A.kit.hurt(mid_)
 		4:
 			_fly_to(mid_ + Vector3(0, 7, 0) + way * Vector3(1, 0, 1) * 5, 15.0, 6.0, dt); if st > .55: _pull()
 
@@ -128,13 +128,13 @@ func _storm(dt: float) -> void:
 	_round(foot, 4.2, 3.4, 10.0, dt)
 	match leg:
 		0:
-			if tick == 0: tick = 1; A.sfx.play("charge", .8, 1.2); A.sfx.play("warn", .9, 1.1); gun_a = randf() * TAU; _say("storm", "A paper storm", "Go round with the spiral, or through the gaps")
+			if tick == 0: tick = 1; A.sfx.at(pos, "charge", .8, 1.2); A.sfx.at(pos, "warn", .9, 1.1); gun_a = randf() * TAU; _say("storm", "A paper storm", "Go round with the spiral, or through the gaps")
 			if st > .85 * T.v.warn: leg = 1; st = 0; tick = 0
 		1:
 			var every := .17 if not angry else .13
 			if st > tick * every:
 				tick += 1; gun_a += .31 * turnd; var arms := 3 if not angry else 4; for i in arms: var a := gun_a + TAU * i / arms; var d := Vector3(cos(a), 0, sin(a)); A.shots.rain(top() + Vector3(0, 2.3, 0) + d * .8, d, .84, self)
-				A.sfx.play("foe", .5, 1.2, .06, .05); A.fx.star(top() + Vector3(0, 2.3, 0), 1.1, Fx.PINK, .08); A.kick(Vector3(.05, 0, 0))
+				A.sfx.at(pos, "foe", .5, 1.2, .06, .05); A.fx.star(top() + Vector3(0, 2.3, 0), 1.1, Fx.PINK, .08); A.kick(Vector3(.05, 0, 0))
 			if st > (2.6 if not angry else 3.1): leg = 2; st = 0
 		2: if st > .5: _pull()
 
@@ -144,53 +144,53 @@ func _storm(dt: float) -> void:
 func _pull() -> void: _begin_("held"); left = 0; var k := _kit() - foot; var a := atan2(k.z, k.x) + turnd * 1.0; goal = foot + Vector3(cos(a), 0, sin(a)) * 7.2 + Vector3(0, 2.7, 0); tight = 0
 func _held(dt: float) -> void:
 	if leg == 0:
-		_fly_to(goal, 15.0, 7.0, dt); if (at - goal).length() < 1.4 or st > 1.4: leg = 1; st = 0; A.sfx.play("draw", .9, 1.4); A.sfx.play("mark", .9, .7); A.fx.star(top(), 2.2, Fx.GOLD, .2); A.fx.ring(foot, 2.6, Fx.GOLD, .4); A.shots.clear_near(foot, 6.0); _say("string", "The string is gold", "Dash or cut through it", true)
+		_fly_to(goal, 15.0, 7.0, dt); if (at - goal).length() < 1.4 or st > 1.4: leg = 1; st = 0; A.sfx.at(pos, "draw", .9, 1.4); A.sfx.at(pos, "mark", .9, .7); A.fx.star(top(), 2.2, Fx.GOLD, .2); A.fx.ring(foot, 2.6, Fx.GOLD, .4); A.shots.clear_near(foot, 6.0); _say("string", "The string is gold", "Dash or cut through it", true)
 		return
 	var out := (at - foot) * Vector3(1, 0, 1); out = out.normalized(); at = at.lerp(goal + Vector3(sin(now * 9) * .25, sin(now * 7) * .2, cos(now * 8) * .25), 1 - exp(-dt * 7)); way = way.slerp((out + Vector3(0, .35 + .2 * sin(now * 6), 0)).normalized(), 1 - exp(-dt * 9)).normalized()
 	if fmod(now, .16) < dt: var u := randf(); A.fx.burst(top().lerp(rig.neck(), u), 1, Fx.GOLD, 5, Vector3.ZERO, .05)
 	var a2 := Vector2(foot.x, foot.z); var b2 := Vector2(rig.neck().x, rig.neck().z); var k2 := Vector2(A.kit.pos.x, A.kit.pos.z); var w2 := Vector2(was.x, was.z); var quick_: bool = A.kit.state in [A.kit.DASH, A.kit.LEAP, A.kit.SPIKE]
 	var blade: bool = A.kit.cut_t >= .03 and A.kit.cut_t < .16 and A.off_line(A.kit.pos + A.kit.cut_dir * .9, foot, rig.neck() * Vector3(1, 0, 1)) < 1.0
 	if quick_ and Geometry2D.segment_intersects_segment(w2, k2, a2, b2) != null or blade: _snap(); return
-	if st > 3.0: A.sfx.play("dash", .7, .8); _over(.8)
+	if st > 3.0: A.sfx.at(pos, "dash", .7, .8); _over(.8)
 func _snap() -> void:
-	var a := top(); var b: Vector3 = rig.neck(); var c := (a + b) * .5; A.sfx.play("snap", 1.2, .9); A.sfx.play("slice", .9, 1.2); A.sfx.play("finish", .7, 1.3); A.freeze(.08, true); A.slow_t = .25; A.punch = 1.4; A.kick(Vector3(.2, 0, .2)); A.rumble(.8, .2); A.score(3); A.fx.line(a, b, .8, Fx.WHITE, .2); A.fx.star(A.kit.pos + Vector3(0, 1, 0), 2.6, Fx.GOLD, .2); for i in 9: A.fx.burst(a.lerp(b, i / 8.0), 3, Fx.GOLD, 10, Vector3.ZERO, .07)
+	var a := top(); var b: Vector3 = rig.neck(); var c := (a + b) * .5; A.sfx.at(pos, "snap", 1.2, .9); A.sfx.at(pos, "slice", .9, 1.2); A.sfx.at(pos, "finish", .7, 1.3); A.freeze(.08, true); A.slow_t = .25; A.punch = 1.4; A.kick(Vector3(.2, 0, .2)); A.rumble(.8, .2); A.score(3); A.fx.line(a, b, .8, Fx.WHITE, .2); A.fx.star(A.kit.pos + Vector3(0, 1, 0), 2.6, Fx.GOLD, .2); for i in 9: A.fx.burst(a.lerp(b, i / 8.0), 3, Fx.GOLD, 10, Vector3.ZERO, .07)
 	A.impact(c, Fx.GOLD); A.did("string", foot); _begin_("down"); goal = _room(at, 1.4); from_ = at
 	if A.mode != "test" and not A.met.has("tatsu_cut"): A.met["tatsu_cut"] = true; A.hud.say("Its string is cut", "It falls out of the sky")
 func _down(dt: float) -> void:
 	if leg == 0:
 		var k := clampf(st / .34, 0, 1); at = from_.lerp(goal + Vector3(0, .62, 0), k); at.y = lerpf(from_.y, .62, k * k); way = way.slerp(Vector3(way.x, -.5 * (1 - k), way.z).normalized(), .3).normalized()
-		if k >= 1: leg = 1; st = 0; var f := _kit() - at; f.y = 0; way = f.normalized() if f.length() > .3 else Vector3.BACK; _open_up(3.4); A.sfx.play("slam", 1.0, 1.0); A.kick(Vector3(0, 0, .4)); A.fx.puff(goal, 16, Color(.82, .76, .62), 7); A.fx.chips(goal, 16, Body.PAPER, 8, Vector3.ZERO, .2); rig.jolt(Vector3.BACK, 6)
+		if k >= 1: leg = 1; st = 0; var f := _kit() - at; f.y = 0; way = f.normalized() if f.length() > .3 else Vector3.BACK; _open_up(3.4); A.sfx.at(pos, "slam", 1.0, 1.0); A.kick(Vector3(0, 0, .4)); A.fx.puff(goal, 16, Color(.82, .76, .62), 7); A.fx.chips(goal, 16, Body.PAPER, 8, Vector3.ZERO, .2); rig.jolt(Vector3.BACK, 6)
 		return
 	if open_t <= 0: _begin_("rise")
 
 # --- coming, getting up, losing its tail
 
 func _get_up(dt: float) -> void:
-	if leg == 0: leg = 1; A.sfx.play("roar", .6, 1.6); A.sfx.play("dash", .7, .7); _blow_back(8); way = (way * Vector3(1, 0, 1) + Vector3(0, .9, 0)).normalized()
-	_fly_to(foot + Vector3(cos(now), 0, sin(now)) * 5 + Vector3(0, 4, 0), 11.0, 5.0, dt); if st > .9: ang = atan2(at.z - foot.z, at.x - foot.x); A.sfx.play("zip", .6, 1.2); _over(.5)
+	if leg == 0: leg = 1; A.sfx.at(pos, "roar", .6, 1.6); A.sfx.at(pos, "dash", .7, .7); _blow_back(8); way = (way * Vector3(1, 0, 1) + Vector3(0, .9, 0)).normalized()
+	_fly_to(foot + Vector3(cos(now), 0, sin(now)) * 5 + Vector3(0, 4, 0), 11.0, 5.0, dt); if st > .9: ang = atan2(at.z - foot.z, at.x - foot.x); A.sfx.at(pos, "zip", .6, 1.2); _over(.5)
 func _burst(dt: float) -> void:
 	_round(foot, 5.0, 3.0, 15.0, dt)
-	if leg == 0: leg = 1; A.sfx.play("roar", .9, 1.5); shake = .5
+	if leg == 0: leg = 1; A.sfx.at(pos, "roar", .9, 1.5); shake = .5
 	if leg == 1 and st > .6:
 		leg = 2; var n: int = Body.MANY; for i in range(n - 5, n): var p: Vector3 = rig.spine[i]; A.fx.chips(p, 9, Body.PAPER, 9, Vector3.ZERO, .2); A.fx.burst(p, 8, Body.CORAL, 12); A.fx.star(p, 1.2, Fx.WHITE, .12)
-		rig.short = 5; A.sfx.play("crack", 1.0, 1.2); A.sfx.play("snap", 1.0, .8); A.kick(Vector3(.2, 0, .3)); A.punch = 1.1; A.rumble(.7, .3)
+		rig.short = 5; A.sfx.at(pos, "crack", 1.0, 1.2); A.sfx.at(pos, "snap", 1.0, .8); A.kick(Vector3(.2, 0, .3)); A.punch = 1.1; A.rumble(.7, .3)
 		for i in (2 if A.mode != "test" else 0): var p: Vector3 = rig.spine[n - 2 - i * 2]; A.spawn("kite", A.back_on(Vector3(p.x, 0, p.z), 1.0))
 		A.hud.say("Its tail breaks off", "And flies on by itself")
 	if st > 1.5: order = 0; _over(.4)
 ## Out of the clouds below, up over the edge, and once round the reel.
 func _arrive(dt: float) -> void:
 	if idle: return
-	if leg == 0: leg = 1; A.sfx.play("dash", .7, .5); A.sfx.play("zip", .7, .8)
+	if leg == 0: leg = 1; A.sfx.at(pos, "dash", .7, .5); A.sfx.at(pos, "zip", .7, .8)
 	if st < .9: _fly_to(foot + Vector3(-9, 5.5, -3), 24.0, 3.2, dt)
 	elif leg == 1: leg = 2; ang = atan2(at.z - foot.z, at.x - foot.x)
 	if leg >= 2: _round(foot, 5.6, 3.2, 14.0, dt)
-	if leg == 2 and st > 1.5: leg = 3; A.sfx.play("roar", 1.0, 1.55); A.rumble(.6, .5); A.kick(Vector3(.1, 0, .2))
+	if leg == 2 and st > 1.5: leg = 3; A.sfx.at(pos, "roar", 1.0, 1.55); A.rumble(.6, .5); A.kick(Vector3(.1, 0, .2))
 	if leg == 3: A.lines = maxf(A.lines, .4); A.line_at = at
 	if st > 2.5: cool = .5; _begin_("walk")
 ## One lantern after the other goes, from the tail to the head.
 func _going(dt: float) -> void:
 	at = at.lerp(Vector3(at.x, 1.1, at.z), 1 - exp(-dt * 5)); var n: int = Body.MANY
-	while leg < 14 and st > .12 + leg * .085 and rig.short < n - 1: leg += 1; var p: Vector3 = rig.spine[n - 1 - rig.short]; rig.short += 1; A.power.boom(p, .9, 3.0, .5); A.fx.chips(p, 7, [Body.PAPER, Body.JADE, Body.CORAL][leg % 3], 8, Vector3.ZERO, .2); A.fx.burst(p, 7, Fx.GOLD, 14); A.sfx.play("pop", .8, .8 + leg * .07, .02, .02); A.kick(Vector3(randf() - .5, 0, randf() - .5) * .16)
+	while leg < 14 and st > .12 + leg * .085 and rig.short < n - 1: leg += 1; var p: Vector3 = rig.spine[n - 1 - rig.short]; rig.short += 1; A.power.boom(p, .9, 3.0, .5); A.fx.chips(p, 7, [Body.PAPER, Body.JADE, Body.CORAL][leg % 3], 8, Vector3.ZERO, .2); A.fx.burst(p, 7, Fx.GOLD, 14); A.sfx.at(pos, "pop", .8, .8 + leg * .07, .02, .02); A.kick(Vector3(randf() - .5, 0, randf() - .5) * .16)
 	if st > 1.45: mid = 1.0; _finish_(Body.PAPER)
 
 func leave() -> void: super(); if is_instance_valid(reel): reel.visible = false

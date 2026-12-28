@@ -63,10 +63,10 @@ func hurt(dmg: float, how: String, from: Vector3, who: String) -> bool:
 	if warded():
 		if how in HEAVY or not alone and _cross(who, to_it): ward.snap(self)
 		else:
-			if ping <= 0 and not alone: ping = .14; A.sfx.play("clang", .45, 1.7, .05, .06); A.fx.star(center() + (from - pos).normalized() * (r + .4), .7, AMBER, .08)
+			if ping <= 0 and not alone: ping = .14; A.sfx.at(pos, "hard", .8, 1.8, .05, .06); A.fx.star(center() + (from - pos).normalized() * (r + .4), .7, AMBER, .08)
 			return false
 	if armour and how in ["shot", "loaded", "cut", "twincut"] and dazed <= 0 and to_it.length() > .01 and facing.dot(to_it.normalized()) > .30:
-		A.sfx.play("clang", .7, 1.0, .08, .05); A.fx.burst(center() + facing * (r + .3), 5, Fx.GOLD, 12, facing, .05); A.fx.star(center() + facing * (r + .4), .7, Fx.WHITE, .08); rig.jolt(-facing, 2)
+		A.sfx.at(pos, "clang" if how != "shot" else "hard", .7 if how != "shot" else 1.0, 1.0, .08, .05); A.fx.burst(center() + facing * (r + .3), 5, Fx.GOLD, 12, facing, .05); A.fx.star(center() + facing * (r + .4), .7, Fx.WHITE, .08); rig.jolt(-facing, 2)
 		if how != "twincut": _cross(who, to_it)   # the shield still takes the crossfire: that is what cracks it
 		return false
 	var blade := how in ["cut", "slash", "mark"]; if who == "kit" or who == "echo": dmg *= A.deck.harder(how, who)
@@ -90,7 +90,7 @@ func _cross(who: String, to_it: Vector3) -> bool:
 	return true
 
 func crack() -> void:
-	armour = false; rig.plate.visible = false; A.fx.chips(center() + facing * (r + .4), 22, Color(.62, .67, .82), 9, facing, .30); A.fx.burst(center() + facing * r, 18, Fx.GOLD, 18, facing, .07); A.fx.light(pos + facing * 2, Fx.GOLD, 5, .16); A.sfx.play("crack"); daze(T.v.daze_time); A.freeze(.06); A.punch = maxf(A.punch, .5)
+	armour = false; rig.plate.visible = false; A.fx.chips(center() + facing * (r + .4), 22, Color(.62, .67, .82), 9, facing, .30); A.fx.burst(center() + facing * r, 18, Fx.GOLD, 18, facing, .07); A.fx.light(pos + facing * 2, Fx.GOLD, 5, .16); A.sfx.at(pos, "crack"); daze(T.v.daze_time); A.freeze(.06); A.punch = maxf(A.punch, .5)
 
 func grip(t: float, who := "kit", l := 0) -> void:
 	if gone or waiting() or state == FALLING: return
@@ -99,7 +99,7 @@ func grip(t: float, who := "kit", l := 0) -> void:
 	aura.material_override.set_shader_parameter("hue", 1.0 if who == "echo" else 0.0); aura.material_override.set_shader_parameter("look", l)
 
 func daze(t: float) -> void:
-	dazed = maxf(dazed, t); gun_in = 0; _calm(); A.sfx.play("daze", .8, 1.0, .02, .08)
+	dazed = maxf(dazed, t); gun_in = 0; _calm(); A.sfx.at(pos, "daze", .8, 1.0, .02, .08)
 
 func _calm() -> void:
 	A.fx.drop(warned); warned = []; shots_left = 0
@@ -148,11 +148,11 @@ func spike(land: Vector3, dmg := 80.0) -> void:
 	spiked = true; spike_dmg = dmg; vy = -26; var d := land - pos; d.y = 0; vel = d / maxf(pos.y / 26.0, .06); vel = vel.limit_length(45); ball = {}
 
 func mark() -> void:
-	if A.style == "dance" and not gone: marks = mini(3, marks + 1); mark_t = 8.0; A.sfx.play("mark", .7, 1.0 + marks * .12)
+	if A.style == "dance" and not gone: marks = mini(3, marks + 1); mark_t = 8.0; A.sfx.at(pos, "mark", .7, 1.0 + marks * .12)
 
 func tangle() -> void:
 	if gone or waiting() or tangled > 0 and tangled > 2.0 or up(): return
-	if tangled <= 0: A.sfx.play("mark", .7, .8); A.fx.burst(center(), 6, Fx.CYAN, 8, Vector3.ZERO, .05)
+	if tangled <= 0: A.sfx.at(pos, "mark", .7, .8); A.fx.burst(center(), 6, Fx.CYAN, 8, Vector3.ZERO, .05)
 	tangled = 2.6; stunned = maxf(stunned, .15)
 
 ## A blade leaves two halves. Anything else blows it away whole.
@@ -164,16 +164,16 @@ func die(dir: Vector3, how: String, who := "kit") -> void:
 		var blade := how in ["cut", "slash", "mark", "twin", "kick", "twincut"]; rig.show(); rig.flash(0); visible = true; A.fx.wreck(rig, dir, A.cut_plane if blade else Vector3.ZERO, A.echo.HUE if who == "echo" else Fx.CYAN); visible = false
 		var kc: Color = A.echo.HUE if who == "echo" else Fx.CYAN; A.fx.burst(center(), n * 2, kc, 13 + r * 5, dir, .07); A.fx.burst(center(), n, Fx.WHITE, 8, Vector3.ZERO, .06, 6); A.fx.chips(center(), n if not blade else int(n * .4), c, 5, dir, .12 + r * .10); A.fx.light(pos, kc, 3 + r * 2, .16)
 		var nova: bool = how == "nova" or how == "after"; var at := center(); var floor_ := Vector3(pos.x, 0, pos.z); var size := r * 1.9 + .35; var hue := 1.0 if who == "echo" else 2.0
-		if dry: A.fx.burst(at, 10 + int(r * 16), Fx.GOLD, 12 + r * 5, dir if blade else Vector3.ZERO, .07, 7); A.fx.chips(at, 6 + int(r * 8), Color(.42, .42, .54), 8, dir, .14 + r * .08); A.sfx.play("clang", .7, .9 - r * .2)
-		elif not nova: A.fx.stain(floor_ + dir * r * .6, .7 + r * 1.5); A.fx.bleed(at, 8 + r * 14, dir if blade else Vector3.ZERO, 9 + r * 4, .07 + r * .035); A.sfx.play("splat", .9, 1.2 - r * .35, .1, .03)
+		if dry: A.fx.burst(at, 10 + int(r * 16), Fx.GOLD, 12 + r * 5, dir if blade else Vector3.ZERO, .07, 7); A.fx.chips(at, 6 + int(r * 8), Color(.42, .42, .54), 8, dir, .14 + r * .08); A.sfx.at(pos, "clang", .55, .9 - r * .2)
+		elif not nova: A.fx.stain(floor_ + dir * r * .6, .7 + r * 1.5); A.fx.bleed(at, 8 + r * 14, dir if blade else Vector3.ZERO, 9 + r * 4, .07 + r * .035); A.sfx.at(pos, "splat", .8, 1.2 - r * .35, .1, .03)
 		if blade:   # comes apart first, bursts after
 			var side: Vector3 = dir.cross(Vector3.UP); for s: float in [-1.0, 1.0]: A.fx.gush(at, dir + side * s * .8 + Vector3(0, .5, 0), (1.0 + r * 1.3) if not dry else .01, .42)
-			if not small(): A.fx.later(.24, func() -> void: A.power.boom(at + dir * .5, size, hue, .8))
-		else: A.fx.ring(pos, 1.0 + r * 1.8, kc, .26); A.power.boom(at, size, hue)
+			if not small(): A.fx.later(.24, func() -> void: A.power.boom(at + dir * .5, size, hue, .5))
+		else: A.fx.ring(pos, 1.0 + r * 1.8, kc, .26); A.power.boom(at, size, hue, .3)
 		if kind == "shell": A.impact(at, Color(.16, .50, 1.0))
 		if blade and who == "kit" and how != "mark": A.kit.flow()
 	if how != "ring" or kind in FLIERS: A.fx.pay(Vector3(pos.x, 0, pos.z), LOOKS[kind][1])
-	A.sfx.play("pop", .9, LOOKS[kind][4], .08, .02); A.freeze(.05 if not small() else .03); A.kick(dir * .12); A.fam.fell(self, how, who); A.killed(self)
+	A.sfx.at(pos, "pop" if small() else "popbig", .9, LOOKS[kind][4], .08, .02); A.freeze(.05 if not small() else .03); A.kick(dir * .12); A.fam.fell(self, how, who); A.killed(self)
 
 # --- moving
 
@@ -219,13 +219,13 @@ func _physics(dt: float) -> void:
 			if d.length() < r + f.r + .1:
 				bump = .22; f.bump = .22; var v := vel; vel *= .45
 				if popped and up(): A.did("pinball", pos)
-				f.push(v * .8 / maxf(f.give, .3)); A.fx.star((center() + f.center()) * .5, 1.1, Fx.GOLD, .10); A.fx.burst((center() + f.center()) * .5, 12, Fx.GOLD, 16, v.normalized()); A.sfx.play("kick", .9, 1.2)
+				f.push(v * .8 / maxf(f.give, .3)); A.fx.star((center() + f.center()) * .5, 1.1, Fx.GOLD, .10); A.fx.burst((center() + f.center()) * .5, 12, Fx.GOLD, 16, v.normalized()); A.sfx.at(pos, "kick", .9, 1.2)
 				if f.up() or f.small(): f.launch(4.5); f.popped = popped
 				f.hurt(40, "bowl", pos, "bowl"); hurt(20, "bowl", f.pos, "bowl"); break
 		if gone: return
 	if out and guard <= 0 and (pos.y > 0 or vel.length() > 2.2 or kind in FLIERS) and T.v.ringouts > 0 and (kind != "shell" or not armour):
 		pos = Vector3(to.x, pos.y, to.z)
-		if pos.y <= 0: state = FALLING; st = 0; vy = 1.0; _calm(); A.sfx.play("fall"); A.did("ring", pos)
+		if pos.y <= 0: state = FALLING; st = 0; vy = 1.0; _calm(); A.sfx.at(pos, "fall"); A.did("ring", pos)
 		return
 	pos = Vector3(to.x, pos.y, to.z) if not out else A.keep_on(pos, to, .1, false)
 	var clear: Vector3 = A.push_out(pos, r * .8)
@@ -277,7 +277,7 @@ func _think(dt: float) -> void:
 					else: again = 0; _rest(randf_range(.7, 1.2))
 			elif kind == "shell":
 				var was := pos; pos = A.keep_on(pos, pos + aim * 10.5 * dt, .8, false); _shown = aim * 10; var clear: Vector3 = A.push_out(pos, r * .85)
-				if clear.distance_to(pos) > .02: pos = clear; A.kick(aim * .3); A.sfx.play("slam", .8, 1.3); A.fx.puff(pos, 10); _rest(1.0); daze(2.0); return
+				if clear.distance_to(pos) > .02: pos = clear; A.kick(aim * .3); A.sfx.at(pos, "slam", .8, 1.3); A.fx.puff(pos, 10); _rest(1.0); daze(2.0); return
 				_touch(.3)
 				if st > .8 or was.distance_to(pos) < .02:
 					if A.run_.hard() >= 3 and again < 1 and same: again += 1; facing = to; _begin(.50); warned = A.fx.warn_lane(pos, facing, 8.5, 2.2, .50 * T.v.warn)   # and these come back once more
@@ -291,7 +291,7 @@ func _think(dt: float) -> void:
 var wait_for := .5
 
 func _near_kit() -> Vector3: var p: Vector3 = Vector3(A.kit.pos.x, 0, A.kit.pos.z) + Vector3(A.kit.vel.x, 0, A.kit.vel.z) * .12; return A.back_on(A.push_out(pos + (p - pos).limit_length(12), r * .8), .8)
-func _begin(t: float) -> void: state = WARN; st = 0; wait_for = t * T.v.warn; aim = facing; A.sfx.play("warn", .8, LOOKS[kind][4])
+func _begin(t: float) -> void: state = WARN; st = 0; wait_for = t * T.v.warn; aim = facing; A.sfx.at(pos, "warn", .8, LOOKS[kind][4])
 func _rest(t: float) -> void: state = REST; st = 0; wait = t
 
 func _strike(to: Vector3) -> void:
@@ -301,10 +301,10 @@ func _strike(to: Vector3) -> void:
 		else:
 			for a: float in ([-21.0, -7.0, 7.0, 21.0] if A.run_.hard() < 2 else [-28.0, -14.0, 0.0, 14.0, 28.0] if A.run_.hard() < 4 else [-35.0, -21.0, -7.0, 7.0, 21.0, 35.0]): _spit(aim.rotated(Vector3.UP, deg_to_rad(a)), false)
 		vel -= aim * 1.5
-	elif kind == "mite": aim = to; A.sfx.play("swing", .4, 1.5)
-	else: A.sfx.play("dash", .9, .6)
+	elif kind == "mite": aim = to; A.sfx.at(pos, "swing", .4, 1.5)
+	else: A.sfx.at(pos, "dash", .9, .6)
 
-func _spit(d: Vector3, diamond: bool, fast := 1.0) -> void: A.shots.foe_fire(pos + d * (r + .25), d, diamond, fast, self); A.sfx.play("foe", .8, 1.25 if diamond else 1.0, .05, .05); A.fx.star(pos + d * (r + .1) + Vector3(0, .6, 0), .55, Fx.PINK, .08); rig.jolt(-d, 1.5)
+func _spit(d: Vector3, diamond: bool, fast := 1.0) -> void: A.shots.foe_fire(pos + d * (r + .25), d, diamond, fast, self); A.sfx.at(pos, "foe", .8, 1.25 if diamond else 1.0, .05, .05); A.fx.star(pos + d * (r + .1) + Vector3(0, .6, 0), .55, Fx.PINK, .08); rig.jolt(-d, 1.5)
 
 func _touch(extra: float) -> void:
 	var d: Vector3 = A.kit.pos - pos; d.y = 0

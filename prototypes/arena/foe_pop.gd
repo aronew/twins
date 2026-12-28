@@ -12,7 +12,7 @@ func die(dir: Vector3, how: String, who := "kit") -> void:
 	if gone: return
 	if how == "ring" or how == "burst": super(dir, how, who); return
 	hp = 1; var hit := how in ["cut", "slash", "loaded", "slam", "twincut", "kick"]
-	if lit <= 0: lit = .60 if hit else .16; A.sfx.play("warn", .7, 2.0); A.fx.star(center(), 1.0, Fx.WHITE, .1); A.did("lit", pos)
+	if lit <= 0: lit = .60 if hit else .16; A.sfx.at(pos, "warn", .7, 2.0); A.fx.star(center(), 1.0, Fx.WHITE, .1); A.did("lit", pos)
 	elif not hit: return
 	yours = true; by = who if who == "echo" else "kit"; _calm(); state = MOVE; stunned = 0; dazed = 0; vy = 0; pos.y = 0; spiked = false; ball = {}
 	if hit and who == "echo":   # Echo never sends one your way
@@ -42,7 +42,7 @@ func _think(dt: float) -> void:
 func burst() -> void:
 	if gone: return
 	var at := Vector3(pos.x, 0, pos.z); var c: Color = Fx.PINK if not yours else A.echo.HUE if by == "echo" else Fx.CYAN; var mid_ := center()
-	A.cut_plane = Vector3.ZERO; super.die(Vector3.UP, "burst", by); A.fx.ring(at, REACH * 1.2, c, .30); A.fx.star(mid_, 2.2, Fx.WHITE, .12); A.fx.burst(mid_, 22, c, 16, Vector3.ZERO, .08); A.fx.cracks(at, REACH * .8, c, .9); A.fx.light(at, c, 4, .16); A.sfx.play("boom", .7, 1.5, .08, .03); A.kick(Vector3(0, 0, .16))
+	A.cut_plane = Vector3.ZERO; super.die(Vector3.UP, "burst", by); A.fx.ring(at, REACH * 1.2, c, .30); A.fx.star(mid_, 2.2, Fx.WHITE, .12); A.fx.burst(mid_, 22, c, 16, Vector3.ZERO, .08); A.fx.cracks(at, REACH * .8, c, .9); A.fx.light(at, c, 4, .16); A.sfx.at(pos, "boom", .7, 1.5, .08, .03); A.kick(Vector3(0, 0, .16))
 	if yours: A.power.boom(mid_, 1.7, 1.0 if by == "echo" else 2.0, .5)
 	else:
 		if at.distance_to(Vector3(A.kit.pos.x, 0, A.kit.pos.z)) < REACH + .1 and A.kit.pos.y < .7: A.kit.hurt(at)

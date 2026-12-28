@@ -10,7 +10,7 @@ var A   # the arena
 var rig: Node3D
 var pos := Vector3.ZERO; var vel := Vector3.ZERO; var aim := Vector3.RIGHT; var aim_at := Vector3(5, .6, 0)
 var state := FREE; var st := 0.0; var hearts := 5; var safe := 0.0; var caught := 0.0; var charges := 2.0; var loaded := 0
-var b_dash := 0.0; var b_blade := 0.0; var b_swap := 0.0; var b_fire := 0.0; var b_twin := 0.0; var b_nova := 0.0   # presses still waiting to be used
+var step_n := 0; var b_dash := 0.0; var b_blade := 0.0; var b_swap := 0.0; var b_fire := 0.0; var b_twin := 0.0; var b_nova := 0.0   # presses still waiting to be used
 var held := 0.0; var held_used := false; var firing := false
 var from := Vector3.ZERO; var to := Vector3.ZERO; var dir := Vector3.RIGHT; var dur := .16; var high := 0.0; var missed := false; var meteor := false; var span := 0.0
 var since_dash := 9.0; var boost := 0.0; var slashing := false; var slash_hit: Array = []; var slid := 0.0; var slip_done := false
@@ -163,8 +163,8 @@ func _land_cut() -> void:
 ## What a blade does where it meets a body: a thin cut of light, sparks thrown along the swing, and a flash on the floor.
 func contact(f: Node3D, d: Vector3, name_: String, c := Fx.CYAN) -> void:
 	var q: Array = Hero.SWINGS[name_]; var along: Vector3 = Basis.looking_at(d, Vector3.UP) * Hero.plane(name_, d) * Vector3(signf(q[2] - q[1]), 0, 0)
-	var out := (along + d * .7).normalized(); var big := 1.0 if c != A.echo.HUE else .62; if f.dry: A.fx.burst(f.center(), int(12 * big), Fx.GOLD, 16, out, .07, 9); A.fx.chips(f.center(), int(5 * big), Color(.55, .42, .30), 8, out, .16); A.sfx.play("clang", .5, .9, .12, .05)
-	else: A.fx.gush(f.center() - out * f.r * .3, out, (.95 + f.r * .8) * big); A.fx.bleed(f.center(), (5 + f.r * 5) * big * big, out, 9, .062 + f.r * .025); A.sfx.play("splat", .5, 1.25 - f.r * .3, .12, .05)
+	var out := (along + d * .7).normalized(); var big := 1.0 if c != A.echo.HUE else .62; if f.dry: A.fx.burst(f.center(), int(12 * big), Fx.GOLD, 16, out, .07, 9); A.fx.chips(f.center(), int(5 * big), Color(.55, .42, .30), 8, out, .16); A.sfx.at(f.pos, "clang", .45, .9, .12, .05)
+	else: A.fx.gush(f.center() - out * f.r * .3, out, (.95 + f.r * .8) * big); A.fx.bleed(f.center(), (5 + f.r * 5) * big * big, out, 9, .062 + f.r * .025); A.sfx.at(f.pos, "splat", .6, 1.25 - f.r * .3, .12, .05)
 	A.fx.slit(f.center(), along, 1.3 + f.r * 1.2, Fx.WHITE if c == Fx.CYAN else c); A.fx.burst(f.center(), 9, c, 15, (along + d * .5).normalized(), .06, 3); A.fx.light(f.pos, c, 2.6, .10)
 
 func load_up(n: int) -> void: loaded = mini(int(T.v.load_max), loaded + n)
@@ -437,3 +437,4 @@ func show_body(dt: float) -> void:
 	if land_t > 0 and state == FREE and not (on and rig.swing_t < .05): rig.mood = "land"
 	if A.twin_t >= 0: rig.mood = "draw"; rig.swing = ""
 	rig.animate(dt if A.twin_t < 0 else A.frame, vel if state == FREE else Vector3.ZERO, spin)
+	var foot := int(rig._walk / PI); if foot != step_n: step_n = foot; if state == FREE and pos.y < .1 and vel.length() > 2.5 and land_t <= 0 and A.world.look == 0: A.sfx.play("step", clampf(vel.length() / 8.0, .5, 1.1), 1.0, .10, .08)   # a foot comes down

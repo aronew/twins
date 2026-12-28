@@ -32,14 +32,14 @@ func _link() -> void:
 	for c: Dictionary in chains:
 		if c.cut: continue
 		var head: bool = c.n == 0; c.n += 1; A.shots.link(c, head, 1.05, self); A.fx.star(c.at + Vector3(0, .6, 0), .5, Fx.PINK, .07)
-	A.sfx.play("foe", .45, 1.5 + .05 * (LINKS - shots_left), .02, .03)
+	A.sfx.at(pos, "foe", .45, 1.5 + .05 * (LINKS - shots_left), .02, .03)
 
 func die(dir: Vector3, how: String, who := "kit") -> void:
 	if gone: return
 	var at := center(); var here := pos; super(dir, how, who)
 	if how == "ring": return
 	var list: Array = A.near(here, JUMP); list.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.pos.distance_squared_to(here) < b.pos.distance_squared_to(here))
-	A.sfx.play("zap", .8, .8); A.fx.ring(here, JUMP * .8, Fx.CYAN, .3)
+	A.sfx.at(pos, "zap", .8, .8); A.fx.ring(here, JUMP * .8, Fx.CYAN, .3)
 	for i in mini(4, list.size()): _spark(at, list[i], .05 + i * .06)
 
 func _spark(at: Vector3, f: Node3D, t: float) -> void:

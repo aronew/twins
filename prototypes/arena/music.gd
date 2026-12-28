@@ -1,14 +1,16 @@
 extends Node
 ## Which music plays when. Every piece has layers of the same length that run side by side: a always, b in a fight or once a boss is
-## angry, and e, Echo's own voice, only while Echo is out. music/make/compose.py wrote them all.
+## angry, and e, Echo's own voice, only while Echo is out. The meadow is a finished track, cut into layers by
+## music/make/layers.py. music/make/compose.py wrote the others.
 ## In a browser the game's own mixer would crackle, so there the page plays the music (web/shell.html) and this only says what and how loud.
 
 const PLACES := {0: "meadow", 1: "ruins", 2: "home", 3: "court", 4: "wharf"}      # by the look of the level
 const FIGHTS := {"bramble": "guard", "kasa": "guard", "tatsu": "guard", "tempest": "tempest", "vesper": "vesper", "aurelion": "aurelion"}
-const LAYERS := {"home": "ae", "won": "a", "lost": "a"}                             # all the others have a, b and e
-const LONG := {"home": 1971200, "meadow": 2257920, "ruins": 2457600, "court": 2016000, "wharf": 1971200, "guard": 2116800, "tempest": 2016000, "vesper": 2195200, "aurelion": 2173248}   # samples, 44100 a second
-const LOUD := {"a": 1.0, "b": 1.0, "e": .95}; const UNDER := .54                      # so that in a fight the hits are louder than the music
-var A; var web: JavaScriptObject; var bus := -1; var cur := ""; var on := {}; var wait := 0.0; var was_down := false; var said := {}; var soft: AudioEffectLowPassFilter; var hush := 0.0
+const AIR := {0: "air0"}                                                                      # wind and birds, under the music, also by the look of the level
+const LAYERS := {"home": "ae", "won": "a", "lost": "a", "air0": "a"}                             # all the others have a, b and e
+const LONG := {"home": 1971200, "meadow": 3984565, "air0": 1146600, "ruins": 2457600, "court": 2016000, "wharf": 1971200, "guard": 2116800, "tempest": 2016000, "vesper": 2195200, "aurelion": 2173248}   # samples, 44100 a second
+const LOUD := {"a": 1.0, "b": 1.0, "e": .95}; const UNDER := 0.70; const BREEZE := .5                      # so that in a fight the hits are louder than the music
+var A; var web: JavaScriptObject; var bus := -1; var cur := ""; var on := {}; var wait := 0.0; var was_down := false; var said := {}; var soft: AudioEffectLowPassFilter; var hush := 0.0; var under := 0.0; var air := ""
 
 func setup(arena) -> void:
 	A = arena
@@ -42,6 +44,7 @@ func tick(dt: float) -> void:
 		cur = to
 	var fight := in_fight()
 	for id: String in on.keys():
+		if id == air: continue
 		var p: Dictionary = on[id]; p.gain = move_toward(p.gain, p.to, dt / p.sec)
 		for k: String in p.vol:
 			var want := 1.0
@@ -50,7 +53,20 @@ func tick(dt: float) -> void:
 			p.vol[k] = move_toward(p.vol[k], want, dt / ((.07 if k == "e" else .30) if want > p.vol[k] else (.55 if k == "e" else 1.8))); _level(id, k, p.vol[k] * p.gain * LOUD[k])
 		if p.gain <= 0 and p.to <= 0: _stop(id)
 	# a card to choose, or a pause: as if from under water. And everything makes room for Twin Strike
-	hush = move_toward(hush, 1.0 if A.paused or A.cards.open else 0.0, dt * 5); _master(UNDER * pow(float(T.v.music), 1.6) * (1.0 - .35 * hush) * (.55 if A.twin_t >= 0 else 1.0), hush)
+	hush = move_toward(hush, 1.0 if A.paused or A.cards.open else 0.0, dt * 5)
+	# a super charging, a perfect dodge, a hit you took: the music sinks away for a moment, and a big blow pushes it down (Sfx.DIP)
+	var want := .62 if A.kit.state == A.kit.NOVA and not A.kit.thrown else .5 if A.slip_t > 0 else .45 if A.sfx.last.get("hurt", -9.0) > A.sfx.clock - .25 else 0.0
+	under = move_toward(under, want, dt * (9.0 if want > under else 2.2))
+	_master(UNDER * pow(float(T.v.music), 1.6) * (1.0 - .35 * hush) * (1.0 - A.sfx.dip) * (.55 if A.twin_t >= 0 and not A.twin_hit else 1.0), maxf(hush, under)); _breeze(dt, fight)
+
+## The island itself: louder when nothing else is going on.
+func _breeze(dt: float, fight: bool) -> void:
+	var to: String = AIR.get(A.world.look, "") if A.mode != "test" or A.has_meta("music") else ""
+	if to != air:
+		if air in on: _stop(air)
+		air = to; if to != "": _start(to); on[to].to = 1.0
+	if air == "" or not air in on: return
+	var p: Dictionary = on[air]; p.gain = move_toward(p.gain, (.45 if fight else 1.0) * (1.0 - .5 * hush), dt / 1.5); _level(air, "a", p.gain * BREEZE * float(T.v.sound) * (1.0 - .6 * A.sfx.dip))
 
 func _stream(id: String, k: String) -> AudioStreamOggVorbis: var s: AudioStreamOggVorbis = load("res://music/%s_%s.ogg" % [id, k]); return s
 func _start(id: String) -> void:
@@ -59,7 +75,7 @@ func _start(id: String) -> void:
 	if web: web.start(id, layers(id), float(LONG[id]) / 44100.0); return
 	var all := AudioStreamSynchronized.new(); all.stream_count = p.vol.size(); var i := 0
 	for k: String in p.vol: var s := _stream(id, k); s.loop = true; all.set_sync_stream(i, s); all.set_sync_stream_volume(i, -60.0); i += 1
-	p.all = all; p.player = AudioStreamPlayer.new(); add_child(p.player); p.player.bus = "Music"; p.player.stream = all; p.player.play()
+	p.all = all; p.player = AudioStreamPlayer.new(); add_child(p.player); p.player.bus = "Music" if not id.begins_with("air") else "Master"; p.player.stream = all; p.player.play()
 func _stop(id: String) -> void:
 	if web: web.stop(id)
 	else: on[id].player.queue_free()

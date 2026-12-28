@@ -15,12 +15,12 @@ func airborne() -> bool: return up() and not under
 
 func _dig() -> void:
 	if tangled > 0 or ball.size(): return
-	under = true; state = MOVE; st = 0; marks = 0; lost = 0; A.fx.puff(pos, 9); A.fx.chips(pos, 8, LOOKS.mole[2], 6); A.fx.cracks(pos, 1.3, AMBER, 1.0); A.sfx.play("dig", .7)
+	under = true; state = MOVE; st = 0; marks = 0; lost = 0; A.fx.puff(pos, 9); A.fx.chips(pos, 8, LOOKS.mole[2], 6); A.fx.cracks(pos, 1.3, AMBER, 1.0); A.sfx.at(pos, "dig", .7)
 
 ## Dug out by a blast on the floor.
 func tremor(p: Vector3, reach: float) -> void:
 	if not under or gone or Vector2(p.x - pos.x, p.z - pos.z).length() > reach + r: return
-	under = false; _calm(); state = MOVE; st = 0; wait = 2.6; daze(1.7); A.sfx.play("crack", .8, 1.2); A.fx.chips(pos, 14, LOOKS.mole[2], 9); A.did("dug", pos)
+	under = false; _calm(); state = MOVE; st = 0; wait = 2.6; daze(1.7); A.sfx.at(pos, "crack", .8, 1.2); A.fx.chips(pos, 14, LOOKS.mole[2], 9); A.did("dug", pos)
 
 func _think(dt: float) -> void:
 	var d: Vector3 = A.fam.prey(self) - pos; d.y = 0; var far := d.length(); var to := d.normalized() if far > .01 else facing; wait -= dt; _shown = Vector3.ZERO; var same: bool = A.ground(pos) == A.ground(A.kit.last_safe)
@@ -35,12 +35,12 @@ func _think(dt: float) -> void:
 				if lost > .8: lost = 0; pos = _by_you(to); A.fx.puff(pos, 6)
 				return
 			_turn(to, dt, 9); _go(facing * minf(1, st * 3), dt); step_t -= dt
-			if step_t <= 0: step_t = .11; A.fx.puff(pos, 2, Color(.70, .62, .62), 2.0); A.fx.chips(pos, 2, Color(.36, .32, .42), 4, Vector3.ZERO, .13); A.fx.cracks(pos, .75, AMBER, .8); A.sfx.play("dig", .18, 1.4, .2, .09)
+			if step_t <= 0: step_t = .11; A.fx.puff(pos, 2, Color(.70, .62, .62), 2.0); A.fx.chips(pos, 2, Color(.36, .32, .42), 4, Vector3.ZERO, .13); A.fx.cracks(pos, .75, AMBER, .8); A.sfx.at(pos, "dig", .18, 1.4, .2, .09)
 			if st > .5 and (far < 1.2 or st > 2.6 and far < 4 or st > 4.2) and A.may_attack(self): _begin(.80); warned = A.fx.warn_circle(pos, REACH, .80 * T.v.warn)
 		WARN:
 			if st >= wait_for:
 				state = STRIKE; st = 0; warned = []; under = false; facing = to; again += 1
-				A.fx.chips(pos, 18, Color(.36, .32, .42), 10, Vector3.ZERO, .24); A.fx.puff(pos, 14, Color(.80, .74, .74), 6); A.fx.cracks(pos, REACH, Fx.PINK, 1.2); A.fx.ring(pos, REACH * 1.15, Fx.PINK, .26); A.sfx.play("slam", .8, 1.25); A.kick(Vector3(0, 0, .22)); rig.squash(1); _touch(REACH - r - .2)
+				A.fx.chips(pos, 18, Color(.36, .32, .42), 10, Vector3.ZERO, .24); A.fx.puff(pos, 14, Color(.80, .74, .74), 6); A.fx.cracks(pos, REACH, Fx.PINK, 1.2); A.fx.ring(pos, REACH * 1.15, Fx.PINK, .26); A.sfx.at(pos, "slam", .8, 1.25); A.kick(Vector3(0, 0, .22)); rig.squash(1); _touch(REACH - r - .2)
 				if A.run_.hard() >= 2: for i in 6: _spit(facing.rotated(Vector3.UP, TAU * (i + .5) / 6), false)
 		STRIKE:
 			hop = 1.7 * sin(minf(1, st / .40) * PI)

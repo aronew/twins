@@ -25,17 +25,17 @@ func _think(dt: float) -> void:
 		MOVE:
 			_turn(to, dt, 4); var go := to * clampf((far - 8.5) * .4, -1, 1) + to.cross(Vector3.UP) * orbit * .5; if not A.on_screen(pos): go = to
 			_go(go.limit_length(1), dt)
-			if wait <= 0 and far < 13 and A.may_attack(self): way = 1.0 if randf() < .5 else -1.0; done = {}; _begin(1.0); A.sfx.play("charge", .5, 1.5)
+			if wait <= 0 and far < 13 and A.may_attack(self): way = 1.0 if randf() < .5 else -1.0; done = {}; _begin(1.0); A.sfx.at(pos, "charge", .5, 1.5)
 		WARN:
 			if st < wait_for * .6: _turn(to.rotated(Vector3.UP, SIDE * way), dt, 7)   # it starts beside you, never on you
 			aim = facing; end = _far(facing)
-			if st >= wait_for: state = STRIKE; st = 0; A.sfx.play("ray", .7, 1.6); A.kick(-facing * .12)
+			if st >= wait_for: state = STRIKE; st = 0; A.sfx.at(pos, "ray", .7, 1.6); A.kick(-facing * .12)
 		STRIKE:
-			_turn(to, dt, RATE * clampf(st * 3.0, 0, 1)); aim = facing; end = _far(facing); hiss -= dt; if hiss <= 0: hiss = .13; A.sfx.play("beam", .7, .8, .03); A.fx.burst(end + Vector3(0, .3, 0), 5, Fx.PINK, 9, -facing, .06)
+			_turn(to, dt, RATE * clampf(st * 3.0, 0, 1)); aim = facing; end = _far(facing); hiss -= dt; if hiss <= 0: hiss = .13; A.sfx.at(pos, "beam", .7, .8, .03); A.fx.burst(end + Vector3(0, .3, 0), 5, Fx.PINK, 9, -facing, .06)
 			if A.kit.can_be_hit() and A.kit.pos.y < 1.2 and A.off_line(A.kit.pos, pos + facing * r, end) < .38: A.kit.hurt(A.kit.pos - facing)
 			for f: Node3D in A.foes.duplicate():
 				if f == self or f.gone or f.waiting() or f.up() or done.has(f.get_instance_id()) or A.off_line(f.pos, pos + facing * r, end) > f.r + .20: continue
-				done[f.get_instance_id()] = true; f.hurt(110, "bowl", pos, "bowl"); A.fx.star(f.center(), 1.5, Fx.GOLD, .12); A.fx.burst(f.center(), 10, Fx.GOLD, 13, facing); A.sfx.play("cut", .8, 1.2); A.did("beamed", f.pos); A.score(1); if f.gone: continue
+				done[f.get_instance_id()] = true; f.hurt(110, "bowl", pos, "bowl"); A.fx.star(f.center(), 1.5, Fx.GOLD, .12); A.fx.burst(f.center(), 10, Fx.GOLD, 13, facing); A.sfx.at(pos, "cut", .8, 1.2); A.did("beamed", f.pos); A.score(1); if f.gone: continue
 				f.push(facing * 6); f.stun(.3)
 			if state == STRIKE and st > HOLD: _rest(randf_range(2.4, 3.4)); ray.visible = false
 		REST: _turn(to, dt, 3); if st > .4: state = MOVE; st = 0

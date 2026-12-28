@@ -28,10 +28,10 @@ func strike(f: Node3D, p: Vector3, d: Vector3, dmg: float, from: Vector3, who: S
 	if not f.hurt(dmg, "loaded" if hot else "shot", from, who): return false
 	var small: bool = gun == "hum" or gun == "beam"; var c: Color = Fx.GOLD if hot else Fx.CYAN if who == "kit" else A.echo.HUE
 	if not small or randf() < .35: A.fx.burst(p, 9 if hot else 4 if gun != "long" else 14, c, 15 if hot or gun == "long" else 11, d, .06 if hot else .045); A.fx.bleed(p, 0.0 if f.dry else 5.0 if hot or gun == "long" else 1.6, d, 7.5, .055)
-	if hot and not small: A.power.boom(p, .85, 3.0, .5)
+	if hot and not small: A.power.boom(p, .85, 3.0, .25)
 	elif not small or randf() < .5: A.fx.star(p, .8 if not small else .5, c, .07)
-	A.sfx.play("tick", .55 if not small else .32, 1.0, .12, .03)
-	if hot and not small: f.fling(d * T.v.load_push); A.sfx.play("kick", .5, 1.3)
+	A.sfx.hit(f, small, hot, who)
+	if hot and not small: f.fling(d * T.v.load_push)
 	else: f.push(d * float(A.armory.PUSH.get(gun, .45)))
 	f.lift(); A.deck.shot_hit(f, p, d, dmg, who, hot, jumped, gun); return true
 
@@ -80,7 +80,7 @@ func step(dt: float, foe_dt: float) -> void:
 				elif f.pos.y > .4 and dx * dx + dz * dz < 9: b[0].y = lerpf(b[0].y, f.pos.y + f.r * .8, minf(1, dt * 24))
 		if not dead:
 			for e: Array in theirs:
-				if e[3] == 1 and b[0].distance_squared_to(Vector3(e[0].x, b[0].y, e[0].z)) < .30: dead = true; e[4] -= 1; A.fx.burst(e[0], 3, Fx.WHITE, 4); A.sfx.play("clang", .3, 1.4); break
+				if e[3] == 1 and b[0].distance_squared_to(Vector3(e[0].x, b[0].y, e[0].z)) < .30: dead = true; e[4] -= 1; A.fx.burst(e[0], 3, Fx.WHITE, 4); A.sfx.at(e[0], "hard", .7, 1.4); break
 		if dead: mine[i] = mine[-1]; mine.pop_back()
 		i -= 1
 	i = theirs.size() - 1
@@ -93,7 +93,7 @@ func step(dt: float, foe_dt: float) -> void:
 			if w.size() == 2 and e[0].y < 1.6 and Vector2(e[0].x - w[0].x, e[0].z - w[0].z).length() < w[1] + .08: dead = true; A.fx.burst(e[0], 3, Fx.PINK, 3)
 		if e[3] == 4:
 			for f: Node3D in A.foes:
-				if not f.gone and not f.waiting() and Vector2(e[0].x - f.pos.x, e[0].z - f.pos.z).length() < f.r + .3: dead = true; f.hurt(70 if not e[7] else 160, "slam", e[0] - e[1], "kit"); f.push(e[1].normalized() * 8); A.fx.star(e[0], 1.4, Fx.WHITE); A.fx.burst(e[0], 14, Fx.CYAN, 17, e[1].normalized()); A.sfx.play("cut", .8, 1.3); break
+				if not f.gone and not f.waiting() and Vector2(e[0].x - f.pos.x, e[0].z - f.pos.z).length() < f.r + .3: dead = true; f.hurt(70 if not e[7] else 160, "slam", e[0] - e[1], "kit"); f.push(e[1].normalized() * 8); A.fx.star(e[0], 1.4, Fx.WHITE); A.fx.burst(e[0], 14, Fx.CYAN, 17, e[1].normalized()); A.sfx.at(e[0], "cut", .8, 1.3); break
 		elif not dead:
 			var d := Vector2(e[0].x - kit.pos.x, e[0].z - kit.pos.z).length()
 			if echo.on and A.style == "bounce" and e[3] == 1 and Vector2(e[0].x - echo.pos.x, e[0].z - echo.pos.z).length() < 1.0: _send_back(e, echo.pos); echo.ping(e[1].normalized())

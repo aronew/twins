@@ -9,7 +9,7 @@ func _down() -> void: if aloft: aloft = false; vy = 0; hop = 0
 func launch(v: float) -> bool: _down(); return super(v * .7)
 func spike(land: Vector3, dmg := 80.0) -> void: _down(); super(land, dmg)
 func daze(t: float) -> void:
-	if aloft: A.sfx.play("fall", .5, 1.6); A.did("shot_down", pos)
+	if aloft: A.sfx.at(pos, "fall", .5, 1.6); A.did("shot_down", pos)
 	_down(); super(t)
 func hang(t: float) -> void:
 	if aloft: stunned = maxf(stunned, t); _calm()
@@ -36,8 +36,8 @@ func _think(dt: float) -> void:
 		MOVE:
 			if low > 0: _turn(to, dt, 2); _go(facing * .15, dt); return
 			var goal: Vector3 = A.fam.prey(self) - to.rotated(Vector3.UP, orbit * .7) * 6.8; goal.y = pos.y; var go := goal - pos; _go(go.limit_length(1), dt); _turn(go if go.length() > 1.5 else to, dt, 5)
-			if wait <= 0 and far > 3.5 and far < 11 and A.may_attack(self): facing = to; _begin(.85); warned = A.fx.warn_lane(pos * Vector3(1, 0, 1), to, 12.5, 1.7, .85 * T.v.warn); A.sfx.play("draw", .35, 1.7)
-		WARN: if st >= wait_for: state = STRIKE; st = 0; warned = []; aim = facing; A.sfx.play("dash", .8, 1.3)
+			if wait <= 0 and far > 3.5 and far < 11 and A.may_attack(self): facing = to; _begin(.85); warned = A.fx.warn_lane(pos * Vector3(1, 0, 1), to, 12.5, 1.7, .85 * T.v.warn); A.sfx.at(pos, "draw", .35, 1.7)
+		WARN: if st >= wait_for: state = STRIKE; st = 0; warned = []; aim = facing; A.sfx.at(pos, "dash", .8, 1.3)
 		STRIKE:
 			pos += aim * 21.0 * dt; _shown = aim * 12; trail -= dt; if st > .05: _touch(.42)
 			if trail <= 0: trail = .03; A.fx.line(center() - aim * 1.8, center(), 1.0, Fx.PINK, .16, 7)

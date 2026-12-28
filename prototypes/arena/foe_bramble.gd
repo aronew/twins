@@ -55,16 +55,16 @@ func _reach(from: Vector3, d: Vector3) -> Vector3:
 		p = q
 	return p
 func _aim(t: float) -> void:
-	var d := _kit() + Vector3(A.kit.vel.x, 0, A.kit.vel.z) * .12 - pos; d.y = 0; way = d.normalized() if d.length() > .5 else facing; end_ = _reach(pos, way); wait_for = t * T.v.warn; warned = A.fx.warn_lane(pos, way, maxf(pos.distance_to(end_) + WIDE, 3.0), WIDE * 2.0, wait_for); A.sfx.play("warn", .9, .7); st = 0; leg = 1
+	var d := _kit() + Vector3(A.kit.vel.x, 0, A.kit.vel.z) * .12 - pos; d.y = 0; way = d.normalized() if d.length() > .5 else facing; end_ = _reach(pos, way); wait_for = t * T.v.warn; warned = A.fx.warn_lane(pos, way, maxf(pos.distance_to(end_) + WIDE, 3.0), WIDE * 2.0, wait_for); A.sfx.at(pos, "warn", .9, .7); st = 0; leg = 1
 
 func _spin(dt: float) -> void:
 	match leg:
 		0:
-			if tick == 0: tick = 1; left = 3 if not angry else 4; A.sfx.play("draw", .8, .6); _say("spin", "Get a rock between you", "It spins into it and lands on its back")
+			if tick == 0: tick = 1; left = 3 if not angry else 4; A.sfx.at(pos, "draw", .8, .6); _say("spin", "Get a rock between you", "It spins into it and lands on its back")
 			if st > .30: _aim(.80)
 		1:
 			turned += dt * (6 + 22 * st / wait_for); if st > .1 and fmod(st, .12) < dt: A.fx.puff(pos - way * 1.6, 2, Color(.80, .74, .60), 4)
-			if st >= wait_for: warned = []; leg = 2; st = 0; going = 0; A.sfx.play("dash", 1.0, .5); A.sfx.play("swing3", .8, .5); A.kick(way * .2)
+			if st >= wait_for: warned = []; leg = 2; st = 0; going = 0; A.sfx.at(pos, "dash", 1.0, .5); A.sfx.at(pos, "swing3", .8, .5); A.kick(way * .2)
 		2:
 			turned += dt * 30; var p: Vector3 = pos + way * FAST * (1.0 if not angry else 1.12) * T.v.foe_speed * dt; _shown = way * 8; going += dt; if fmod(now, .05) < dt: A.fx.puff(pos - way * 1.4, 2, Color(.80, .74, .60), 5)
 			if fmod(now, .07) < dt: A.fx.burst(pos + Vector3(0, .15, 0), 3, Fx.GOLD, 12, -way, .06)
@@ -78,12 +78,12 @@ func _spin(dt: float) -> void:
 		4:   # out of breath, it wobbles, and over it goes
 			turned += dt * maxf(3, 20 - st * 34); if st > .55: _flip_over(2.8)
 func _crash(b: Array, rock: bool) -> void:
-	left -= 1; A.kick(way * .4); A.rumble(.7, .15); A.sfx.play("slam", .9, .9 if not rock else .7); A.fx.puff(pos + way * WIDE, 12, Color(.80, .74, .60), 7); rig.squash(.7); leg = 3 if left > 0 else 4; st = 0
+	left -= 1; A.kick(way * .4); A.rumble(.7, .15); A.sfx.at(pos, "slam", .9, .9 if not rock else .7); A.fx.puff(pos + way * WIDE, 12, Color(.80, .74, .60), 7); rig.squash(.7); leg = 3 if left > 0 else 4; st = 0
 	if not rock: A.fx.chips(pos + way * WIDE, 8, Body.ROCK, 7, -way, .2); return
-	var at: Vector3 = b[0] + (pos - (b[0] as Vector3)).normalized() * float(b[1]); A.fx.star(at + Vector3(0, 1, 0), 2.4, Fx.WHITE, .14); A.fx.burst(at + Vector3(0, 1, 0), 30, Fx.GOLD, 18, -way, .08); A.fx.chips(at + Vector3(0, 1, 0), 16, Body.ROCK, 9, -way, .26); A.sfx.play("crack", 1.0, .9); A.freeze(.07, true); A.punch = 1.3; A.score(2); pos = _room(pos - way * .8, 1.7); _flip_over(4.0)
+	var at: Vector3 = b[0] + (pos - (b[0] as Vector3)).normalized() * float(b[1]); A.fx.star(at + Vector3(0, 1, 0), 2.4, Fx.WHITE, .14); A.fx.burst(at + Vector3(0, 1, 0), 30, Fx.GOLD, 18, -way, .08); A.fx.chips(at + Vector3(0, 1, 0), 16, Body.ROCK, 9, -way, .26); A.sfx.at(pos, "crack", 1.0, .9); A.freeze(.07, true); A.punch = 1.3; A.score(2); pos = _room(pos - way * .8, 1.7); _flip_over(4.0)
 
 func _flip_over(t: float) -> void:
-	_begin_("flipped"); var k := _kit() - pos; var a := clampf(atan2(k.x, k.z), -.75, .75); facing = Vector3(sin(a), 0, cos(a)); turned = 0; _open_up(t); A.fx.puff(pos, 18, Color(.80, .74, .60), 7); A.sfx.play("slam", .9, .8); A.sfx.play("growl", .7, 1.4); A.kick(Vector3(0, 0, .35)); _say("open", "Its belly is gold", "Hit it. From both sides at once is best", true)
+	_begin_("flipped"); var k := _kit() - pos; var a := clampf(atan2(k.x, k.z), -.75, .75); facing = Vector3(sin(a), 0, cos(a)); turned = 0; _open_up(t); A.fx.puff(pos, 18, Color(.80, .74, .60), 7); A.sfx.at(pos, "slam", .9, .8); A.sfx.at(pos, "growl", .7, 1.4); A.kick(Vector3(0, 0, .35)); _say("open", "Its belly is gold", "Hit it. From both sides at once is best", true)
 func _on_its_back(_dt: float) -> void: if open_t <= 0: _begin_("rise")
 
 # --- stomp and shake
@@ -91,7 +91,7 @@ func _on_its_back(_dt: float) -> void: if open_t <= 0: _begin_("rise")
 func _stomp(dt: float) -> void:
 	match leg:
 		0:
-			tick += 1; leg = 1; st = 0; wait_for = (.95 if tick <= 1 else .60) * T.v.warn; goal = pos; goal.y = 0; warned = A.fx.warn_circle(goal, 3.4, wait_for); A.sfx.play("warn", .9, .55); A.sfx.play("growl", .8, .8)
+			tick += 1; leg = 1; st = 0; wait_for = (.95 if tick <= 1 else .60) * T.v.warn; goal = pos; goal.y = 0; warned = A.fx.warn_circle(goal, 3.4, wait_for); A.sfx.at(pos, "warn", .9, .55); A.sfx.at(pos, "growl", .8, .8)
 		1:
 			_look(_kit(), dt, .8)
 			if st >= wait_for:
@@ -103,12 +103,12 @@ func _stomp(dt: float) -> void:
 
 func _petals(n: int, fast: float) -> void:
 	var o := randf() * TAU; for i in n: var a := o + TAU * i / n; A.shots.rain(center() + Vector3(0, 2.4, 0) + Vector3(cos(a), 0, sin(a)) * 1.3, Vector3(cos(a), 0, sin(a)), fast, self)
-	A.sfx.play("foe", .7, .8)
+	A.sfx.at(pos, "foe", .7, .8)
 func _shake(dt: float) -> void:
 	_look(_kit(), dt, .6)
 	match leg:
 		0:
-			rig.sway = 1.0; if tick == 0: tick = 1; A.sfx.play("warn", .8, 1.2); A.sfx.play("dig", .8, 1.2)
+			rig.sway = 1.0; if tick == 0: tick = 1; A.sfx.at(pos, "warn", .8, 1.2); A.sfx.at(pos, "dig", .8, 1.2)
 			if st > .70 * T.v.warn: leg = 1; st = 0; tick = 0
 		1:
 			if st > tick * .46: tick += 1; _petals(14 if not angry else 18, .80); A.fx.chips(center() + Vector3(0, 2.6, 0), 10, Body.LEAF, 6, Vector3.ZERO, .16); A.kick(Vector3(.1, 0, 0)); rig.jolt(facing, 3)
@@ -118,26 +118,26 @@ func _shake(dt: float) -> void:
 # --- coming, getting up, and losing its leaves
 
 func _get_up(_dt: float) -> void:
-	if leg == 0: leg = 1; A.sfx.play("growl", .8, 1.1)
-	if leg == 1 and st > .35: leg = 2; _blow_back(8); A.fx.ring(pos, 4.5, Fx.WHITE, .35); A.sfx.play("land", 1.0, .6); A.fx.puff(pos, 14, Color(.80, .74, .60), 6)
+	if leg == 0: leg = 1; A.sfx.at(pos, "growl", .8, 1.1)
+	if leg == 1 and st > .35: leg = 2; _blow_back(8); A.fx.ring(pos, 4.5, Fx.WHITE, .35); A.sfx.at(pos, "land", 1.0, .6); A.fx.puff(pos, 14, Color(.80, .74, .60), 6)
 	if st > .6: _over(.45)
 func _burst(_dt: float) -> void:
 	rig.sway = 1.0; shake = .08
-	if leg == 0: leg = 1; A.sfx.play("roar", .9, 1.2)
+	if leg == 0: leg = 1; A.sfx.at(pos, "roar", .9, 1.2)
 	if leg == 1 and st > .55: leg = 2; rig.bare(true); _blow_back(11); A.fx.chips(center() + Vector3(0, 3, 0), 46, Body.LEAF, 11, Vector3.ZERO, .24); A.fx.chips(center() + Vector3(0, 3, 0), 26, Body.LEAF2, 9, Vector3.ZERO, .18); A.fx.ring(pos, 7, Body.LEAF2, .5); _petals(18, .75); A.punch = 1.2; A.kick(Vector3(.2, 0, .3)); A.rumble(.8, .3)
 	if st > 1.2: rig.sway = 0; order = 0; _over(.35)
 ## It comes spinning out of the sky, and looks up.
 func _arrive(dt: float) -> void:
 	if idle: return
-	if leg == 0: leg = 1; A.sfx.play("fall", 1.0, .7); way = Vector3(1, 0, .25).normalized()
+	if leg == 0: leg = 1; A.sfx.at(pos, "fall", 1.0, .7); way = Vector3(1, 0, .25).normalized()
 	if leg == 1:
 		var k := clampf(st / .80, 0, 1); turned += dt * 26; pos = home - way * 26.0 * (1 - k) + Vector3(0, 13.0 * (1 - k * k), 0)
 		if k >= 1: leg = 2; pos = home; turned = 0; rig.squash(1.0); A.kit.safe = maxf(A.kit.safe, .4); _thump(home, 3.0, 1.2, false); _blow_back(9)
 	_look(_kit(), dt, 3.0)
-	if leg == 2 and st > 1.30: leg = 3; A.sfx.play("roar", 1.0, 1.25); A.rumble(.6, .5)
+	if leg == 2 and st > 1.30: leg = 3; A.sfx.at(pos, "roar", 1.0, 1.25); A.rumble(.6, .5)
 	if leg == 3: A.lines = maxf(A.lines, .4); A.line_at = pos + Vector3(0, 2, 0)
 	if st > 2.2: cool = .5; _begin_("walk")
-func _foot(_i: int, p: Vector3) -> void: A.fx.puff(p, 3, Color(.80, .74, .60), 3); A.sfx.play("land", .5, .5, .08, .05); A.kick(Vector3(0, 0, .04))
+func _foot(_i: int, p: Vector3) -> void: A.fx.puff(p, 3, Color(.80, .74, .60), 3); A.sfx.at(pos, "land", .5, .5, .08, .05); A.kick(Vector3(0, 0, .04))
 
 func show_body(dt: float) -> void:
 	if not _show(dt): return

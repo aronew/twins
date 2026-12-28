@@ -135,7 +135,7 @@ func _burst_ice(at: Vector3, r: float, size: float) -> void:
 func boom(p: Vector3, size: float, hue := 0.0, loud := 1.0) -> void:
 	var z: Vector3 = A.cam.global_basis.z; var c: Color = [tone(), A.echo.HUE, Fx.CYAN, Fx.GOLD][int(hue)]
 	put(1, Transform3D(_facing(size * 1.25), p + z * size * 1.6), .24 + size * .06, hue)   # near enough to the camera that the floor does not cut it off
-	A.fx.star(p, size * .8, Fx.WHITE, .08); A.fx.burst(p, int(10 + size * 8), c, 10 + size * 6, Vector3.ZERO, .07, 7); A.fx.light(p, c, 2.5 + size * 2, .18, 5 + size * 3); A.kick(Vector3(randf() - .5, 0, .8) * .10 * size); A.sfx.play("boom", .55 * loud + size * .15, 1.35 - size * .18, .08, .05)
+	A.fx.star(p, size * .8, Fx.WHITE, .08); A.fx.burst(p, int(10 + size * 8), c, 10 + size * 6, Vector3.ZERO, .07, 7); A.fx.light(p, c, 2.5 + size * 2, .18, 5 + size * 3); A.kick(Vector3(randf() - .5, 0, .8) * .10 * size); A.sfx.at(p, "boom", .55 * loud + size * loud * .15, 1.35 - size * .18, .08, .05)
 	if size > 1.2: A.fx.ring(Vector3(p.x, 0, p.z), size * 1.7, c, .28)
 
 func muzzle(m: Vector3, d: Vector3, size: float, hue: float) -> void:

@@ -55,7 +55,7 @@ func struck(p: Node3D, dmg: float, how: String, from: Vector3, who: String) -> b
 	if who == "kit" or who == "echo": dmg *= A.deck.harder(how, who)
 	if not how in ALONE and p._cross(who, to_it):
 		dmg *= T.v.cross_dmg
-		if p == core and now - both_t > .16 and open_t > 0: both_t = now; both += 1; A.fx.burst(rig.core_at(), 10, Fx.GOLD, 15, facing, .07); A.sfx.play("mark", .7, .8 + both * .12, 0.0, .02); if both >= need: beaten = true
+		if p == core and now - both_t > .16 and open_t > 0: both_t = now; both += 1; A.fx.burst(rig.core_at(), 10, Fx.GOLD, 15, facing, .07); A.sfx.at(pos, "mark", .7, .8 + both * .12, 0.0, .02); if both >= need: beaten = true
 	dmg *= k
 	if not how in ["shot", "loaded", "thread"]:   # one swing or one blast can reach several pieces of it: only the best of them counts
 		var key := how + who; var was: Array = blow.get(key, [-9.0, 0.0]); if A.real - float(was[0]) < .07: var more := maxf(0, dmg - float(was[1])); blow[key] = [was[0], maxf(dmg, was[1])]; dmg = more
@@ -67,18 +67,18 @@ func struck(p: Node3D, dmg: float, how: String, from: Vector3, who: String) -> b
 	if how in QUIET: return true
 	var at: Vector3 = p.center() if p != core else rig.core_at()
 	if k < .5 and not blade and how != "slam" and how != "nova" and how != "twin":   # off the armour
-		if ping <= 0: ping = .07; A.sfx.play("clang", .38, 1.25, .10, .05); A.fx.burst(at - away * (p.r * .8), 3, Color(.75, .85, .95), 11, -away, .045); A.fx.star(at - away * p.r, .55, Fx.WHITE, .06)
+		if ping <= 0: ping = .07; A.sfx.at(pos, "hard", .9, 1.1, .10, .05); A.fx.burst(at - away * (p.r * .8), 3, Color(.75, .85, .95), 11, -away, .045); A.fx.star(at - away * p.r, .55, Fx.WHITE, .06)
 		return false
 	rig.flash((.16 if how == "shot" else .30) if k >= 1 else .10, Color(1.0, .93, .72) if p == core else Color(.75, .93, 1.0)); rig.jolt(away, 1.2 if how == "shot" else 4.0); A.landed()
-	if p == core: A.fx.burst(at, 4 if how == "shot" else 12, Fx.GOLD, 14, -away, .06); A.sfx.play("daze" if how != "shot" else "tick", .5, 1.5, .1, .05)
-	elif k < .5: A.sfx.play("clang", .7, .8, .08, .05); A.fx.burst(at - away * p.r * .7, 6, Fx.GOLD, 12, -away, .05)
+	if p == core: A.fx.burst(at, 4 if how == "shot" else 12, Fx.GOLD, 14, -away, .06); A.sfx.at(pos, "daze" if how != "shot" else "hit", .6, 1.2, .1, .05)
+	elif k < .5: A.sfx.at(pos, "clang", .7, .8, .08, .05); A.fx.burst(at - away * p.r * .7, 6, Fx.GOLD, 12, -away, .05)
 	return true
 
 ## A crystal takes whatever you give it. Broken, its pieces fly into the beast.
 func _chip(c: Node3D, dmg: float, how: String, from: Vector3, who: String) -> bool:
 	if who == "kit" or who == "echo": dmg *= A.deck.harder(how, who)
 	var away: Vector3 = c.pos - from; away.y = 0; away = away.normalized() if away.length() > .01 else facing; c.hp -= dmg; A.count(how, who, dmg); c.rig.flash(.4); c.rig.squash(.4); A.fx.chips(c.center(), 2 if how == "shot" else 6, ICY, 6, away, .13); if how != "after": A.landed()
-	if ping <= 0: ping = .05; A.sfx.play("mark", .8, .7, .1, .03)
+	if ping <= 0: ping = .05; A.sfx.at(pos, "mark", .8, .7, .1, .03)
 	if c.hp <= 0: _smash(c, away)
 	return true
 func daze(_t: float) -> void: pass
@@ -121,7 +121,7 @@ func _say(id: String, what: String, how: String, now_ := false) -> void: if A.mo
 ## Something very heavy hits the floor.
 func _thump(p: Vector3, size: float, loud: float, ring := true) -> void:
 	A.fx.cracks(p, size * 1.35, Fx.PINK, 2.4); A.fx.ring(p, size * 1.5, Fx.WHITE, .30); A.fx.puff(p, int(16 * loud), Color(.80, .72, .92), 7); A.fx.chips(p, int(22 * loud), Color(.45, .36, .55), 9, Vector3.ZERO, .30); A.fx.burst(p + Vector3(0, .1, 0), int(26 * loud), Fx.PINK, 17, Vector3.ZERO, .08, 7); A.fx.light(p, Fx.PINK, 6, .25, 10)
-	A.sfx.play("meteor", .95 * loud, .85); A.sfx.play("slam", .8, .7); A.kick(Vector3(0, 0, .55 * loud)); A.freeze(.05, true); A.rumble(1, .25); A.punch = maxf(A.punch, .9 * loud); rig.jolt(Vector3.BACK, 5)
+	A.sfx.at(pos, "meteor", .95 * loud, .85); A.sfx.at(pos, "slam", .8, .7); A.kick(Vector3(0, 0, .55 * loud)); A.freeze(.05, true); A.rumble(1, .25); A.punch = maxf(A.punch, .9 * loud); rig.jolt(Vector3.BACK, 5)
 	if _kit().distance_to(p) < size + .15 and A.kit.pos.y < .7: A.kit.hurt(p)
 	if ring and waves.size() < 6: var m := _flat(14, true); waves.append([p, size * .75, 9.0 if not angry else 10.0, false, m]); m.visible = true; if place.size(): var q: Array = place; m.material_override.set_shader_parameter("isle", Vector4(q[0].x, q[0].y, q[1], q[2])); m.material_override.set_shader_parameter("turn", q[3] * .3)
 	elif waves.size() and waves[-1][4].visible: _on_land(waves[-1][4])
@@ -158,7 +158,7 @@ func _throw_plates() -> void:
 func _fly(dt: float) -> void:
 	for i in range(darts.size() - 1, -1, -1):   # pieces of a crystal, on their way into the beast
 		var q: Array = darts[i]; q[3] += dt / .34; var k: float = clampf(q[3], 0, 1); var to: Vector3 = rig.core_at(); var p: Vector3 = (q[1] as Vector3).lerp(q[2], minf(1, k * 3)).lerp(to, k * k); var d: Vector3 = to - p; q[0].global_transform = Transform3D(Basis(Quaternion(Vector3.UP, d.normalized())) if d.length() > .1 else Basis(), p)
-		if k >= 1: q[0].queue_free(); darts.remove_at(i); A.fx.star(to, 1.5, ICY, .10); A.fx.chips(to, 4, ICY, 7, facing, .16); A.fx.burst(to, 6, ICY, 14, facing); rig.flash(.3); rig.jolt(-facing, 3); A.sfx.play("cut", .6, 1.3, .1, .03); if act != "dying": hp = maxf(1, hp - full * .008)
+		if k >= 1: q[0].queue_free(); darts.remove_at(i); A.fx.star(to, 1.5, ICY, .10); A.fx.chips(to, 4, ICY, 7, facing, .16); A.fx.burst(to, 6, ICY, 14, facing); rig.flash(.3); rig.jolt(-facing, 3); A.sfx.at(pos, "cut", .6, 1.3, .1, .03); if act != "dying": hp = maxf(1, hp - full * .008)
 	for i in range(bitsof.size() - 1, -1, -1):
 		var q: Array = bitsof[i]; q[3] += dt; q[1] += Vector3(0, -26 * dt, 0); var t: Transform3D = q[0].global_transform; var c: Vector3 = t * (q[4] as Vector3); var b := Basis(q[2], dt * 7) * t.basis; if q[3] > .7: b = b.scaled(Vector3.ONE * maxf(.05, 1 - dt * 7))
 		c += (q[1] as Vector3) * dt; q[0].global_transform = Transform3D(b, c - b * (q[4] as Vector3)); if q[3] > 1.3: q[0].queue_free(); bitsof.remove_at(i)

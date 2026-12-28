@@ -56,7 +56,9 @@ Press Tab. The game waits while you drag the sliders, and your numbers are kept.
 | `hero.gd` | Kit and Echo's body: every pose and swing, worked out in code |
 | `rig.gd` | Shared body parts, and the enemies' bodies |
 | `fx.gd` | Slashes, shockwaves, sparks, blood, scars on the floor, enemies coming apart |
-| `sfx.gd`, `hud.gd` | Sounds, and screen text |
+| `sfx.gd`, `sounds/` | Who may make a sound, when and from where, and the sounds themselves |
+| `sounds/make/` | The raw takes, and the code that builds the sounds from them |
+| `hud.gd` | Screen text |
 | `music.gd`, `music/` | Which music plays when, and the music itself |
 | `music/make/` | The code that wrote and rendered the music |
 | `floor.gdshaderinc`, `ground.gdshader`, `carpet.gdshader` | The floor: where it is grass, bare earth or stone, and the blades that grow on it |
@@ -66,7 +68,24 @@ Press Tab. The game waits while you drag the sliders, and your numbers are kept.
 | `canopy.gdshader`, `pool.gdshader` | Branches that only show as a shadow, and the light under each twin |
 | other `*.gdshader` | The rest of the look: toon light, outlines, slashes, energy, blood, sky, clouds, glass, impact frames |
 
-The sounds are made by code as stand-ins. If a computer can't keep up, the glow, the lens effects, the brush strokes on the rock, the mist, the snow and over half of the grass switch themselves off. If that is not enough, the 3D is drawn a little coarser while text stays sharp. A slider can force the glow and lens effects on or off.
+If a computer can't keep up, the glow, the lens effects, the brush strokes on the rock, the mist, the snow and over half of the grass switch themselves off. If that is not enough, the 3D is drawn a little coarser while text stays sharp. A slider can force the glow and lens effects on or off.
+
+## Sound
+
+The first fight has real sounds: guns, bullet hits, the sword, dashes, steps on grass, enemies, the super, and the wind and birds of the meadow. The guns, enemies and bosses of later levels still have stand-ins made from maths.
+
+- **Several takes of each.** The same one never comes twice in a row. A sound is built in layers: something sharp to start it, a body with weight, and a tail.
+- **Small sounds make room.** In a long burst the hits get softer. Shots and hits also step back for a moment after a warning, after you get hurt, and after a big blow. The music does the same.
+- **A super begins with quiet.** Everything sinks while the ball flies, and then it lands.
+- **What happens on the left sounds left**, and what is far away is softer. Kit's own sounds stay in the middle.
+
+`Sfx.DIP`, `Sfx.HUSH` and `LOUD` in `sounds/make/make.py` hold the numbers. To change a sound, edit its line in `make.py` and build it again:
+
+```bash
+python sounds/make/make.py sounds/make/takes sounds hit
+```
+
+It needs numpy, scipy and ffmpeg. [`sounds/make/CREDITS.md`](sounds/make/CREDITS.md) says where the takes come from.
 
 ## Music
 
@@ -74,7 +93,13 @@ Every piece has layers of exactly the same length that run side by side. `a` alw
 
 In a browser, the page plays the music itself (`web/shell.html`), because the game's own mixer would crackle there. `web/build.sh` turns the files into mp3 for that.
 
-To change the music, edit `music/make/compose.py` and render one piece, or all of them:
+Amber Meadow is a finished track, taken apart into layers. In a fight, `a` and `b` together are that track exactly. To cut it again, or to use another track, take it apart with Demucs and then name its speed and how many bars to loop:
+
+```bash
+python music/make/layers.py track.wav separated/htdemucs/track meadow 170 64 music
+```
+
+All the other music is written by code. To change it, edit `music/make/compose.py` and render one piece, or all of them:
 
 ```bash
 python music/make/compose.py tempest
