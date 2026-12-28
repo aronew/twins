@@ -105,8 +105,15 @@ func _sprinting(dt: float, it: Dictionary) -> float:
 	if sprint and (not A.quick() or sprint_off > .10 or cut_t >= 0 or drink > 0 or slid > 0): sprint = false
 	var to_k: float = 1.0 if not sprint else float(T.v.sprint_gun) if firing else float(T.v.sprint); sprint_k = move_toward(sprint_k, to_k, dt * 6.0) if sprint and firing else to_k
 	if sprint:
-		puff_t -= dt; if puff_t <= 0: puff_t = .11; A.fx.puff(pos - vel.normalized() * .3, 1, Color(.80, .78, .95), 1.6); if not firing: A.fx.ghost(rig, Fx.CYAN, .13)
+		puff_t -= dt; if puff_t <= 0 and vel.length() > 5.0: puff_t = .05; _wind()
 	return sprint_k
+
+## Thin lines of wind that stay behind a sprint, and bits of the floor the feet kick up, in its own colours.
+var gust := 0
+func _wind() -> void:
+	gust += 1; var d := vel.normalized(); var side := d.cross(Vector3.UP); var a := pos + side * randf_range(.25, .75) * (1 if gust % 2 == 0 else -1) + Vector3(0, [.22, 1.15, .55, 1.45][gust % 4], 0) - d * randf_range(.1, .5)
+	A.fx.line(a - d * randf_range(2.4, 3.8), a, randf_range(.20, .32), Color(.82, .94, 1.0), .20, 1, 1.0)
+	if gust % 2 == 0: var L: Dictionary = A.world.LOOKS[clampi(A.world.look, 0, A.world.LOOKS.size() - 1)]; A.fx.chips(pos - d * .25, 2, L.blade.lightened(.12) if gust % 4 == 0 else L.blade2, 2.4, -d * .8, .15)
 
 func _trail(dt: float, every: float, life := .20) -> void:
 	ghost_t -= dt
