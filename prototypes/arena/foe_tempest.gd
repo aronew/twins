@@ -61,8 +61,8 @@ func struck(p: Node3D, dmg: float, how: String, from: Vector3, who: String) -> b
 	if waiting(): return false
 	if p.part == "crystal": return _chip(p, dmg, how, from, who)
 	var k := _soft(p); var to_it: Vector3 = from - p.pos; to_it.y = 0; var away: Vector3 = (-to_it).normalized() if to_it.length() > .01 else -facing; var blade := how in ["cut", "slash", "mark"]
-	if who == "kit" or who == "echo": dmg *= A.deck.harder(how)
-	if not how in ["twincut", "nova", "after"] and p._cross(who, to_it):
+	if who == "kit" or who == "echo": dmg *= A.deck.harder(how, who)
+	if not how in ALONE and p._cross(who, to_it):
 		dmg *= T.v.cross_dmg
 		if p == core and now - both_t > .16 and open_t > 0: both_t = now; both += 1; A.fx.burst(rig.core_at(), 10, Fx.GOLD, 15, facing, .07); A.sfx.play("mark", .7, .8 + both * .12, 0.0, .02); if both >= BOTH: beaten = true
 	dmg *= k
@@ -72,7 +72,8 @@ func struck(p: Node3D, dmg: float, how: String, from: Vector3, who: String) -> b
 	A.count(how, who, minf(dmg, maxf(hp, 0))); hp -= dmg; if p == core and open_t > 0: took += dmg
 	if hp <= 0: hp = 0; _die_now(); return true
 	if took > full * .11 and act != "fallen": beaten = true
-	if how == "thread" or how == "after": return true
+	A.fam.hit(p, dmg, how, who)
+	if how in QUIET: return true
 	var at: Vector3 = p.center() if p != core else rig.core_at()
 	if k < .5 and not blade and how != "slam" and how != "nova" and how != "twin":   # off the armour
 		if ping <= 0: ping = .07; A.sfx.play("clang", .38, 1.25, .10, .05); A.fx.burst(at - away * (p.r * .8), 3, Color(.75, .85, .95), 11, -away, .045); A.fx.star(at - away * p.r, .55, Fx.WHITE, .06)
@@ -84,7 +85,7 @@ func struck(p: Node3D, dmg: float, how: String, from: Vector3, who: String) -> b
 
 ## A crystal takes whatever you give it. Broken, its pieces fly into the beast.
 func _chip(c: Node3D, dmg: float, how: String, from: Vector3, who: String) -> bool:
-	if who == "kit" or who == "echo": dmg *= A.deck.harder(how)
+	if who == "kit" or who == "echo": dmg *= A.deck.harder(how, who)
 	var away: Vector3 = c.pos - from; away.y = 0; away = away.normalized() if away.length() > .01 else facing; c.hp -= dmg; A.count(how, who, dmg); c.rig.flash(.4); c.rig.squash(.4); A.fx.chips(c.center(), 2 if how == "shot" else 6, ICY, 6, away, .13); if how != "after": A.landed()
 	if ping <= 0: ping = .05; A.sfx.play("mark", .8, .7, .1, .03)
 	if c.hp <= 0: _smash(c, away)

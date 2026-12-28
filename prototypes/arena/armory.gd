@@ -22,6 +22,7 @@ var A
 var discs: Array = []   # {pos, dir, back, dmg, who, hand, hot, hit, t, streak, home}
 var lamps: Array = []   # {from, to, t, sec, dmg, who, hot, high}
 var beams := {}         # who and hand: {a, b, left, who, hot, linked, seed}
+var weak := 1.0         # how hard it hits in other hands: a flower, a shade
 var heat := {}          # how fast a Hummer is going by now
 var streak := {}        # discs caught in a row: {n, t}
 var _mm := MultiMeshInstance3D.new(); var _light: OmniLight3D
@@ -43,7 +44,7 @@ func ready_(gun: String, who: String, hand := 0) -> bool: return gun != "disc" o
 
 ## at: the spot that is meant, for what is thrown.
 func fire(m: Vector3, d: Vector3, gun: String, who: String, hot: bool, hand := 0, at := Vector3.INF) -> void:
-	var me: bool = who == "kit"; var from: Vector3 = A.kit.pos if me else A.echo.pos; var k: float = T.v.load_dmg if hot else 1.0; var sp: float = T.v.shot_speed; m.y = maxf(m.y, .5); var hue := 3.0 if hot else 2.0 if me else 1.0; var c: Color = Fx.GOLD if hot else Fx.CYAN if me else A.echo.HUE; var dmg: float = T.v[gun + "_dmg"] * k; var back: float = T.v.kick
+	var me: bool = who == "kit"; var from: Vector3 = A.kit.pos if me else A.echo.pos; var k: float = T.v.load_dmg if hot else 1.0; var sp: float = T.v.shot_speed; m.y = maxf(m.y, .5); var hue := 3.0 if hot else 2.0 if me else 1.0; var c: Color = Fx.GOLD if hot else Fx.CYAN if me else A.echo.HUE; var dmg: float = T.v[gun + "_dmg"] * k * weak; var back: float = T.v.kick
 	match gun:
 		"spark":
 			A.shots.fire(m, d * sp, dmg, who, from, hot); A.power.muzzle(m, d, (1.9 if not hot else 3.0) * randf_range(.85, 1.15), hue); if me: A.fx.chips(m - d * .2, 1, Color(1.0, .70, .25), 2.6, d.cross(Vector3.UP) * .5, .075)
@@ -106,7 +107,7 @@ func _at(o: Dictionary) -> Vector3: var k: float = o.t / o.sec; var p: Vector3 =
 func _burst(o: Dictionary) -> void:
 	var r: float = T.v.lob_size; var p: Vector3 = o.to; A.power.boom(p + Vector3(0, .5, 0), r * .52, 3.0 if o.hot else 2.0 if o.who == "kit" else 1.0, .7); var c: Color = Fx.GOLD if o.hot else Fx.CYAN if o.who == "kit" else A.echo.HUE
 	if A.ground(p) >= 0: A.fx.ring(p, r * 1.15, c, .26); A.fx.puff(p, 5, Color(.62, .70, .92), 5)
-	A.fx.chips(p + Vector3(0, .4, 0), 5, Color(.75, .88, 1.0), 6, Vector3.ZERO, .13); A.deck.burst(p, r, o.who)
+	A.fx.chips(p + Vector3(0, .4, 0), 5, Color(.75, .88, 1.0), 6, Vector3.ZERO, .13)
 	for f: Node3D in A.near(p, r):
 		var d: Vector3 = f.pos - p; d.y = 0; var near_: bool = d.length() < .9; var way: Vector3 = d.normalized() if not near_ else ((p - o.from) * Vector3(1, 0, 1)).normalized()
 		A.shots.strike(f, f.center(), way, o.dmg * lerpf(1.0, .65, clampf((d.length() - f.r) / r, 0, 1)), p if not near_ else (o.from as Vector3), o.who, o.hot, "lob"); if not f.gone: f.stun(.12)

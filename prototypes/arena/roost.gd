@@ -29,15 +29,15 @@ func enter(dead: bool) -> void:
 	var w = A.world; won = A.run_.won(); if won: A.purse.wins += 1; A.purse.best = 6; A.run_.on = false; A.purse.gems = 0
 	if not w.hub.size(): w.hub = w._begin(Village.plan(), 77); for j: Callable in w.hub.todo: j.call()
 	A._wipe(); A.cards.close(); w.leave_level(); w.hide_all(); w.place(w.hub, Vector2.ZERO); w.enter(w.hub); A.mode = "home"; A.between = true; visible = true; visits += 1; A.kit.visible = true
-	if A.run_.on and kept.size(): A.deck.held = kept.held; A.deck.supers = kept.supers; A.meter = kept.meter
-	elif not A.run_.on: A.deck.empty(false); A.meter = 0.0
+	if A.run_.on and kept.size(): A.deck.held = kept.held; A.deck.supers = kept.supers; A.meter = kept.meter; A.guns = kept.guns; A.styles = kept.styles; A.set_style(kept.style); A.fam.petals = kept.petals; A.fam.recount()
+	elif not A.run_.on: A.deck.empty(false); A.meter = 0.0; A.guns = ["spark", "spark"]; A.styles = []
 	kept = {}; A.kit.reset(START); A.kit.flasks = A.purse.flasks(); A.cards.show_held(); _lay_out(); _lines(); focus = {}; talk = {}
 	A.flight.pad(Vector3.ZERO, A.run_.enter, A.run_.landed, false, true)
 	A.flight.title = "Home" if not won else "You made it"; A.flight.under = ("Six levels, and nothing left standing" if won else "What you carried is gone. What you paid for is not." if dead else "Hearts and flask are full" if A.purse.flasks() == 1 else "Hearts and flasks are full"); A.purse.changed.emit()
 func landed() -> void: A.run_.prepare()
 func leave() -> void: visible = false; focus = {}; talk = {}
 ## Practice in the middle of a run: your cards wait here.
-func keep_cards() -> void: if A.run_.on: kept = {"held": A.deck.held.duplicate(), "supers": A.deck.supers.duplicate(), "meter": A.meter}
+func keep_cards() -> void: if A.run_.on: kept = {"held": A.deck.held.duplicate(), "supers": A.deck.supers.duplicate(), "meter": A.meter, "guns": A.guns.duplicate(), "styles": A.styles.duplicate(), "style": A.style, "petals": A.fam.petals}
 
 ## The browser found your save a moment after you arrived.
 func _look_again() -> void:
@@ -59,7 +59,7 @@ func _lay_out() -> void:
 	goods.clear(); var bench := ["start", "choice", "heart"]
 	for i in 3: _good(bench[i], "light", BENCH[i])
 	_good("flask2" if A.purse.has("flask") else "flask", "light", BED)
-	var rest: Array = ["blade", "guns", "speed", "heart"].filter(func(id: String) -> bool: return A.purse.can_buy(id)); rest.shuffle(); var table: Array = (["card"] if A.purse.can_buy("card") and A.deck.offer().size() else []) + rest
+	var rest: Array = ["blade", "guns", "speed", "heart"].filter(func(id: String) -> bool: return A.purse.can_buy(id)); rest.shuffle(); var new: Array = ["gun", "style"].filter(func(id: String) -> bool: return A.purse.can_buy(id) and A.run_.on); new.shuffle(); var table: Array = (["card"] if A.purse.can_buy("card") and A.deck.offer().size() else []) + new.slice(0, 1) + rest
 	for i in mini(3, table.size()): _good(table[i], "gems", RUG[i])
 
 func _good(id: String, pay: String, at: Vector3) -> void:
@@ -109,8 +109,10 @@ func _own(g: Dictionary) -> void:
 func _give(id: String) -> void:
 	match id:
 		"card": A.cards.deal(A.deck.offer(), "Pick a card", A.cards.show_held)
+		"gun": A.cards.guns(A.cards.show_held)
+		"style": A.cards.styles("Echo learns another way to fight")
 		"heart": A.kit.hearts += 1
-	if id != "card": A.hud.say(Purse.WARES[id][0] + ": yours for this run")
+	if not id in ["card", "gun", "style"]: A.hud.say(Purse.WARES[id][0] + ": yours for this run")
 
 ## Every frame.
 func show_body(dt: float) -> void:
@@ -131,6 +133,8 @@ func _shapes() -> void:
 	_make("choice", func(b: Craft) -> void: for i in 4: _card(b, Basis(Vector3.BACK, .42 - i * .28), [Color("35c8ff"), Color("8f7bff"), Color("ffb52e"), Color("4df29e")][i], .035 * i))
 	_make("start", func(b: Craft) -> void: _card(b, Basis(Vector3.BACK, .10), Color("ffb52e"), 0.0); b.crystal(Vector3(.30, .42, .06), .10, .42, Vector3(.1, 0, 0), Color("fff0b8"), 4, .7))
 	_make("card_", func(b: Craft) -> void: _card(b, Basis(Vector3.BACK, -.08), Color("35c8ff"), 0.0))
+	_make("gun_", func(b: Craft) -> void: b.slab(Vector3(-.06, .10, 0), Vector3(.80, .22, .20), Basis(), Color("3b4a86"), .0, .12); b.slab(Vector3(.30, .10, 0), Vector3(.46, .13, .24), Basis(), Color("5fe6ff"), .0, .15, .5); b.slab(Vector3(-.30, -.18, 0), Vector3(.20, .44, .17), Basis(Vector3.BACK, -.28), Color("2a2f5e"), .0, .15); b.slab(Vector3(-.12, .25, 0), Vector3(.36, .08, .12), Basis(), Color("ffb52e"), .0, .2, .15); b.slab(Vector3(.58, .10, 0), Vector3(.08, .20, .26), Basis(), Color("ffb52e"), .0, .2, .15))
+	_make("style_", func(b: Craft) -> void: b.slab(Vector3(0, .02, 0), Vector3(.62, .46, .20), Basis(), Color("7a5cf0"), .0, .22, .1); b.slab(Vector3(0, -.18, .06), Vector3(.34, .20, .20), Basis(), Color("d8ccff"), .0, .25, .1); for s: float in [-1.0, 1.0]: b.crystal(Vector3(s * .22, .20, 0), .13, .46, Vector3(0, 0, -s * .22), Color("7a5cf0"), 4, .2); b.slab(Vector3(s * .15, .04, .11), Vector3(.15, .055, .05), Basis(Vector3.BACK, s * .30), Color("ffffff"), .0, .2, .9))
 	_make("blade_", func(b: Craft) -> void: b.slab(Vector3(0, -.22, 0), Vector3(.78, .24, .34), Basis(Vector3.UP, .2), Color("6f86a8"), .0, .2); b.crystal(Vector3(0, .02, 0), .13, .95, Vector3(.25, 0, 0), Color("d8f6ff"), 4, .5); b.slab(Vector3(.0, .02, 0), Vector3(.36, .09, .14), Basis(Vector3.BACK, -.3), Color("ffb52e"), .0, .2, .1))
 	_make("guns_", func(b: Craft) -> void: b.turned(Vector3(0, -.42, 0), [[0, 0, Color("3a7f90")], [.30, 0, Color("3a7f90")], [.36, .16, Color("5fb0bd")], [.36, .46, Color("5fb0bd")], [.24, .60, Color("3a7f90")], [.28, .66, Color("ffb52e"), .2], [.28, .74, Color("ffb52e"), .2], [0, .74, Color("ffb52e"), .2]], 9); b.cluster(Vector3(0, .30, 0), .55, Color("5fe6ff"), 4, .8))
 	_make("speed_", func(b: Craft) -> void: for i in 3: var x := -.34 + i * .32; b.slab(Vector3(x, .16, 0), Vector3(.13, .52, .14), Basis(Vector3.BACK, .75), Color("4df29e").lightened(i * .16), .0, .2, .35); b.slab(Vector3(x, -.16, 0), Vector3(.13, .52, .14), Basis(Vector3.BACK, -.75), Color("4df29e").lightened(i * .16), .0, .2, .35))

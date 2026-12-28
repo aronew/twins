@@ -63,7 +63,8 @@ var carries: Array[String] = []; var _metal: Array = []; var loose: Array = [nul
 func arm(i: int, id: String) -> void:
 	if carries[i] == id: return
 	carries[i] = id; loose[i] = null; var g := guns[i]; var steel: ShaderMaterial = _metal[0]; var dark: ShaderMaterial = _metal[1]; var glow: ShaderMaterial = _metal[2]; var trim: ShaderMaterial = _metal[3]; var fwd := Vector3(-90, 0, 0)
-	for n: Node in g.get_children(): parts.erase(n); n.queue_free()
+	for n: Node in g.get_children(): if n is MeshInstance3D: parts.erase(n)
+	for n: Node in g.get_children(): n.queue_free()
 	add(g, box(.05, .13, .07), dark, Vector3(0, -.03, .02), Vector3(14, 0, 0))   # the grip
 	match id:
 		"clap":   # two fat barrels side by side

@@ -42,7 +42,7 @@ func _ready() -> void:
 	var t0 := Time.get_ticks_msec()
 	# parts can run side by side: -- moves, -- moves _air_and_slams _shared, or -- play dance
 	var a := OS.get_cmdline_user_args()
-	if a.is_empty() or a[0] == "moves": for part: String in a.slice(1) if a.size() > 1 else ["_moving", "_guns", "_armory", "_hands", "_hands2", "_blade", "_combos", "_flow", "_air_and_slams", "_styles", "_echo", "_nova", "_shared", "_foes", "_cards", "_rides", "_levels", "_stones", "_purse", "_home", "_run", "_guards", "_flask", "_slow", "_fields", "_room", "_flights", "_pop", "_mole", "_reed", "_bell", "_kite", "_five", "_who", "_tempest", "_enraged"]: await call(part)
+	if a.is_empty() or a[0] == "moves": for part: String in a.slice(1) if a.size() > 1 else ["_moving", "_volt", "_tide", "_bloom", "_burst", "_swift", "_twin", "_fused", "_guns", "_armory", "_hands", "_hands2", "_finds", "_blade", "_combos", "_flow", "_air_and_slams", "_styles", "_echo", "_nova", "_shared", "_foes", "_cards", "_rides", "_levels", "_stones", "_purse", "_home", "_run", "_guards", "_flask", "_slow", "_fields", "_room", "_flights", "_pop", "_mole", "_reed", "_bell", "_kite", "_five", "_who", "_tempest", "_enraged"]: await call(part)
 	if a.is_empty() or a[0] == "play": await _soak([a[1]] if a.size() > 1 else ["cross", "dance", "bounce", "thread", "encore", "tag"])
 	if a.is_empty() or a[0] == "journey": await _journey(int(a[1]) if a.size() > 1 else 1)
 	OS.remove_logger(errors); check("no script errors", errors.n == 0, "%d, first: %s" % [errors.n, errors.first])
@@ -95,6 +95,65 @@ func _every_style(which: Array) -> void:
 		for id: String in Arena.Armory.LIST: fresh(style); A.guns = [id, id]; row("beetle", [4.0, 6.0]); foe("mite", 5.0, 2.0); go(.4, {"fire": true, "at": Vector3(5, 0, 0)}); go(.2, {"dash_p": 1, "move": Vector3(.2, 0, 1), "fire": true, "at": Vector3(5, 0, 0)}); go(.7, {"fire": true, "at": Vector3(5, 0, 0)}); go(.3, {"swap_p": 1, "fire": true, "at": Vector3(5, 0, 0)}); if A.chain <= 0: missed_.append(style + " " + id)
 	check("every gun hits, whatever Echo is doing", missed_.is_empty(), missed_)
 var missed_: Array = []
+
+# --- the families. Everyone here has a lot of health, so what is measured is what the card does
+func big(kind: String, x: float, z := 0.0) -> Node3D: var f := foe(kind, x, z); f.full = 4000; f.hp = 4000; return f
+func lost(f: Node3D) -> float: return f.full - f.hp
+func with(ids: Array, style := "cross") -> void: fresh(style); for id: String in ids: hold(id)
+func super_at(p: Vector3) -> void: A.meter = 30; go(1.2, {"nova_p": 1, "at": p})
+func _volt() -> void:
+	print("Volt"); with(["wire"]); var a := big("beetle", 4); var b := big("beetle", 6, 2.5); go(2.0, {"fire": true, "at": a.pos}); check("Live wire: lightning jumps to the one beside", lost(b) > 25 and lost(b) < lost(a), [lost(a), lost(b)]); var one: float = lost(b)
+	with(["wire", "rod", "static"]); a = big("beetle", 4); b = big("beetle", 6, 2.5); var c := big("beetle", 7, -2.5); go(2.0, {"fire": true, "at": a.pos}); check("  with three Volt cards it reaches a third one", lost(c) > 25 and one > 0, lost(c))
+	with(["rod"]); a = big("beetle", 5); go(.05, {"dash_p": 1, "move": Vector3(0, 0, 1)}); a.pos = A.echo.pos + Vector3(4, 0, 0); A.echo.left = 5; var n0: int = 0; for i in 12: go(.2); n0 += A.fam.bolts.size(); 
+	check("Lightning rod: it strikes near Echo", n0 >= 3 and lost(a) > 50, [n0, lost(a)])
+	with(["static"]); a = big("beetle", 2.4, 1.6); b = big("beetle", 2.4, -1.6); go(.25, {"dash_p": 1, "move": Vector3.RIGHT}); check("Static: a dash past them charges them", a.charged > 0 and b.charged > 0); one = lost(b); A.kit.pos = Vector3(1.2, 0, 1.6); go(.4, {"blade_p": 1, "blade": true, "at": a.pos}); check("  and one cut sets off both", lost(b) >= one + 40 and b.charged <= 0, lost(b))
+	with(["storm"]); a = big("beetle", 4); super_at(a.pos); go(3.0); check("Thunderhead: lightning falls for a while after the super", A.fam.storm <= 0 or A.fam.storm < 2.2, A.fam.storm); n0 = 0; with(["storm"]); a = big("beetle", 4, 5.0); a.idle = true; A.fam.super_hit(Vector3(30, 0, 0)); go(4.5); check("  and it is that which hurts", lost(a) > 200, lost(a))
+func _tide() -> void:
+	print("Tide"); with(["soaker"]); var a := big("mite", 4); go(.3, {"fire": true, "at": a.pos}); check("Soaker: shots soak, and that slows", a.soaked > 0 and A.fam.drag(a) < .65, A.fam.drag(a)); go(5.0); check("  until it dries", a.soaked <= 0)
+	with([]); a = big("beetle", 4); a.push(Vector3(10, 0, 0)); go(.8); var dry: float = a.pos.x; with([]); a = big("beetle", 4); a.soaked = 4; a.push(Vector3(10, 0, 0)); go(.8); check("  a wet one slides further", a.pos.x - 4 > (dry - 4) * 1.35, [dry, a.pos.x])
+	with(["rip"]); a = big("beetle", 5); var b := big("mite", 0, 5); A.echo.appear(Vector3.ZERO); A.kit.pos = Vector3(-8, 0, 0); A.echo.leave(); go(.7); check("Riptide: everyone is dragged to where Echo was", a.pos.length() < 3.2 and b.pos.length() < 3.0, [a.pos.length(), b.pos.length()])
+	with(["wake"]); for i in 6: A.shots.foe_fire(Vector3(1.0 + i * .5, 0, 1.4), Vector3(0, 0, -.02), false)
+	go(.3, {"dash_p": 1, "move": Vector3.RIGHT}); check("Wake: the dash washes bullets away", A.shots.theirs.size() == 0, A.shots.theirs.size())
+	with(["flood"]); a = big("beetle", 3); b = big("mite", -4, 2); A.fam.super_hit(Vector3.ZERO); go(1.4); check("Flood: a wave carries everyone outwards", a.pos.length() > 5.2 and b.pos.length() > 7 or a.gone or b.gone, [a.pos.length(), b.pos.length()])
+func _bloom() -> void:
+	print("Bloom"); with(["seeds"]); var a := big("beetle", 4); var b := big("beetle", 5, 2.0); go(2.4, {"fire": true, "at": a.pos}); check("Seeds: a flower bursts and reaches the one beside", lost(b) >= 36, lost(b))
+	with(["pot"]); a = big("beetle", 4); A.echo.appear(Vector3(0, 0, 2)); A.kit.pos = Vector3(-8, 0, 0); A.echo.leave(); go(4.0); check("Flowerpot: the flower Echo leaves shoots", lost(a) > 60, lost(a)); go(3.5); check("  and wilts", A.fam.pots.is_empty())
+	with(["petals"]); for i in A.fam.PETALS: A.kit.hearts = 2; A.fam.petals = i; if i < A.fam.PETALS - 1: continue
+	A.shots.foe_fire(Vector3(1.6, 0, 0), Vector3.LEFT, false); A.kit.pos = Vector3.ZERO; go(.2, {"dash_p": 1, "move": Vector3.RIGHT}); check("Petals: the last petal gives a heart back", A.kit.hearts == 3 and A.fam.petals == 0, [A.kit.hearts, A.fam.petals])
+	with(["garden"]); A.kit.hearts = 2; A.fam.super_hit(Vector3(4, 0, 0)); go(.7); check("Garden: a heart grows where the super lands", A.fam.heart.size() > 0); A.kit.pos = Vector3(4, 0, 0); go(.1); check("  and walking there picks it", A.kit.hearts == 3 and A.fam.heart.is_empty()); A.fam.super_at = -9; A.kit.pos = Vector3(-6, 0, 0); A.fam.super_hit(Vector3(4, 0, 0)); go(6.3); check("  or it wilts", A.fam.heart.is_empty() and A.kit.hearts == 3)
+func _burst() -> void:
+	print("Nova"); with(["chain"]); var a := foe("mite", 4); var b := foe("mite", 5.6); var c := foe("mite", 7.2); b.hp = 40; c.hp = 40; go(1.2, {"fire": true, "at": Vector3(4, 0, 0)}); check("Chain reaction: one goes, and takes the others along", a.gone and b.gone and c.gone, [b.hp, c.hp])
+	with(["bound"]); a = big("beetle", 4); b = big("beetle", -5); a.hurt(5, "shot", Vector3.ZERO, "echo"); b.hurt(5, "shot", Vector3.ZERO, "echo"); var was: float = lost(b); a.hurt(100, "cut", Vector3.ZERO, "kit"); check("Bound: what hurts one hurts the other", lost(b) - was > 30 and lost(b) - was < 60, lost(b) - was)
+	with(["billiards"]); a = big("mite", 2.6); b = big("mite", 5.6); go(.8, {"dash_p": 1, "move": Vector3.RIGHT}); check("Billiards: a dash knocks one into the other", lost(a) >= 26 and lost(b) >= 39, [lost(a), lost(b)])
+	with(["perpetual"]); A.meter = 0; for i in 3: foe("mite", 3 + i).hurt(999, "nova", Vector3.ZERO, "kit")
+	check("Perpetual: what the super takes down fills the bar", A.meter >= T.v.twin_need * .2, A.meter)
+func _swift() -> void:
+	print("Swift"); var n0 := 0; var n1 := 0; with([]); A.kit.pos = Vector3(-8, 0, 3); go(1.6, {"fire": true, "move": Vector3.RIGHT, "at": Vector3(20, 0, 3)}); n0 = A.counts.get("none", 0); var plain_: float = A.deck.haste("kit"); with(["rungun"]); A.kit.pos = Vector3(-8, 0, 3); go(1.3, {"fire": true, "move": Vector3.RIGHT, "at": Vector3(20, 0, 3)}); check("Run and gun: guns speed up on the run", A.deck.haste("kit") > plain_ * 1.3, A.deck.haste("kit")); go(.6); check("  and calm down when you stop", A.deck.haste("kit") < 1.05, A.deck.haste("kit")); check("  a Swift card makes you quicker", A.deck.quick() > 1.04)
+	var far := func(ids: Array) -> Array: with(ids); A.echo.appear(Vector3(2.2, 0, 0)); A.echo.left = 9; A.echo.act = "cut"; A.echo.act_t = -9; var c: float = A.kit.charges; go(.4, {"dash_p": 1, "move": Vector3.RIGHT}); return [A.kit.pos.x, A.kit.charges - c, A.fam.hard]
+	var p0: Array = far.call([]); var p1: Array = far.call(["sling"]); check("Slingshot: through Echo you go further and get the dash back", p1[0] > p0[0] + 2 and p1[1] >= -.05 and p1[2], [p0, p1]); var a := big("beetle", A.kit.pos.x + 1.6); go(.12, {"blade_p": 1, "blade": true, "at": a.pos}); check("  and hit twice as hard, once", lost(a) >= T.v.cut_dmg * 1.9 and not A.fam.hard, lost(a))
+	with(["heels"]); go(.3, {"dash_p": 1, "move": Vector3.RIGHT}); check("Charged heels: a dash loads two gold shots", A.kit.loaded == 2, A.kit.loaded)
+	with(["over"]); A.fam.super_hit(Vector3.ZERO); go(1.5); check("Overdrive: after the super the world is slow", A.slip_t > 1.2 and A.foe_time() < 1, [A.slip_t, A.foe_time()]); n1 = n0
+func _twin() -> void:
+	print("Twin"); var dealt := func(ids: Array) -> float: with(ids, "dance"); A.guns = ["long", "spark"]; var f := big("beetle", 5); A.echo.appear(Vector3(1, 0, 1)); A.echo.left = 9; A.kit.pos = Vector3(-7, 0, 0); go(2.0); return A.dealt.echo
+	var n0: float = dealt.call([]); var n1: float = dealt.call(["stereo"]); check("Stereo: Echo fires Kit's gun as well", n1 > n0 * 1.15, [n0, n1])
+	with(["standin"]); var a := foe("mite", 6, 0, false); a.wait = 99; A.echo.appear(Vector3(6, 0, 5)); A.echo.left = 9; A.echo.act = "cut"; A.echo.act_t = -9; go(.6); check("Stand-in: they go for Echo", a.pos.z > 1.0, a.pos)
+	with(["second"]); big("beetle", 6); go(.3, {"dash_p": 1, "move": Vector3(0, 0, 1)}); check("Second twin: one dash leaves one Echo", A.fam.shades.is_empty()); go(.3, {"dash_p": 1, "move": Vector3(1, 0, 0)}); check("  and a second dash leaves another", A.fam.shades.size() == 1, A.fam.shades.size())
+	with(["cast"]); a = big("beetle", 4); A.fam.super_hit(Vector3(3, 0, 0)); go(.6); check("Full cast: four more twins", A.fam.shades.size() == 4, A.fam.shades.size()); go(3.5); check("  who shoot, and then go", A.fam.shades.is_empty() and lost(a) > 80, lost(a)); check("  a Twin card makes Echo stay longer", A.echo.life() > T.v.echo_time + .2, A.echo.life())
+func _fused() -> void:
+	print("Fusions"); fresh(); check("a fusion needs a card of both families", not A.deck.can("conductor")); hold("rod"); check("  one is not enough", not A.deck.can("conductor")); hold("soaker"); check("  both are", A.deck.can("conductor")); var seen_ := 0; for i in 60: seen_ += 1 if A.deck.offer().has("conductor") else 0
+	check("  and then it comes up often", seen_ > 15, seen_); hold("conductor"); check("  and it counts for both", A.fam.count("Volt") == 2 and A.fam.count("Tide") == 2)
+	var a := big("beetle", 3); var b := big("beetle", 9, 4); var c := big("beetle", -9, 4); a.soaked = 3; b.soaked = 3; A.fam.zap(Vector3.ZERO, a, 40); check("Conductor: one bolt reaches everyone who is wet", lost(b) >= 30 and lost(c) == 0, [lost(b), lost(c)])
+	with(["soaker", "seeds", "rain"]); a = foe("mite", 4); b = big("beetle", 5.2, 1.0); a.soaked = 3; a.hurt(999, "cut", Vector3.ZERO, "kit"); go(1.0); check("Spring rain: a wet one leaves a flower that bursts and soaks", lost(b) >= 36 and b.soaked > 0, lost(b))
+	with(["pot", "stereo", "bouquet"]); A.guns = ["spark", "long"]; a = big("beetle", 4); A.echo.appear(Vector3(0, 0, 2)); A.kit.pos = Vector3(-8, 0, 0); A.echo.leave(); go(1.0); check("Bouquet: the flower shoots Echo's gun", A.shots.mine.any(func(q: Array) -> bool: return q[10] == "long") or lost(a) >= 36, lost(a)); go(5)
+	for id: String in Arena.Armory.LIST: with(["seeds", "stereo", "bouquet", "cast", "second"]); A.guns = [id, id]; big("beetle", 4); go(.9, {"fire": true, "at": Vector3(4, 0, 0)}); A.fam.super_hit(Vector3(4, 0, 0)); go(.8, {"fire": true, "at": Vector3(4, 0, 0)})
+	with(["second", "sling", "blur"]); a = big("beetle", 2, .4); go(.7, {"dash_p": 1, "move": Vector3.RIGHT}); check("Blur: a twin runs the dash again and cuts", lost(a) >= 34, lost(a))
+	with(["heels", "chain", "comet"]); a = big("beetle", 5.4, 1.5); go(.3, {"dash_p": 1, "move": Vector3.RIGHT}); check("Comet: the first dash is only a dash", A.fam.dash_at > 0, A.fam.dash_at); go(.3, {"dash_p": 1, "move": Vector3(-1, 0, 0)}); A.kit.pos = Vector3(5, 0, 0); check("  the second lands like a slam", A.fam.dash_at < 0)
+	with(["chain", "wire", "overload"]); a = foe("mite", 3); b = big("beetle", 6); c = big("beetle", 3, 5); a.hurt(999, "cut", Vector3.ZERO, "kit"); go(.4); check("Overload: whoever goes down strikes two others", lost(b) >= 30 and lost(c) >= 30, [lost(b), lost(c)])
+	fresh(); for id: String in A.deck.LIST: A.deck.take(id)
+	for id: String in A.deck.LIST: A.deck.take(id)
+	A.guns = ["hum", "clap"]; for i in 9: foe(["mite", "beetle", "shell"][i % 3], 3 + (i % 3) * 1.6, (i / 3 - 1) * 2.0, false)
+	A.mode = "test"; var t0 := Time.get_ticks_msec(); for i in 6: A.meter = 30; go(.3, {"dash_p": 1, "move": Vector3(1 if i % 2 else -1, 0, .2), "fire": true, "at": Vector3(5, 0, 0)}); go(.4, {"fire": true, "blade": true, "blade_p": 1, "at": Vector3(5, 0, 0)}); if i == 3: go(1.3, {"nova_p": 1, "at": Vector3(5, 0, 0)})
+	check("every card at once holds together", true, "%d ms for 5.5 s" % (Time.get_ticks_msec() - t0))
 
 func _blade() -> void:
 	print("Blade"); fresh(); var f := foe("beetle", 1.7); go(.09, {"blade_p": 1, "at": f.pos}); check("the first cut lands in 0.07 s for 30", absf(f.hp - 150) < 1, f.hp); check("  and charges a shot", A.kit.loaded == 1)
@@ -229,8 +288,8 @@ func _cards() -> void:
 		for id: String in o: bad_ += 0 if A.deck.can(id) else 1; same += 1 if o.count(id) > 1 else 0
 		var g: String = A.deck.groups()[0]; if not A.deck.offer(g).any(func(id: String) -> bool: return A.deck.LIST[id][0] in A.deck.GROUPS[g]): lost += 1
 	check("every card offered is one you can take, and never the same one twice", bad_ == 0 and same == 0, [bad_, same]); check("the card a way promised is always there", lost == 0, lost)
-	var all: Array = A.deck.LIST.keys(); A.deck.held.clear(); A.deck.supers = [0, 1, 2]; for k in 2: for id: String in all: A.deck.take(id)
-	check("with every card in hand it still deals nothing broken", A.deck.offer().size() == 0, A.deck.offer()); check("nobody can hold more than there are", A.deck.held.size() == 14, A.deck.held.size())
+	var all: Array = A.deck.LIST.keys(); A.deck.held.clear(); A.deck.supers = [0, 1, 2]; for k in 3: for id: String in all: A.deck.take(id)
+	check("with every card in hand it still deals nothing broken", A.deck.offer().size() == 0, A.deck.offer()); check("nobody can hold more than there are", A.deck.held.size() == 44, A.deck.held.size())
 	var went := [false]; A.cards.deal(A.deck.offer(), "Pick a card", func() -> void: went[0] = true); check("with every card in hand you get gems, and the run goes on", went[0] and not A.cards.open)
 	A.practice(); check("practice gives them all back", A.deck.held.is_empty() and A.deck.supers == [0])
 	# what they do
@@ -313,7 +372,8 @@ func to_guards() -> bool:
 	A.kit.safe = 1; if A.run_.guards.is_empty(): kill_all()
 	return A.run_.guards.size() > 0
 func calm() -> bool: A.kit.safe = 1; return A.run_.phase != "fight"
-func use_card() -> void: go(.8); if A.cards.open: A.cards.t = 1; A.cards.pick(0)
+func use_card() -> void:
+	go(.8); var many := 0; while A.cards.open and many < 5: A.cards.t = 1; A.cards.pick(0); many += 1
 
 func _levels() -> void:
 	print("Levels"); var bad_ := {"stuck": 0, "gate": 0, "jump": 0, "close": 0, "empty": 0, "same": 0, "prize": 0}; var short_ := 99.0; var long_ := 0.0; var kinds := {}; var points := []; var fights := []; var far := 0.0
@@ -384,6 +444,31 @@ func _purse() -> void:
 	q = Purse.new(); q._read("", true); check("nothing kept yet, and nothing to keep", q.agreed and not q.dirty); q._read(make.call(100, 7, [0, 0], {"start": 12}))
 	for junk: String in ["", "x", "[]", "5", "{}", '{"v":1,"paid":5,"owned":3,"light":"x"}', '{"v":1,"at":"z","base":[1],"light":[],"paid":{"heart":"no","nope":3},"owned":[1,null]}', '{"v":2,"light":500}']: q._read(junk); q._read(junk, true)
 	check("a broken save does no harm", q.light == 7 and q.left("start") == 28 and not q.paid.has("nope") and q.left("heart") == 90, q.pack())
+
+## Guns and ways to fight are things you find.
+func _finds() -> void:
+	print("Finding things"); fresh(); A.guns = ["disc", "lob"]; A.purse.runs = 0; A.run_.fixed = 21; A.run_.on = false; A.run_.prepare(); A.world.work(9999.0); A.run_.enter(); A.run_.landed(); go(1.6)
+	check("a run starts with the question how Echo will fight", A.cards.open and A.cards.ids == ["style:cross", "style:dance", "style:bounce"], A.cards.ids); check("  and with Twin Sparks in both hands", A.guns == ["spark", "spark"], A.guns); A.cards.pick(1); check("  you pick Blade Dance", A.style == "dance" and A.styles == ["dance"], A.styles)
+	check("  then a super", A.cards.open and A.cards.ids == ["star", "wind", "ice"], A.cards.ids); A.cards.t = 1; A.cards.pick(0); go(.8); check("  and off you go", A.run_.phase == "ways" and A.rides.list.size() > 0, A.run_.phase)
+	A._tap(KEY_1); A._tap(KEY_2); A._cycle(1); check("the number keys only know what Echo knows", A.style == "dance", A.style); A._tap(KEY_G); check("G gives no guns away on a run", A.guns == ["spark", "spark"])
+	A.cards.styles("Another way", Callable()); check("Echo can learn another", A.cards.ids.size() == 3 and not A.cards.ids.has("style:dance"), A.cards.ids); A.cards.t = 1; A.cards.pick(2); var new: String = A.style; go(.7); A._tap(KEY_1); check("  and then 1 and 2 change between them", A.style == "dance" and A.styles == ["dance", new]); A._cycle(1); check("  and so does the d-pad", A.style == new)
+	# a gun
+	var went := [0]; A.cards.guns(func() -> void: went[0] += 1); check("a gun: three you do not carry", A.cards.ids.size() == 3 and not A.cards.ids.has("gun:spark"), A.cards.ids); var g: String = A.cards.ids[1].substr(4); A.cards.t = 1; A.cards.pick(1); check("  who takes it", A.cards.open and A.cards.ids == ["who:0", "who:1", "who:2"] and went[0] == 0, A.cards.title); A.cards.t = 1; A.cards.pick(1); check("  Echo", A.guns == ["spark", g] and went[0] == 1, A.guns); go(.7)
+	check("  both pictures are in the corner", A.cards.hands.size() == 2)
+	A.cards.guns(func() -> void: went[0] += 1); A.cards.t = 1; A.cards.pick(0); A.cards.t = 1; A.cards.pick(2); check("  or sell it", went[0] == 2 and A.guns == ["spark", g]); var had: int = A.purse.gems; A.kit.safe = 9; go(2.5); check("  for 40 gems", A.purse.gems - had >= 30, A.purse.gems - had)
+	# it comes home with you, and through practice
+	A.deck.held = ["petals"]; A.fam.recount(); A.fam.petals = 5; A.roost.enter(false); A.roost.landed(); go(.3); check("home again, with your guns and what Echo knows", A.guns == ["spark", g] and A.styles == ["dance", new] and A.fam.petals == 5)
+	A.roost.to_practice(); go(3.0); A.next_gun(0); A.next_gun(1); A._tap(KEY_6); check("in practice you can try them all", A.mode == "practice" and A.style == "tag" and A.guns[0] == "clap", [A.mode, A.style, A.guns]); A._switch(); go(3.0); check("  and get your own back", A.mode == "home" and A.guns == ["spark", g] and A.styles == ["dance", new] and A.style == new and A.fam.petals == 5 and A.fam.n("petals") == 1, [A.guns, A.style, A.fam.petals])
+	# the market
+	var seen := {}; for i in 40: A.roost._lay_out(); for o: Dictionary in A.roost.goods: if o.pay == "gems": seen[o.id] = seen.get(o.id, 0) + 1
+	check("Tully sometimes has a gun, sometimes a lesson", seen.get("gun", 0) > 6 and seen.get("style", 0) > 6 and seen.get("card", 0) == 40, seen); A.roost._give("gun"); check("  a gun is dealt at once", A.cards.open and A.cards.ids[0].begins_with("gun:")); A.cards.t = 1; A.cards.pick(0); A.cards.t = 1; A.cards.pick(0); check("  and you have it", A.guns[0] != "spark"); go(.7); A.roost._give("style"); A.cards.t = 1; A.cards.pick(0); check("  a lesson too", A.styles.size() == 3, A.styles)
+	# down
+	A.run_.on = false; A.roost.enter(true); check("go down, and they are gone", A.guns == ["spark", "spark"] and A.styles.is_empty())
+	var first := 0; var some := 0; var cards_ := 0; for s in 60: for n: int in [1, 2 + s % 5]: var plan: Dictionary = Level.make(s, n, 0); var has_: bool = plan.nodes.any(func(q: Dictionary) -> bool: return q.get("prize", "") == "gun" and q.kind == "fight"); first += int(has_ and n == 1); some += int(has_ and n > 1); cards_ += plan.nodes.filter(func(q: Dictionary) -> bool: return q.get("prize", "") == "card" and q.kind == "fight").size()
+	check("the first level always has a gun, and most others", first == 60 and some > 30 and some < 60, [first, some]); check("  and there are still cards everywhere", cards_ / 120.0 > 1.8, snappedf(cards_ / 120.0, .1))
+	check("every card, gun and way to fight has a picture", (A.deck.LIST.keys().slice(15) + A.armory.LIST.keys() + A.echo.STYLES + ["who0", "who1", "who2"]).all(func(id: String) -> bool: return A.cards.Pics.has(id) and A.cards.Pics.P[id].size() <= 16))
+	var long: Array = []; var font: Font = A.hud.font; for id: String in A.deck.LIST.keys() + A.armory.LIST.keys().map(func(x: String) -> String: return "gun:" + x) + A.echo.STYLES.map(func(x: String) -> String: return "style:" + x): var q: Dictionary = A.cards.about(id); if font.get_multiline_string_size(q.words, HORIZONTAL_ALIGNMENT_LEFT, A.cards.W - 40, 19).y > font.get_height(19) * (3.1 if q.foot != "" else 4.1): long.append(id)
+	check("the words on every card fit", long.is_empty(), long)
 
 func sold(id: String, pay: String) -> Dictionary: return A.roost.goods.filter(func(g: Dictionary) -> bool: return g.id == id and g.pay == pay)[0]
 func _home() -> void:

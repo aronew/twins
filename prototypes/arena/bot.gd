@@ -107,7 +107,7 @@ func _big(w: Dictionary, dt: float) -> Dictionary:
 
 func think(dt: float) -> Dictionary:
 	clock += dt; var f: Node3D = A.closest(A.kit.pos, 99); var w := {"fire": false}; next -= dt; press -= dt
-	if A.cards.open: if A.cards.t > .9: w.fire_p = 1
+	if A.cards.open: if A.cards.t > .9: A.cards.sel = randi() % A.cards.ids.size(); w.fire_p = 1
 	if A.cards.open: return w
 	if A.kit.state == A.kit.DOWN: if A.kit.st > 1.0: w.fire_p = 1
 	if A.kit.state == A.kit.DOWN or A.flight.busy(): return w

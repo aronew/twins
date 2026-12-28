@@ -205,6 +205,8 @@ func start_dash(d: Vector3) -> void:
 	b_dash = 0; drink = 0; dir = Vector3(d.x, 0, d.z).normalized(); charges -= 1; cut_t = -1; cut_i = -1; combo = 0; slashing = false; slash_hit = []; meteor = false; missed = false; slide_left = 0; slid = 0; slip_done = false; ghost_t = 0; rig.swing = ""
 	pos.y = 0; pos = A.back_on(pos); from = pos; st = 0; A.note_dash(pos, dir)
 	var plan: Dictionary = A.plan_dash(pos, dir); dir = plan.dir; to = plan.to; span = from.distance_to(to); missed = plan.missed; caught = .5 if plan.get("caught", false) else 0.0
+	var more: float = A.fam.dash_starts(from, to)
+	if more > 0 and not plan.leap: var far: Vector3 = A.push_out(to + dir * more, .4); if A.ground(far) >= 0 and A.ground(from.lerp(far, .9)) >= 0: to = far; span = from.distance_to(to)
 	A.echo.appear(from)
 	if not plan.leap and is_instance_valid(A.boss) and A.boss.wave_near(pos): plan.leap = true; to = A.push_out(to, .4); span = maxf(.1, from.distance_to(to))   # over the ring on the floor
 	if plan.leap:
@@ -214,7 +216,7 @@ func start_dash(d: Vector3) -> void:
 	A.fx.puff(pos, 5, Color(.58, .66, .88), 3.5); A.fx.burst(pos + Vector3(0, .1, 0), 6, Fx.CYAN, 9, -dir, .05, 3)
 
 func _dash(dt: float) -> void:
-	var was := pos; var k := minf(1, st / dur); pos = A.push_out(from.lerp(to, 1.0 - pow(1.0 - k, 1.6)), .38); vel = dir * T.v.run * T.v.dash_after; _trail(dt, .030)
+	var was := pos; var k := minf(1, st / dur); pos = A.push_out(from.lerp(to, 1.0 - pow(1.0 - k, 1.6)), .38); vel = dir * T.v.run * T.v.dash_after; _trail(dt, .030); A.fam.dashing(pos, dir)
 	if b_blade > 0 and not slashing:   # a second press is kept, and becomes the first cut after the dash
 		b_blade = 0
 		if _try_spike(): return

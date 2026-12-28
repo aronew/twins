@@ -5,7 +5,7 @@ var beam: MeshInstance3D; var back := 0.0; var hopped := 0.0; var line_to := Vec
 const FOLLOW := .62      # how much of the warning it still follows you
 
 func _think(dt: float) -> void:
-	var d: Vector3 = A.kit.pos - pos; d.y = 0; var far := d.length(); var to := d.normalized() if far > .01 else facing; wait -= dt; hopped -= dt; _shown = Vector3.ZERO
+	var d: Vector3 = A.fam.prey(self) - pos; d.y = 0; var far := d.length(); var to := d.normalized() if far > .01 else facing; wait -= dt; hopped -= dt; _shown = Vector3.ZERO
 	if back > 0:   # a long hop away from you
 		back -= dt; hop = 1.1 * sin(clampf(back / .32, 0, 1) * PI); pos = A.push_out(A.keep_on(pos, pos - line_to * 13.0 * dt, .5, false), r); if back <= 0: hop = 0; rig.squash(.7); A.fx.puff(pos, 4)
 		return

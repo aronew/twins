@@ -14,6 +14,8 @@ const GOODS := {
 ## For this run only, paid in gems: name, what it does, price, how much the price goes up each time, how many times
 const WARES := {
 	"card": ["A card", "Three to choose from, right now.", 140, 70, 3],
+	"gun": ["A gun", "Three to choose from, for Kit or for Echo.", 100, 60, 3],
+	"style": ["A lesson", "Echo learns one more way to fight.", 90, 60, 2],
 	"blade": ["Whetstone", "Your blade hits 20% harder.", 90, 60, 3],
 	"guns": ["Bright powder", "Your guns hit 20% harder.", 90, 60, 3],
 	"speed": ["Quick feet", "You run 8% faster.", 70, 60, 2],

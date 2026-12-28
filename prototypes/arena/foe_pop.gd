@@ -30,7 +30,7 @@ func step(dt: float) -> void:
 	pos = to; if randf() < dt * 40: A.fx.burst(center(), 1, Fx.CYAN, 4, -vel.normalized(), .06)
 
 func _think(dt: float) -> void:
-	var d: Vector3 = A.kit.pos - pos; d.y = 0; var far := d.length(); var to := d.normalized() if far > .01 else facing; wait -= dt; _shown = Vector3.ZERO
+	var d: Vector3 = A.fam.prey(self) - pos; d.y = 0; var far := d.length(); var to := d.normalized() if far > .01 else facing; wait -= dt; _shown = Vector3.ZERO
 	match state:
 		MOVE:
 			_turn(to, dt, 8)

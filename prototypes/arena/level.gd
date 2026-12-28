@@ -57,12 +57,17 @@ static func _kinds(g: RandomNumberGenerator, nodes: Array, links: Array) -> void
 			var on_foot: bool = g.randf() < (.5 if walked < 2 else .25); walked += 1 if on_foot else 0; links[q.out[0]].kind = "stones" if on_foot else ride.call()
 
 ## What each island gives you: mostly cards. Where you can choose, the two are different kinds of thing.
-static func _prizes(g: RandomNumberGenerator, nodes: Array, _n: int) -> void:
+static func _prizes(g: RandomNumberGenerator, nodes: Array, n: int) -> void:
 	var odd := ["light", "gems", "heal"]
 	for l in range(1, 4):
 		var row: Array = nodes.filter(func(q: Dictionary) -> bool: return q.row == l); var other: String = odd[g.randi() % (3 if l > 1 else 2)]
 		if row.size() == 1: row[0].prize = "card" if g.randf() < .85 or l == 1 else other
 		else: var s := g.randi() % 2; row[s].prize = "card"; row[1 - s].prize = other if g.randf() < .7 else "card"
+	# somewhere on the way there is a gun: always on the first level, and on most others. Beside a card if it can be, so it is your choice
+	if n > 1 and g.randf() < .25: return
+	var spots: Array = []; for l: int in ([1, 2] if n == 1 else [1, 2, 3]): var row: Array = nodes.filter(func(q: Dictionary) -> bool: return q.row == l); spots.append(row)
+	var wide: Array = spots.filter(func(row: Array) -> bool: return row.size() > 1); var row: Array = (wide if wide.size() else spots)[g.randi() % (wide if wide.size() else spots).size()]
+	var other_: Array = row.filter(func(q: Dictionary) -> bool: return q.prize != "card"); (other_[0] if other_.size() else row[g.randi() % row.size()]).prize = "gun"
 
 # --- the shape of one island
 
@@ -80,6 +85,9 @@ static func _place(g: RandomNumberGenerator, look: int, kind: String, ways: Arra
 			4: lobes = [[Vector2(-3.0 * s, -4.4), r.call(8.6, 9.4), r.call(6.8, 7.4), r.call(0, 1.5)], [Vector2(3.0 * s, 4.0), r.call(8.6, 9.4), r.call(6.8, 7.4), r.call(0, 1.5)]]
 	if kind != "start": lobes = lobes.map(func(q: Array) -> Array: return [q[0] * ROOM, q[1] * ROOM, q[2] * ROOM, q[3]])
 	var main := round_(lobes[0]); for i in range(1, lobes.size()): var m := Geometry2D.merge_polygons(main, round_(lobes[i])); if m.size() == 1: main = m[0]
+	if kind != "start" and range(24).any(func(k: int) -> bool: return reach(main, TAU * k / 24) < 7.0):   # two rounds can leave a waist between them: always room for a dash from the middle
+		var ring := PackedVector2Array(); for i in 24: ring.append(Vector2.from_angle(TAU * i / 24) * 7.2)
+		var m := Geometry2D.merge_polygons(main, ring); if m.size() == 1: main = m[0]
 	main = _tidy(main); var P := {"look": look, "lobes": lobes, "main": main, "isles": [[Vector2.ZERO, reach(main, 0.0), reach(main, PI * .5), 0.0]], "blocks": [], "props": [], "kind": kind, "ways": ways}
 	# small islands beside it, never where a way leaves or another island is
 	var taken: Array = ways + others; var n := 0 if kind == "start" else g.randi_range(1, 2)

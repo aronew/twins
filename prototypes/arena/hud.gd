@@ -79,7 +79,7 @@ func _draw() -> void:
 	var teach: bool = A.mode == "practice"; if teach: var wide := maxf(font.get_string_size(Echo.HOW[A.style], HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x, font.get_string_size(_keys(), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x) + 52; _back(z.x * .5 - wide * .5, z.y - 118, wide, 112)
 	draw_rect(Rect2(b - Vector2(1, 1), Vector2(bw + 2, 6)), Color(INK, .75)); draw_rect(Rect2(b, Vector2(bw * A.meter / need, 4)), Fx.GOLD if lit else Color(.66, .52, .40)); if full and fmod(A.real, .3) > .2: draw_rect(Rect2(b, Vector2(bw, 4)), Color.WHITE)
 	if cost > .02 and cost < .98: draw_rect(Rect2(b + Vector2(bw * cost - 1.5, -4), Vector2(3, 12)), PAPER if lit else Color(.6, .6, .7))
-	text(Vector2(z.x * .5, b.y - (45 if teach else 16)), Echo.NAMES[A.style], 26, PAPER, slant, 5, 1)
+	_arms(); _styles(Vector2(z.x * .5, b.y - (45 if teach else 16)))
 	if teach: text(Vector2(z.x * .5, b.y - 20), Echo.HOW[A.style], 17, SOFT, font, 4, 1)
 	if teach: text(Vector2(z.x * .5, b.y + 28), _keys(), 15, SOFT, font, 4, 1)
 	if lit: text(Vector2(b.x - 16, b.y + 7), A.power.title() + ": " + ("click right stick" if A.pad else "E"), 18, Fx.GOLD, font, 4, 2)
@@ -88,6 +88,17 @@ func _draw() -> void:
 	if kit.state == kit.DOWN: text(z * .5 - Vector2(0, 20), "Down", 72, PAPER, slant, 8, 1); if kit.st > .9: text(z * .5 + Vector2(0, 26), "Fire or Dash to wake up at home", 24, SOFT, font, 5, 1)
 	_title(z)
 
+## The two guns, next to their pictures.
+func _arms() -> void:
+	if A.cards.hands.is_empty(): return
+	for i in 2: var p: Vector2 = A.cards.hand_at(i); var c: Color = [Fx.CYAN, Fx.VIOLET][i]; draw_colored_polygon(_plate(p + Vector2(26, 26), 30, 30, 8), Color(INK, .8)); draw_colored_polygon(_plate(p + Vector2(26, 26), 28, 28, 7), c); text(p + Vector2(66, 20), ["Kit", "Echo"][i], 16, c.lightened(.35), font, 4); text(p + Vector2(66, 43), Armory.LIST[A.guns[i]][0], 21, PAPER, slant, 5)
+## How Echo fights. Once there are two ways, both are here, with their number.
+func _styles(p: Vector2) -> void:
+	var all: Array = A.ways_to_fight(); if A.mode == "practice" or A.styles.size() < 2: text(p, Echo.NAMES[A.style], 26, PAPER, slant, 5, 1); return
+	var wide := -30.0; for i in all.size(): wide += slant.get_string_size("%d  %s" % [i + 1, Echo.NAMES[all[i]]], HORIZONTAL_ALIGNMENT_LEFT, -1, 26 if all[i] == A.style else 19).x + 30
+	var x := p.x - wide * .5
+	for i in all.size(): var on: bool = all[i] == A.style; var s := "%d  %s" % [i + 1, Echo.NAMES[all[i]]]; text(Vector2(x, p.y), s, 26 if on else 19, PAPER if on else Color(SOFT, .75), slant, 5); x += slant.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 26 if on else 19).x + 30
+
 func _say(z: Vector2) -> void:
 	if says.is_empty(): return
 	var long_: float = 1.8 if says[0][2] == "" else 3.6; var t: float = A.real - says[0][1]; if t > long_: says.clear(); return
@@ -95,8 +106,9 @@ func _say(z: Vector2) -> void:
 	if says[0][2] != "": text(p + Vector2(0, 33), says[0][2], 24, Color(1, 1, 1, a), font, 8, 1)
 
 const SOFT := Color(.78, .85, .95); const LIGHT := Color(.62, .95, 1.0); const MINT := Color(.30, .95, .62)
-const TINTS := {"Super": Fx.CYAN, "Echo": Fx.VIOLET, "Blade": Fx.GOLD, "Moves": Color(.62, .90, 1.0), "Body": HEART, "Gems": Fx.GOLD, "Light": LIGHT, "Heal": MINT, "Gate": Color(1.0, .62, .30)}
-const WORDS := {"Super": "Super card", "Echo": "Echo card", "Blade": "Blade card", "Moves": "Dash or gun card", "Body": "Heart or gold card", "Gems": "Chest of gems", "Light": "Chest with Light", "Heal": "Hearts and a flask", "Gate": "The way out, guarded"}
+const TINTS := {"Super": Fx.CYAN, "Echo": Fx.VIOLET, "Blade": Fx.GOLD, "Moves": Color(.62, .90, 1.0), "Body": HEART, "Gems": Fx.GOLD, "Light": LIGHT, "Heal": MINT, "Gate": Color(1.0, .62, .30), "Gun": Color(.80, .90, 1.0), "Volt": Family.COLOR.Volt, "Tide": Family.COLOR.Tide, "Bloom": Family.COLOR.Bloom, "Nova": Family.COLOR.Nova, "Swift": Family.COLOR.Swift, "Twin": Family.COLOR.Twin}
+const Family := preload("res://family.gd"); const Armory := preload("res://armory.gd")
+const WORDS := {"Super": "Super card", "Echo": "Echo card", "Blade": "Blade card", "Gun": "A new gun", "Volt": "Volt card: lightning", "Tide": "Tide card: water", "Bloom": "Bloom card: flowers", "Nova": "Nova card: blasts", "Swift": "Swift card: speed", "Twin": "Twin card: more Echo", "Moves": "Dash, blade or gun card", "Body": "Heart or gold card", "Gems": "Chest of gems", "Light": "Chest with Light", "Heal": "Hearts and a flask", "Gate": "The way out, guarded"}
 var pops := {"gem": 0.0, "light": 0.0}; var shake := 0.0
 func bump_(what: String) -> void: pops[what] = 1.0
 
@@ -137,6 +149,7 @@ func _map(z: Vector2) -> void:
 			"gems": _icon("gem", p, 5.5, .45 if been and not here else 1.0)
 			"light": _icon("light", p, 6.0, .45 if been and not here else 1.0)
 			"heal": draw_rect(Rect2(p - Vector2(6, 2.2), Vector2(12, 4.4)), Color(MINT, .45 if been and not here else 1.0)); draw_rect(Rect2(p - Vector2(2.2, 6), Vector2(4.4, 12)), Color(MINT, .45 if been and not here else 1.0))
+			"gun": var c := Color(.80, .90, 1.0, .45 if been and not here else 1.0); draw_rect(Rect2(p + Vector2(-7, -5), Vector2(14, 5)), c); draw_rect(Rect2(p + Vector2(-6, -1), Vector2(4.5, 8)), c)
 			"card": draw_rect(Rect2(p - Vector2(4.5, 6.5), Vector2(9, 13)), Color(Fx.CYAN, .45 if been and not here else 1.0)); draw_rect(Rect2(p - Vector2(2.5, 4.5), Vector2(5, 5)), Color(INK, .6))
 			_: draw_circle(p, 4, Color(PAPER, .6))
 	if r.phase == "fight" and A.wave > 0 and r.guards.is_empty(): text(o + Vector2(20, h - 14), "Wave %d of %d" % [mini(A.wave, r.node().waves.size()), r.node().waves.size()], 16, SOFT)
@@ -248,7 +261,7 @@ func _menu(z: Vector2) -> void:
 	if cover: draw_line(Vector2(2, 2), Vector2(9, 9), INK, 5, true); draw_colored_polygon(PackedVector2Array([Vector2(9, 2), Vector2(16, 2), Vector2(9, 9)]), INK)   # part of the warm-up
 	draw_rect(Rect2(Vector2.ZERO, z), Color(.03, .05, .12, 1.0 if cover else .86)); var x := z.x * .5; var top := z.y * .5 - 430; var soft := Color(.86, .84, .97)
 	text(Vector2(x, top + 84), "TWINS", 92, PAPER, slant, 16, 1); text(Vector2(x, top + 124), "Feel test", 25, Fx.CYAN, font, 6, 1)
-	var rows := [["Move", "W A S D", "Left stick"], ["Aim", "Mouse", "Right stick"], ["Fire", "Left mouse", "Right trigger"], ["Blade", "Right mouse", "Right bumper"], ["Dash", "Space", "Left trigger"], ["Swap", "Q or Left Shift", "Left bumper"], ["Drink the flask", "F", "X"], ["Buy, at home", "E", "A"], ["Super", "E", "Click right stick"], ["Twin Strike", "R", "Both bumpers"], ["Fighting style", "1 to 6", "D-pad left, right"], ["Guns", "G", "D-pad up"], ["Home or practice", "T", "D-pad down"], ["Try another super", "V, in practice", ""], ["Try the rides", "C, in practice", ""], ["Next enemy", "B, in practice", "X"], ["Sliders", "Tab", "Back"], ["Fullscreen", "F11 or O", ""]]
+	var rows := [["Move", "W A S D", "Left stick"], ["Aim", "Mouse", "Right stick"], ["Fire", "Left mouse", "Right trigger"], ["Blade", "Right mouse", "Right bumper"], ["Dash", "Space", "Left trigger"], ["Swap", "Q or Left Shift", "Left bumper"], ["Drink the flask", "F", "X"], ["Buy, at home", "E", "A"], ["Super", "E", "Click right stick"], ["Twin Strike", "R", "Both bumpers"], ["Fighting style", "1 to 3", "D-pad left, right"], ["Guns", "G", "D-pad up"], ["Home or practice", "T", "D-pad down"], ["Try another super", "V, in practice", ""], ["Try the rides", "C, in practice", ""], ["Next enemy", "B, in practice", "X"], ["Sliders", "Tab", "Back"], ["Fullscreen", "F11 or O", ""]]
 	var a := x - 700; var y := top + 186; text(Vector2(a, y), "Controls", 26, Fx.GOLD); text(Vector2(a + 190, y), "Keyboard", 19, soft, font, 4); text(Vector2(a + 370, y), "Gamepad", 19, soft, font, 4)
 	for r: Array in rows: y += 30; text(Vector2(a, y), r[0], 21); text(Vector2(a + 190, y), r[1], 19, soft, font, 4); text(Vector2(a + 370, y), r[2], 19, soft, font, 4)
 	var b := x - 60; y = top + 186; text(Vector2(b, y), "Moves", 26, Fx.GOLD)

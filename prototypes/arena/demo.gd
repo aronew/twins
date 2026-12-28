@@ -13,8 +13,8 @@ func _ready() -> void:
 		if a[i] == "--of": part2 = a[i + 1]
 		if a[i] == "--only": first = int(a[i + 1]); last = int(a[i + 2])   # stills from this frame to that one
 	T.v = T.fresh(); A = Arena.new(); A.auto = false; add_child(A); T.v = T.fresh(); A.paused = false; A.hud.menu = false; A.hud.plain = true; A.sfx.volume = .8
-	for p: String in ["echo", "nova", "star", "wind", "ice", "combos", "slam", "meteor", "dance", "bounce", "thread", "tag", "twin", "cards", "pad", "zip", "ray", "pics", "places", "ruins", "danger", "home", "look", "launch", "stones", "chests", "guards", "row", "pop", "mole", "reed", "bell", "kite", "tempest", "enraged", "fight", "guns"]:
-		if only == "" and not p in ["pics", "places", "danger", "look", "chests", "row", "guns"] or only == p: seed(5); A.hud.caption = {"echo": "Echo fights", "nova": "Super", "star": "Twinstar", "wind": "Cyclone", "ice": "Crystalfall", "combos": "Gun and blade", "slam": "Slam and gun-cut", "meteor": "Meteor", "dance": "Blade Dance", "bounce": "Ricochet", "thread": "Thread", "tag": "Relay", "twin": "Twin Strike", "cards": "Pick a card", "pad": "Jump pad", "zip": "Zipline", "ruins": "Crimson Ruins", "danger": "Danger", "ray": "Sky ray", "pics": "", "places": "", "row": "", "pop": "Pop Spore", "mole": "Burrower", "reed": "Reed Sniper", "bell": "Bell Monk", "kite": "Paper Kite", "tempest": "Tempest, the Skybreaker", "enraged": "Tempest, enraged", "fight": "A real fight, played by a bot"}.get(p, ""); await call("_" + p)
+	for p: String in ["echo", "nova", "star", "wind", "ice", "combos", "slam", "meteor", "dance", "bounce", "thread", "tag", "twin", "cards", "pad", "zip", "ray", "pics", "places", "ruins", "danger", "home", "look", "launch", "stones", "chests", "guards", "row", "pop", "mole", "reed", "bell", "kite", "tempest", "enraged", "fight", "guns", "family"]:
+		if only == "" and not p in ["pics", "places", "danger", "look", "chests", "row", "guns", "family"] or only == p: seed(5); A.hud.caption = {"echo": "Echo fights", "nova": "Super", "star": "Twinstar", "wind": "Cyclone", "ice": "Crystalfall", "combos": "Gun and blade", "slam": "Slam and gun-cut", "meteor": "Meteor", "dance": "Blade Dance", "bounce": "Ricochet", "thread": "Thread", "tag": "Relay", "twin": "Twin Strike", "cards": "Pick a card", "pad": "Jump pad", "zip": "Zipline", "ruins": "Crimson Ruins", "danger": "Danger", "ray": "Sky ray", "pics": "", "places": "", "row": "", "pop": "Pop Spore", "mole": "Burrower", "reed": "Reed Sniper", "bell": "Bell Monk", "kite": "Paper Kite", "tempest": "Tempest, the Skybreaker", "enraged": "Tempest, enraged", "fight": "A real fight, played by a bot"}.get(p, ""); await call("_" + p)
 	get_tree().quit()
 
 var look := 0
@@ -244,3 +244,14 @@ func _guns() -> void:
 		await go(.9, {"fire": true, "at": Vector3(1.2, 0, .4), "move": Vector3(0, 0, -.3)}); await go(.15, {"dash_p": 1, "move": Vector3(.3, 0, 1), "fire": true, "at": Vector3(1.2, 0, .4)}); await go(1.1, {"fire": true, "at": Vector3(1.2, 0, .4), "move": Vector3(.2, 0, -.4)})
 	A.guns = ["spark", "spark"]
 var part2 := ""
+
+## One card at a time, in a crowd.
+func _family() -> void:
+	for id: String in A.deck.LIST:
+		if part2 != id: continue
+		stage("cross", Vector3(-5, 0, 1.0)); for q: Array in [["beetle", 1.2, .4], ["mite", 2.8, .1], ["mite", 4.0, -1.4], ["beetle", 2.6, -2.6], ["mite", .6, 2.8], ["mite", 3.6, 2.0]]: foe(q[0], q[1], q[2], 3 if not id in ["chain", "rain", "overload"] else .3 if id == "chain" else .5)
+		var g: String = A.deck.LIST[id][0]
+		for f: String in A.fam.PAIR.get(id, []): for o: String in A.deck.LIST: if A.deck.LIST[o][0] == f: A.deck.held.append(o); break
+		A.deck.held.append(id); A.fam.recount(); A.hud.caption = A.deck.LIST[id][1]; var at := Vector3(2.0, 0, 0)
+		if id in ["storm", "flood", "garden", "over", "cast", "perpetual"]: A.meter = T.v.twin_need; await go(1.5, {"nova_p": 1, "at": at}); await go(1.5, {"at": at, "fire": true}); continue
+		await go(.7, {"fire": true, "at": at}); await go(.3, {"dash_p": 1, "move": Vector3(1, 0, .25), "fire": true, "at": at}); await go(.3, {"dash_p": 1, "move": Vector3(1, 0, -.5), "fire": true, "at": at}); await cut(at, 3); await go(1.2, {"fire": true, "at": at, "move": Vector3(-.4, 0, .2)})

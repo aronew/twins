@@ -31,11 +31,11 @@ func _go(want: Vector3, dt: float) -> void:
 func _stand(dt: float) -> void: aloft = true; var d: Vector3 = home - pos; d.y = 0; _go(d.limit_length(1) * (.6 if d.length() > .3 else 0.0), dt); _turn(A.kit.pos - pos, dt, 3.0)
 
 func _think(dt: float) -> void:
-	aloft = true; var d: Vector3 = A.kit.pos - pos; d.y = 0; var far := d.length(); var to := d.normalized() if far > .01 else facing; wait -= dt; _shown = Vector3.ZERO
+	aloft = true; var d: Vector3 = A.fam.prey(self) - pos; d.y = 0; var far := d.length(); var to := d.normalized() if far > .01 else facing; wait -= dt; _shown = Vector3.ZERO
 	match state:
 		MOVE:
 			if low > 0: _turn(to, dt, 2); _go(facing * .15, dt); return
-			var goal: Vector3 = A.kit.pos - to.rotated(Vector3.UP, orbit * .7) * 6.8; goal.y = pos.y; var go := goal - pos; _go(go.limit_length(1), dt); _turn(go if go.length() > 1.5 else to, dt, 5)
+			var goal: Vector3 = A.fam.prey(self) - to.rotated(Vector3.UP, orbit * .7) * 6.8; goal.y = pos.y; var go := goal - pos; _go(go.limit_length(1), dt); _turn(go if go.length() > 1.5 else to, dt, 5)
 			if wait <= 0 and far > 3.5 and far < 11 and A.may_attack(self): facing = to; _begin(.85); warned = A.fx.warn_lane(pos * Vector3(1, 0, 1), to, 12.5, 1.7, .85 * T.v.warn); A.sfx.play("draw", .35, 1.7)
 		WARN: if st >= wait_for: state = STRIKE; st = 0; warned = []; aim = facing; A.sfx.play("dash", .8, 1.3)
 		STRIKE:

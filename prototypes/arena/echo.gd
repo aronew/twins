@@ -7,10 +7,10 @@ const NAMES := {"cross": "Crossfire", "dance": "Blade Dance", "bounce": "Ricoche
 const HOW := {
 	"cross": "Echo slips behind whoever you shoot, so it is hit from both sides. Swap: trade places.",
 	"dance": "Your cuts mark enemies, and Echo hunts down the ones you missed. Swap: Echo cuts every marked one at once.",
-	"bounce": "Echo fights, and stands guard when you aim at them. Shoot Echo to send shots into the nearest enemy.",
+	"bounce": "Shoot Echo to send your shots into the nearest enemy. Swap: trade places.",
 	"thread": "A wire links you two, and Echo runs it around the crowd. Swap: pull it tight.",
 	"encore": "Each dash, Echo replays your last three seconds. Swap: jump back to where you were.",
-	"tag": "With Echo out, cut an enemy to lift it between you. Take turns cutting through it. Swap: finish it together.",
+	"tag": "With Echo out, cut an enemy to lift it, then take turns cutting it. Swap: finish it together.",
 }
 const FINISH := {"cross": "Trade places", "dance": "Blade Dance", "bounce": "Deflect", "thread": "Pull tight", "encore": "Jump back", "tag": "Relay finish"}
 const HUE := Color(.46, .42, 1.0)   # Kit cuts in cyan, Echo in violet
@@ -30,7 +30,7 @@ func setup(arena) -> void:
 var riding := false
 func roams() -> bool: return T.v.echo_moves > 0 and A.style != "encore"
 func has_gun() -> bool: return on and (A.style in ["cross", "dance", "tag"] if not roams() else A.style == "cross")
-func life() -> float: return (T.v.echo_time if A.style in ["cross", "dance"] else T.v.echo_long) * (1 + A.deck.n("stay"))
+func life() -> float: return (T.v.echo_time if A.style in ["cross", "dance"] else T.v.echo_long) * (1 + A.deck.n("stay")) + .25 * A.fam.count("Twin")
 
 func appear(p: Vector3) -> void:
 	if dancing or A.style == "encore" and on or the_ball: return
@@ -351,7 +351,7 @@ func show_body(dt: float) -> void:
 	visible = on and not A.twin_gone; wire.visible = on and A.style == "thread" and not dancing
 	if not on: return
 	position = pos + Vector3(0, high, 0); rig.position = Vector3.ZERO; rig.face(facing, dt, 40); var v := (pos - _last) / maxf(dt, .001) if dt > 0 and act == "" else Vector3.ZERO; _last = pos
-	for i in 2: rig.arm(i, A.guns[1]); rig.empty[i] = A.guns[1] == "disc" and A.armory.away("echo", 1)
+	for i in 2: var id: String = A.guns[0 if i == 0 and A.fam.n("stereo") else 1]; rig.arm(i, id); rig.empty[i] = id == "disc" and A.armory.away("echo", i if A.fam.n("stereo") else 1)
 	rig.firing = working; rig.mood = ("zip" if A.rides.on.get("kind") == "zip" else "leap") if riding else "draw" if A.twin_t >= 0 or A.style == "bounce" and (not roams() or act == "" and _watched()) else "dash" if act == "dash" else "air" if high > .1 else "run"; rig.animate(dt if A.twin_t < 0 else A.frame, v.limit_length(16) if v.length() < 60 else Vector3.ZERO)
 	rig.scale = Vector3.ONE * lerpf(1.18, 1.0, minf(1, age / .10))
 	if wire.visible:

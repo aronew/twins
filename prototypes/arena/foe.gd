@@ -21,6 +21,7 @@ var dry := false; var gone := false; var idle := false; var turret := false; var
 var live := false        # it fights back, in practice
 var gun_in := 0.0; var dazed := 0.0; var stunned := 0.0; var air_t := 0.0; var air_hits := 0; var spiked := false; var spike_dmg := 80.0
 var seen := {}          # who hit it last, when, and from where: this is how a Crossfire is spotted
+var soaked := 0.0; var charged := 0.0; var tied := 0.0; var sprout := 0.0   # what the card families leave on it
 var marks := 0; var mark_t := 0.0; var tangled := 0.0; var ball := {}; var bump := 0.0; var popped := false; var warned: Array = []
 var stunt := 0.0; var fizz := 0.0; var gripped := 0.0; var grip_t := 0.0; var gripped_by := "kit"; var gripped_look := 0; var aura: MeshInstance3D
 
@@ -49,6 +50,7 @@ func tremor(_p: Vector3, _reach: float) -> void: pass
 ## A Bell Monk's thread is on it: nothing you do from one side gets through.
 var ward: Node3D; var bubble: MeshInstance3D; var ping := 0.0
 func warded() -> bool: return is_instance_valid(ward) and not ward.gone
+const QUIET := ["thread", "after", "tie", "petal", "splash", "zap"]; const ALONE := ["twincut", "nova", "after", "thread", "tie", "petal", "splash", "zap", "chain"]   # these happen by themselves: they are never a Crossfire
 const HEAVY := ["slam", "nova", "twin", "mark", "bowl", "kick"]   # these go through a thread, and break it
 
 # --- being hit
@@ -57,19 +59,20 @@ const HEAVY := ["slam", "nova", "twin", "mark", "bowl", "kick"]   # these go thr
 func hurt(dmg: float, how: String, from: Vector3, who: String) -> bool:
 	if gone or waiting() or state == FALLING: return false
 	var to_it := from - pos; to_it.y = 0
+	var alone := how in ALONE
 	if warded():
-		if how in HEAVY or not how in ["after", "thread"] and _cross(who, to_it): ward.snap(self)
+		if how in HEAVY or not alone and _cross(who, to_it): ward.snap(self)
 		else:
-			if ping <= 0 and not how in ["after", "thread"]: ping = .14; A.sfx.play("clang", .45, 1.7, .05, .06); A.fx.star(center() + (from - pos).normalized() * (r + .4), .7, AMBER, .08)
+			if ping <= 0 and not alone: ping = .14; A.sfx.play("clang", .45, 1.7, .05, .06); A.fx.star(center() + (from - pos).normalized() * (r + .4), .7, AMBER, .08)
 			return false
 	if armour and how in ["shot", "loaded", "cut", "twincut"] and dazed <= 0 and to_it.length() > .01 and facing.dot(to_it.normalized()) > .30:
 		A.sfx.play("clang", .7, 1.0, .08, .05); A.fx.burst(center() + facing * (r + .3), 5, Fx.GOLD, 12, facing, .05); A.fx.star(center() + facing * (r + .4), .7, Fx.WHITE, .08); rig.jolt(-facing, 2)
 		if how != "twincut": _cross(who, to_it)   # the shield still takes the crossfire: that is what cracks it
 		return false
-	var blade := how in ["cut", "slash", "mark"]; if who == "kit" or who == "echo": dmg *= A.deck.harder(how)
+	var blade := how in ["cut", "slash", "mark"]; if who == "kit" or who == "echo": dmg *= A.deck.harder(how, who)
 	if blade and dazed > 0: dmg *= T.v.daze_cut; A.score(.3)
-	if not how in ["twincut", "nova", "after"] and _cross(who, to_it): dmg *= T.v.cross_dmg   # only what you set up counts as a Crossfire
-	A.count(how, who, minf(dmg, hp)); hp -= dmg; var quiet := how == "thread" or how == "after"; var heavy := how != "shot" and not quiet; var away := (-to_it).normalized() if to_it.length() > .01 else facing
+	if not alone and _cross(who, to_it): dmg *= T.v.cross_dmg   # only what you set up counts as a Crossfire
+	A.count(how, who, minf(dmg, hp)); hp -= dmg; A.fam.hit(self, dmg, how, who); var quiet := how in QUIET; var heavy := how != "shot" and not quiet; var away := (-to_it).normalized() if to_it.length() > .01 else facing
 	if not quiet: rig.flash(.40 if heavy else .22, Color(.75, .93, 1.0)); rig.jolt(away, (15.0 if heavy else 2.4) * clampf(give, .3, 1.0)); rig.squash(.5 if heavy else .0); A.landed()
 	if hp <= 0: die(away, how, who); return true
 	if guard > 0 and kind == "mite" and not split and hp < full * .5: _split()
@@ -108,7 +111,7 @@ func stun(t: float) -> void:
 	stunned = maxf(stunned, t)
 	if kind in ["mite", "reed", "kite"]: _calm()   # a blow makes these lose their aim
 
-func push(v: Vector3) -> void: vel += v * give * (1.6 if up() else 1.0) * (2.2 if kind == "shell" and dazed > 0 else 1.0)
+func push(v: Vector3) -> void: vel += v * give * (1.6 if soaked > 0 else 1.0) * (1.6 if up() else 1.0) * (2.2 if kind == "shell" and dazed > 0 else 1.0)
 
 ## A charged shot: a shove on the ground, a pinball in the air.
 func fling(v: Vector3) -> void:
@@ -168,7 +171,7 @@ func die(dir: Vector3, how: String, who := "kit") -> void:
 		if guard > 0: _fall_apart()
 		if blade and who == "kit" and how != "mark": A.kit.flow()
 	if how != "ring" or kind == "kite": A.fx.pay(Vector3(pos.x, 0, pos.z), 40 if guard > 0 else LOOKS[kind][1])
-	A.sfx.play("pop", .9, LOOKS[kind][4], .08, .02); A.freeze(.05 if not small() else .03); A.kick(dir * .12); A.killed(self)
+	A.sfx.play("pop", .9, LOOKS[kind][4], .08, .02); A.freeze(.05 if not small() else .03); A.kick(dir * .12); A.fam.fell(self, how, who); A.killed(self)
 
 # --- moving
 
@@ -233,7 +236,7 @@ func _go(want: Vector3, dt: float) -> void:
 		if f == self or f.gone: continue
 		var d: Vector3 = pos - f.pos; d.y = 0; var gap: float = d.length() - (r + f.r + (.35 if f.kind != kind or kind != "reed" else 2.4))   # snipers spread out
 		if gap < 0 and d.length() > .01: push_ += d.normalized() * -gap * 3.0
-	var v: Vector3 = (want + push_).limit_length(1.4) * pace * T.v.foe_speed * (.22 if tangled > 0 else 1.0)
+	var v: Vector3 = (want + push_).limit_length(1.4) * pace * T.v.foe_speed * (.22 if tangled > 0 else A.fam.drag(self))
 	pos = A.push_out(A.keep_on(pos, pos + v * dt, .3, false), r * .8); _shown = v
 var _shown := Vector3.ZERO
 
@@ -246,7 +249,7 @@ func _stand(dt: float) -> void:
 	var d: Vector3 = home - pos; d.y = 0; _go(d.limit_length(1) * (.6 if d.length() > .3 else 0.0), dt); _turn(A.kit.pos - pos, dt, 3.0 if kind != "shell" else 1.3)
 
 func _think(dt: float) -> void:
-	var d: Vector3 = A.kit.pos - pos; d.y = 0; var far := d.length(); var to := d.normalized() if far > .01 else facing; var same: bool = A.ground(pos) == A.ground(A.kit.last_safe); wait -= dt; _shown = Vector3.ZERO
+	var d: Vector3 = A.fam.prey(self) - pos; d.y = 0; var far := d.length(); var to := d.normalized() if far > .01 else facing; var same: bool = A.ground(pos) == A.ground(A.kit.last_safe); wait -= dt; _shown = Vector3.ZERO
 	if guard > 0: _guard(dt, to, far, same); return
 	match state:
 		MOVE:

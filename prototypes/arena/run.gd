@@ -13,7 +13,7 @@ func alive() -> int: return A.foes.filter(func(o: Node3D) -> bool: return not o.
 
 ## A new run: nothing in your hands.
 func fresh() -> void:
-	on = true; n = 0; last_look = -1; bag.clear(); clock = 0; cards_got = 0; A.deck.empty(false); A.purse.new_run(); A.kills = 0; A.fight = 0; A.promise = ""; A.meter = A.T.v.twin_need * .5
+	on = true; n = 0; last_look = -1; bag.clear(); taught.clear(); clock = 0; cards_got = 0; A.deck.empty(false); A.guns = ["spark", "spark"]; A.styles = []; A.purse.new_run(); A.kills = 0; A.fight = 0; A.promise = ""; A.meter = A.T.v.twin_need * .5
 
 ## Which place comes next: all of them in a shuffled order before any comes back, and never the same twice in a row.
 var bag: Array = []
@@ -37,6 +37,7 @@ func enter() -> void:
 func landed() -> void: phase = "landing"; A.clear_t = .85
 func _begin_level() -> void:
 	phase = ""
+	if A.styles.is_empty(): A.cards.styles("How will Echo fight?", _begin_level); return
 	if A.deck.supers.is_empty(): A.cards.deal(A.deck.offer(), "Choose your super", _head_start)
 	else: ways()
 func _head_start() -> void:
@@ -49,7 +50,7 @@ func _stand(i: int) -> void: at = i; seen.append(i); A.world.enter(node().area)
 func ways() -> void:
 	phase = "ways"; var list: Array = []; var groups: Array = A.deck.groups()
 	for l: int in node().out:
-		var e: Dictionary = plan.links[l]; var to: Dictionary = plan.nodes[e.b]; var group: String = "Gate" if to.kind == "gate" else {"card": groups[list.size() % groups.size()], "gems": "Gems", "light": "Light", "heal": "Heal"}[to.prize]
+		var e: Dictionary = plan.links[l]; var to: Dictionary = plan.nodes[e.b]; var group: String = "Gate" if to.kind == "gate" else {"card": groups[list.size() % groups.size()], "gun": "Gun", "gems": "Gems", "light": "Light", "heal": "Heal"}[to.prize]
 		list.append({"kind": e.kind, "dir": Vector3(e.dir.x, 0, e.dir.y), "area": to.area, "group": group, "node": to.i, "link": e})
 	A.rides.open_ways(list)
 
@@ -113,13 +114,16 @@ func _clear() -> void:
 
 func _prize() -> void:
 	var g: Dictionary = node(); var spot: Vector3 = A.push_out(A.home + Vector3(0, 0, 1.5), 1.4)
-	if g.kind == "gate": A.cards.deal(A.deck.offer(), "Pick a card", func() -> void: cards_got += 1; A.loot.put(A.push_out(A.home + Vector3(0, 0, 4.6), 1.2), "light", true, 4.0 if Level.BOSS.has(n) else 2.4 + .8 * (g.guards.size() - 1), _way_home))
+	if g.kind == "gate" and Level.BOSS.has(n) and not taught.has(n): taught.append(n); A.cards.styles("Echo learns another way to fight", _prize)
+	elif g.kind == "gate": A.cards.deal(A.deck.offer(), "Pick a card", func() -> void: cards_got += 1; A.loot.put(A.push_out(A.home + Vector3(0, 0, 4.6), 1.2), "light", true, 4.0 if Level.BOSS.has(n) else 2.4 + .8 * (g.guards.size() - 1), _way_home))
+	elif g.prize == "gun": A.cards.guns(ways)
 	elif g.prize == "card": A.cards.deal(A.deck.offer(A.promise), "Pick a card", func() -> void: cards_got += 1; ways())
 	else: A.loot.put(spot, g.prize, true, 1.0, ways)
 
 ## The giant pad. The things in the way sink, so there is room for it.
 func _way_home() -> void: phase = "home"; A.flight.pad(A.push_out(A.home + Vector3(0, 0, -1.5), 3.4), A.roost.enter.bind(false), A.roost.landed)
 
+var taught: Array = []   # the bosses Echo has learnt from
 func won() -> bool: return on and n >= Level.LAST and phase == "home"
 
 ## Down. Everything you carried is gone; what you paid for at home is not.

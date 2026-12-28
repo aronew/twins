@@ -23,7 +23,7 @@ func tremor(p: Vector3, reach: float) -> void:
 	under = false; _calm(); state = MOVE; st = 0; wait = 2.6; daze(1.7); A.sfx.play("crack", .8, 1.2); A.fx.chips(pos, 14, LOOKS.mole[2], 9); A.did("dug", pos)
 
 func _think(dt: float) -> void:
-	var d: Vector3 = A.kit.pos - pos; d.y = 0; var far := d.length(); var to := d.normalized() if far > .01 else facing; wait -= dt; _shown = Vector3.ZERO; var same: bool = A.ground(pos) == A.ground(A.kit.last_safe)
+	var d: Vector3 = A.fam.prey(self) - pos; d.y = 0; var far := d.length(); var to := d.normalized() if far > .01 else facing; wait -= dt; _shown = Vector3.ZERO; var same: bool = A.ground(pos) == A.ground(A.kit.last_safe)
 	match state:
 		MOVE:
 			if not under:

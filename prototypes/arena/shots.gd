@@ -5,7 +5,7 @@ const T := preload("res://tune.gd"); const Fx := preload("res://fx.gd")
 var A
 var mine: Array = []; var theirs: Array = []
 ## how each gun's bullet is drawn: half its length, half its width, which shape, how much of it trails behind
-const DRAWN := {"spark": [1.05, .25, 0, .4], "clap": [.95, .25, 0, .4], "long": [2.6, .46, 1, .7], "hum": [.62, .15, 0, .4], "stone": [.80, .34, 2, .55]}
+const DRAWN := {"spark": [1.05, .25, 0, .4], "clap": [.95, .25, 0, .4], "long": [2.6, .46, 1, .7], "hum": [.62, .15, 0, .4], "stone": [.80, .34, 2, .55], "petal": [.42, .24, 3, .4]}
 var _mm := MultiMeshInstance3D.new(); var _sh := MultiMeshInstance3D.new()
 
 func _ready() -> void:
