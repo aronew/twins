@@ -71,7 +71,7 @@ func _draw() -> void:
 	elif not plain: _back(12, 12, 440, 80 if A.rides.list.size() else 146 + _to_try() * 50); text(Vector2(32, 52), "Practice", 32, PAPER, slant); text(Vector2(32, 80), "Nothing here can hurt you. Enemies come back.", 17, SOFT)
 	if A.mode == "practice" and not plain and A.rides.list.is_empty(): _moves(z)
 	if A.mode in ["practice", "test"] and is_instance_valid(A.boss) and not A.boss.idle: _boss(z)
-	if caption != "": text(Vector2(40, z.y - 36), caption, 30, PAPER, slant, 5)
+	if caption != "": text(Vector2(40 if A.cards.hands.is_empty() else 100, z.y - 36), caption, 30, PAPER, slant, 5)
 	if plain: return
 	if A.mode == "home": _say(z); _title(z); return
 	# style and meter
