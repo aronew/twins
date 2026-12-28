@@ -134,6 +134,8 @@ One island built to answer one question: can our game stand next to Windblown? Y
 
 ![The test island, from the game](images/test_island.jpg)
 
+[Watch 15 seconds of it](images/test_island_clip.mp4), with sound. A bot plays.
+
 **What it tells without a word.** A giant guardian with long ears stood here. Somebody cut him in two with one stroke, and the same straight line runs on through the wall, the gate, the stairs and the floor. That is Kasa, the guard of level 2. Cloth, leaves, trees and loose stones all pull the same way: up and to the right, to Aurelion's storm.
 
 **The six things that changed the picture**, in the order they mattered:
@@ -286,7 +288,7 @@ The way I'd use it:
 1. **Picture first.** Concepts in our colours, next to each other, until one is right. This is the cheapest step, so this is where to be picky.
 2. **Places:** keep our own sculpting, because it gives clean pieces that fit together. Use the generator for the paint on them, and for special pieces that are hard to describe, such as faces and creatures.
 3. **Characters and enemies:** picture, light model, skeleton. Then our own movement, timing and effects on top, because that is what makes them feel good.
-4. **One of each before many.** One enemy goes the whole way and stands in the game next to the others. Only then the rest.
+4. **One before many.** One character goes the whole way and moves in the game. I would start with Kit: always on screen, on two legs, which automatic skeletons usually handle best, and first on the list in [section 6](#6-what-still-separates-us-from-the-mockups). Eight pictures, up to two models and a skeleton come to about 55 credits. Only then the rest.
 
 Two cautions:
 
