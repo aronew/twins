@@ -191,6 +191,7 @@ func weld() -> void:
 # --- showing it
 
 ## All four feet where they belong, at once: when it appears, or lands.
+func warm() -> void: for q: Node3D in ice: q.visible = true
 func plant() -> void: for L: Dictionary in limbs: L.foot = _rest_of(L); L.t = 1.0
 func _rest_of(L: Dictionary) -> Vector3: var p: Vector3 = global_transform * (L.rest as Vector3); return Vector3(p.x, 0, p.z)
 func paw_at(i: int) -> Vector3: return limbs[i].foot

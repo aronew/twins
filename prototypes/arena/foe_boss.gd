@@ -30,6 +30,11 @@ func _flat(mode: int, floor_: bool) -> MeshInstance3D:
 	n.material_override = m; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.top_level = true; n.visible = false; add_child(n); return n
 func waiting() -> bool: return gone or act == "arrive" and st < .8 or act == "dying" or pos.y > 1.5
 func waiting_no_more() -> void: pass
+## Behind the loading cover: show everything it has at once, or the first time each part turns up the game stands still for a moment.
+func warm() -> void:
+	visible = true; rig.show(); for p: Node3D in pieces(): p.visible = true; p.global_position = pos + Vector3(0, 1, 0)
+	for n: Node in get_children(): if n is MeshInstance3D: n.visible = true; n.global_position = pos + Vector3(0, 1, 0)
+	if rig.has_method("warm"): rig.warm()
 func light() -> bool: return false
 func up() -> bool: return false
 func right() -> Vector3: return facing.cross(Vector3.UP)

@@ -683,8 +683,17 @@ func _tempest() -> void:
 	b = await boss_("slam"); b.cool = .7; await until(func() -> bool: A.kit.pos = b.pos - b.facing * 4.0; return b.act == "tail", 5); check("stand behind it and you get the tail", b.act == "tail", b.act); t1 = await until(func() -> bool: A.kit.pos = b.pos - b.facing * 4.0; return A.kit.hearts < 99, 3); check("  after a warning", t1 > .7 and A.kit.hearts == 98, "%.2f s" % t1)
 	b = await boss_("pounce"); await at_(b, "pounce", 1); t1 = await until(func() -> bool: return b.act == "open", 5); check("the pounce hits whoever stays", t1 > .9 and A.kit.hearts == 98, ["%.2f s" % t1, A.kit.hearts]); check("  and it stays on its island", A.ground(b.pos) >= 0 and b.core.on, b.pos)
 
+## Every part of a boss has to be drawn once behind the loading cover. What is hidden there makes the browser stand still the first time it turns up.
+func _hidden(f: Node3D) -> Array:
+	var out: Array = []; for top: Node3D in [f] + f.pieces():
+		for n: MeshInstance3D in top.find_children("*", "MeshInstance3D", true, false): if not n.is_visible_in_tree(): out.append(n.get_parent().name)
+	return out
 func _vesper() -> void:
-	print("Vesper"); run_(21, 5); A.run_.jump(A.run_.plan.nodes.size() - 1); var hearts_: int = A.kit.hearts; await until(func() -> bool: return is_instance_valid(A.boss), 8); var b: Node3D = A.boss; check("it waits at the end of level 5, alone, on its own court", b != null and A.run_.guards == [b] and b.kind == "vesper" and A.world.look == A.world.BELL, A.run_.guards)
+	print("Vesper"); run_(21, 5)
+	for k: String in A.Foe.BOSSES:
+		A._show_off(k, A.home + Vector3(0, 1, 0)); var f: Node3D = A.boss
+		check("behind the loading cover you would see all of " + k, _hidden(f).is_empty(), _hidden(f).size()); A._bury(f); A.boss = null; A.foes = A.foes.filter(func(g: Node3D) -> bool: return not g.gone)
+	run_(21, 5); A.run_.jump(A.run_.plan.nodes.size() - 1); var hearts_: int = A.kit.hearts; await until(func() -> bool: return is_instance_valid(A.boss), 8); var b: Node3D = A.boss; check("it waits at the end of level 5, alone, on its own court", b != null and A.run_.guards == [b] and b.kind == "vesper" and A.world.look == A.world.BELL, A.run_.guards)
 	var t0 := await at_(b, "walk"); check("  it comes down out of the clouds, and that does not hurt", t0 > 2.5 and t0 < 5.0 and A.kit.hearts == hearts_, "%.1f s" % t0); check("  its heart is behind glass", not b.core.on); b.cool = 99; stand(0, 3); go(.2)
 	var hp: float = b.hp; b.hurt(100, "loaded", A.kit.pos, "kit"); var glass: float = hp - b.hp; check("  the glass lets little through", glass > 0 and glass < 40, glass)
 	stand(0, 0); go(.3); hp = b.hp; go(2.0, {"fire": true, "at": b.pos}); check("  shots fly up to where it hangs", hp - b.hp > 5, hp - b.hp); A.kit.pos = Vector3(b.pos.x, 0, b.pos.z); go(.1); check("  you can run under it", (A.kit.pos - b.pos).length() < 1.0, (A.kit.pos - b.pos).length())

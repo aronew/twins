@@ -30,10 +30,12 @@ func _ready() -> void:
 
 ## Draw one of everything behind the start screen, unlit and then lit, so nothing stutters the first time it appears in a fight.
 var _warm := 0
+func _show_off(k: String, at: Vector3) -> void:
+	var f := spawn(k, at, true); f.set_meta("warm", true); if k in Foe.BOSSES: f.warm()
 func _warm_up() -> void:
 	_warm += 1; hud.cover = true; var at := focus + Vector3(0, 1, 0)
 	if _warm == 2:
-		if foes.is_empty(): for k: String in Foe.KINDS.keys() + Foe.BOSSES: spawn(k, at, true).set_meta("warm", true)
+		if foes.is_empty(): for k: String in Foe.KINDS.keys() + Foe.BOSSES: _show_off(k, at)
 		flight.warm(true)
 		fx.clear(); for m in range(1, 16): fx._shape(m, Transform3D(Basis(), at), 9, Color.WHITE)
 		for m in 10: power.put(m, Transform3D(Basis(), at), 9)

@@ -98,6 +98,7 @@ func _wish(i: int) -> Array:
 		"out": return [r_, r_ + o * 1.6 + up_ * 1.1, p - o * 1.2 + up_ * .7, p]
 	var d := (p - r_) * Vector3(1, 0, 1); return [r_, r_ + d * .22 + up_ * 1.9 + o * .9, p + up_ * 4.2 - d * .10, p + up_ * 1.55]
 
+func warm() -> void: teeth.visible = true; dome.visible = true; plant()
 func plant() -> void: for i in 6: arms[i].p = _wish(i); _bend(i)
 func _bend(i: int) -> void:
 	var q: Dictionary = arms[i]; var p: Array = q.p; var d: Vector3 = (p[3] - p[0]) * Vector3(1, 0, 1); var side := d.cross(Vector3.UP).normalized() if d.length() > .05 else out(i).cross(Vector3.UP); var len_ := lerpf(1.0, .42, short[i])
