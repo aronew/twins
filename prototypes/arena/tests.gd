@@ -42,7 +42,7 @@ func _ready() -> void:
 	var t0 := Time.get_ticks_msec()
 	# parts can run side by side: -- moves, -- moves _air_and_slams _shared, or -- play dance
 	var a := OS.get_cmdline_user_args()
-	if a.is_empty() or a[0] == "moves": for part: String in a.slice(1) if a.size() > 1 else ["_moving", "_guns", "_blade", "_combos", "_flow", "_air_and_slams", "_styles", "_echo", "_nova", "_shared", "_foes", "_cards", "_rides", "_levels", "_stones", "_purse", "_home", "_run", "_guards", "_flask", "_slow", "_flights", "_pop", "_mole", "_reed", "_bell", "_kite", "_five", "_who", "_tempest", "_enraged"]: await call(part)
+	if a.is_empty() or a[0] == "moves": for part: String in a.slice(1) if a.size() > 1 else ["_moving", "_guns", "_blade", "_combos", "_flow", "_air_and_slams", "_styles", "_echo", "_nova", "_shared", "_foes", "_cards", "_rides", "_levels", "_stones", "_purse", "_home", "_run", "_guards", "_flask", "_slow", "_fields", "_room", "_flights", "_pop", "_mole", "_reed", "_bell", "_kite", "_five", "_who", "_tempest", "_enraged"]: await call(part)
 	if a.is_empty() or a[0] == "play": await _soak([a[1]] if a.size() > 1 else ["cross", "dance", "bounce", "thread", "encore", "tag"])
 	if a.is_empty() or a[0] == "journey": await _journey(int(a[1]) if a.size() > 1 else 1)
 	OS.remove_logger(errors); check("no script errors", errors.n == 0, "%d, first: %s" % [errors.n, errors.first])
@@ -54,8 +54,10 @@ func _moving() -> void:
 	go(1.2); check("Echo fades after 1.5 s", A.echo.on); go(.2); check("  and is gone", not A.echo.on)
 	fresh(); go(3, {"move": Vector3.RIGHT}); check("walking stops at the edge", A.ground(A.kit.pos) == 0 and A.kit.state == A.kit.FREE, A.kit.pos.x)
 	go(.7, {"dash_p": 1, "move": Vector3(1, 0, -.2)}); check("a dash over the edge leaps to the next island", A.ground(A.kit.pos) == 1, A.kit.pos)
-	fresh(); A.kit.pos = Vector3(8.5, 0, 6.5); go(.3, {"dash_p": 1, "move": Vector3(1, 0, 1)}); check("a dash into nothing falls", A.kit.state == A.kit.FALL or A.kit.state == A.kit.LEAP, A.kit.state); go(1.0); check("  and pops back on land", A.kit.state == A.kit.FREE and A.ground(A.kit.pos) == 0)
-	fresh(); T.v.falling = 0; A.kit.pos = Vector3(8.5, 0, 6.5); go(.5, {"dash_p": 1, "move": Vector3(1, 0, 1)}); check("with falling off, it stops at the edge", A.ground(A.kit.pos) == 0 and A.kit.state == A.kit.FREE)
+	fresh(); var off := Vector3(1, 0, 1).normalized(); var rim: Vector3 = A.back_on(off * 40, .6); A.kit.pos = rim; go(.3, {"dash_p": 1, "move": off}); check("a dash into nothing falls", A.kit.state == A.kit.FALL or A.kit.state == A.kit.LEAP, A.kit.state); go(1.0); check("  and pops back on land", A.kit.state == A.kit.FREE and A.ground(A.kit.pos) == 0)
+	fresh(); T.v.falling = 0; A.kit.pos = rim; go(.5, {"dash_p": 1, "move": off}); check("with falling off, it stops at the edge", A.ground(A.kit.pos) == 0 and A.kit.state == A.kit.FREE)
+	fresh(); A.kit.pos = rim - off * 2.4; go(.2, {"dash_p": 1, "move": off}); check("a dash that is a little too long stops at the edge", A.ground(A.kit.pos) == 0 and A.kit.pos.distance_to(rim) < .9, A.kit.pos.distance_to(rim)); go(.2, {"dash_p": 1, "move": off}); check("  a quick second press does not throw you off", A.ground(A.kit.pos) == 0 and A.kit.state == A.kit.FREE)
+	A.kit.charges = 2; go(.7, {"move": off}); go(.3, {"dash_p": 1, "move": off}); check("  but a new one from the very edge does", A.kit.state == A.kit.FALL or A.kit.state == A.kit.LEAP, A.kit.state); go(1.0)
 	fresh(); go(.05, {"blade_p": 1, "blade": true}); go(.02, {"dash_p": 1, "move": Vector3.UP * 0 + Vector3.RIGHT}); check("a dash cancels a cut", A.kit.state == A.kit.DASH and A.kit.cut_t < 0)
 	fresh(); go(.16, {"dash_p": 1, "move": Vector3.RIGHT}); A.frozen = .1; go(.04, {"dash_p": 1, "move": Vector3.RIGHT}); go(.10, {"move": Vector3.RIGHT}); check("a press during a freeze still counts", A.kit.state == A.kit.DASH)
 
@@ -106,7 +108,7 @@ func _air_and_slams() -> void:
 	go(.30, {"blade_p": 1, "blade": true, "at": Vector3(3, 0, 0)}); check("holding Blade starts a slam", A.kit.state == A.kit.SLAM); go(.32, {"blade": true, "at": Vector3(3, 0, 0)}); check("it hits everything around", m.all(func(f: Node3D) -> bool: return f.hp < 400)); go(.12); check("small ones pop up", m[0].pos.y > .4, m[0].pos.y); check("it charges three shots", A.kit.loaded >= 3, A.kit.loaded)
 	go(1.0, {"fire": true, "at": m[2].pos}); check("charged shots play pinball", A.counts.has("pinball"), A.counts)
 	fresh(); var f := foe("mite", 18.5, -3.2); f.full = 900; f.hp = 900; A.kit.pos = Vector3(10.2, 0, -1.5); go(.1, {"dash_p": 1, "move": Vector3(1, 0, -.25)}); go(.7, {"blade_p": 1}); check("Blade in a leap is a meteor", A.counts.has("meteor") and f.hp < 830, f.hp)
-	print("Edges"); fresh(); f = foe("mite", 10.4); f.push(Vector3(14, 0, 0)); go(1.2); check("a hard shove off the edge is a ring-out", A.counts.has("ring") and A.kills == 1)
+	print("Edges"); fresh(); f = foe("mite", A.back_on(Vector3(40, 0, 0), .6).x); f.push(Vector3(14, 0, 0)); go(1.2); check("a hard shove off the edge is a ring-out", A.counts.has("ring") and A.kills == 1)
 	fresh(); T.v.ringouts = 0; f = foe("mite", 10.4); f.push(Vector3(14, 0, 0)); go(1.2); check("  unless ring-outs are off", is_instance_valid(f) and not f.gone and A.ground(f.pos) == 0)
 
 func _styles() -> void:
@@ -400,6 +402,49 @@ func _guards() -> void:
 		check("  it comes after you", hurt_ > 0 and seen.size() >= 3 and A.ground(f.pos) >= 0, [hurt_, seen.size()]); f.hurt(f.full * .55, "cut", A.kit.pos, "cut"); go(1.0); f.hurt(99999, "nova", f.pos, "bowl"); go(1.0); check("  and it can be beaten", f.gone, f.hp)
 	run_(21, 5); A.run_.jump(A.run_.plan.nodes.size() - 1); await until(to_guards, 30); check("three at once on level 5", A.run_.guards.size() == 3, A.run_.guards.size()); A.spawn("mite", A.home); go(2.0); for f: Node3D in A.run_.guards: f.hurt(99999, "nova", f.pos, "bowl")
 	await until(calm, 4); check("  the small ones go down with the last of them", A.run_.phase == "clear", A.run_.phase)
+
+## Kit is fast, so there has to be room.
+func _room() -> void:
+	print("Room"); run_(); var small := 9e9; var near := 9e9; var tries := 0; var over := 0; var g := RandomNumberGenerator.new(); g.seed = 3
+	for i in 24:
+		for q: Dictionary in Level.make(500 + i, 1 + i % 6, 0).nodes:
+			if q.kind == "start": continue
+			var p: PackedVector2Array = q.plan.main; var a := 0.0
+			for k in p.size(): a += p[k].cross(p[(k + 1) % p.size()]) * .5
+			small = minf(small, absf(a)); A.islands.clear(); A.boxes.clear(); A.blocks.clear(); A.add_island(p); A.kit.caught = 0.0
+			for k in 24: near = minf(near, Level.reach(p, TAU * k / 24.0))
+			for k in 12:
+				var at := Vector2(g.randf_range(-18, 18), g.randf_range(-18, 18))
+				if Level.inside(p, at, .4): tries += 1; over += 1 if A.plan_dash(Vector3(at.x, 0, at.y), Vector3.RIGHT.rotated(Vector3.UP, g.randf() * TAU)).missed else 0
+	check("every fighting island is roomy", small > 400, small); check("  a dash from the middle never reaches the edge", near > float(T.v.dash_len) + 1.5, near)
+	check("a careless dash rarely goes over the edge", over < tries * .09, "%d of %d" % [over, tries])
+
+## The four places a level can be in.
+func _fields() -> void:
+	print("Places"); run_(); var W = A.world; var all: Array = W.FIELDS; var met: Array = []; A.run_.fixed = -1; A.run_.bag.clear(); A.run_.last_look = -1
+	for i in 40: var l: int = A.run_._look(); met.append(l); A.run_.last_look = l
+	var twice := 0; var whole := true
+	for i in 39: twice += 1 if met[i] == met[i + 1] else 0
+	for i in range(0, 40, all.size()): whole = whole and all.all(func(l: int) -> bool: return l in met.slice(i, i + all.size()))
+	check("you see all %d places before one comes back" % all.size(), whole and all.size() == 4, met.slice(0, 8)); check("  and never the same one twice in a row", twice == 0, twice)
+	for l: int in all:
+		var P: Dictionary = W.Level.make(77 + l, 2, l); W.begin(P); W.work(99999.0); var floors := 0; var grass := 0; var high := 0.0
+		for q: Dictionary in P.nodes:
+			var main: PackedVector2Array = q.area.polys[0]
+			for n: Node in q.area.node.get_children():
+				var m := n as MeshInstance3D; if not m: continue
+				var s: Shader = (m.material_override as ShaderMaterial).shader; if s == W.YARD: floors += 1
+				if s == W.GROUND: grass += 1
+				if m.material_override != W.land[l]: continue
+				for v: Vector3 in m.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:   # just outside the front edge
+					if v.y < high or v.z < 3.0: continue
+					var f := Vector2(v.x, v.z); var a := f.angle(); if a > .5 and a < 2.6 and f.length() > W.Level.reach(main, a) + .1 and f.length() < W.Level.reach(main, a) + 1.0 and not q.plan.isles.slice(1).any(func(o: Array) -> bool: return f.distance_to(o[0]) < o[1] + 2.0): high = v.y
+		check(W.LOOKS[l].name + (": every fight stands on the floor somebody built" if l >= W.COURT else ": every island is a meadow"), floors == (P.nodes.size() if l >= W.COURT else 0) and (grass > 0), [floors, grass]); check("  nothing at the front edge hides anyone", high < 1.0, snappedf(high, .01))
+		var was: Node = W.stones.get([l, 0]); W.begin(P); W.work(99999.0); check("  its stepping stones are built once", was != null and W.stones[[l, 0]] == was)
+		W.enter(W.places[0]); for i in 200: W.breathe(.016)
+		check("  snow or rising light only where it belongs", W.drift_.visible == (l >= W.COURT))
+	A.simple = true; for i in 300: W.breathe(.016)
+	check("a slow machine leaves the snow out", not W.drift_.visible); A.simple = false; W.thin = false
 
 func _slow() -> void:
 	print("Slow machines"); run_(); var vp: Viewport = A.get_viewport(); var pace := func(fps: float, secs: float) -> void: for i in int(fps * secs): A._ease(1.0 / fps)

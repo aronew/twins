@@ -10,6 +10,8 @@ const FIRST := {"pop": [1, 1], "mole": [1, 2], "reed": [2, 1], "bell": [3, 1], "
 static func most(kind: String, n: int) -> int: return {"mite": 99, "beetle": 5 + n / 2, "shell": 1 + n / 2, "pop": 4 + n / 2, "mole": 1 + n / 2, "reed": 1 + n / 3, "bell": 1 + n / 5, "kite": 1 + n / 3}[kind]   # at once, in one wave
 ## Stepping stones: half width, half depth, turn. The last three are big enough for a chest or a few enemies.
 const STONES := [[1.85, 1.65, .2], [2.05, 1.75, .9], [1.70, 1.80, 1.6], [2.30, 1.90, .5], [2.00, 2.05, 2.1], [4.3, 3.7, .3], [3.8, 4.1, 1.2], [4.7, 3.6, 2.0]]
+const ROOM := 1.2                                 # how much wider the islands you fight on are than first drawn. Two quick dashes from the middle should not carry you off
+const COURT := Vector2(17.4, 15.2)                # half width and depth of a boss court
 const NEAR := 2.4; const FAR := 6.4               # the shortest and longest jump on a path, edge to edge
 const GUARDS := ["shell", "beetle", "mite"]
 const BOSS := {3: "tempest"}                      # who waits at the end of which level. The other big fights still have two or three guards
@@ -20,8 +22,8 @@ static func make(seed_: int, n: int, look: int) -> Dictionary:
 	var g := RandomNumberGenerator.new(); g.seed = seed_; var wide: Array = [[1, 2, 1], [2, 1, 2], [2, 2, 1], [1, 2, 2], [2, 1, 1]][g.randi() % 5]; var rows: Array = [1] + wide + [1]
 	var nodes: Array = []; var links: Array = []; var by: Array = []; var x := 0.0; var z := 0.0; var lean := 1.0 if g.randf() < .5 else -1.0
 	for l in rows.size():
-		if l > 0: z -= g.randf_range(54, 61); x += lean * g.randf_range(7, 13); lean = -lean if g.randf() < .65 else lean
-		var row: Array = []; var w := g.randf_range(24.5, 28)
+		if l > 0: z -= g.randf_range(58, 65); x += lean * g.randf_range(7, 13); lean = -lean if g.randf() < .65 else lean
+		var row: Array = []; var w := g.randf_range(26.6, 30)
 		for i in rows[l]:
 			var kind: String = "start" if l == 0 else "gate" if l == rows.size() - 1 else "fight"; row.append(nodes.size())
 			nodes.append({"i": nodes.size(), "row": l, "kind": kind, "at": Vector2(x, z) if rows[l] == 1 else Vector2(x + (w if i else -w), z + g.randf_range(-3, 3)), "out": [], "in": []})
@@ -35,7 +37,7 @@ static func make(seed_: int, n: int, look: int) -> Dictionary:
 		var ways: Array = []; var others: Array = []
 		for e: int in q.out: ways.append((nodes[links[e].b].at - q.at).angle())
 		for e: int in q["in"]: ways.append((nodes[links[e].a].at - q.at).angle())
-		for o: Dictionary in nodes: if o != q and o.at.distance_to(q.at) < 78: others.append((o.at - q.at).angle())
+		for o: Dictionary in nodes: if o != q and o.at.distance_to(q.at) < 84: others.append((o.at - q.at).angle())
 		q.plan = _place(g, look, q.kind, ways, others); q.waves = [] if q.kind == "start" else _waves(g, n, q.row, q.kind == "gate"); q.guards = _guards(g, n) if q.kind == "gate" else []
 		if q.kind == "gate" and BOSS.has(n): q.plan = _court(); q.waves = []; q.guards = [BOSS[n]]
 	for e: Dictionary in links: _lay(g, e, nodes, n)
@@ -72,12 +74,13 @@ static func _place(g: RandomNumberGenerator, look: int, kind: String, ways: Arra
 	else:
 		match g.randi() % 5 if kind == "fight" else 0:
 			0: lobes = [[Vector2.ZERO, r.call(11.0, 12.6), r.call(9.6, 10.8), r.call(0, 1.5)]]
-			1: lobes = [[Vector2(-5.6, 2.0 * s), r.call(7.8, 8.6), r.call(8.0, 8.8), r.call(0, 1.5)], [Vector2(5.6, -2.0 * s), r.call(7.8, 8.6), r.call(8.0, 8.8), r.call(0, 1.5)]]
+			1: lobes = [[Vector2(-4.7, 1.8 * s), r.call(8.3, 9.1), r.call(8.4, 9.2), r.call(0, 1.5)], [Vector2(4.7, -1.8 * s), r.call(8.3, 9.1), r.call(8.4, 9.2), r.call(0, 1.5)]]
 			2: for i in 3: var a: float = a0 + TAU * i / 3; lobes.append([Vector2(cos(a) * 5.2, sin(a) * 4.8), r.call(7.0, 7.8), r.call(7.0, 7.6), r.call(0, 1.5)])
 			3: lobes = [[Vector2.ZERO, r.call(12.6, 13.6), r.call(6.6, 7.4), r.call(0, .5)], [Vector2(3.0 * s, 0), r.call(7.0, 7.8), r.call(10.4, 11.4), r.call(0, .5)]]
 			4: lobes = [[Vector2(-3.0 * s, -4.4), r.call(8.6, 9.4), r.call(6.8, 7.4), r.call(0, 1.5)], [Vector2(3.0 * s, 4.0), r.call(8.6, 9.4), r.call(6.8, 7.4), r.call(0, 1.5)]]
+	if kind != "start": lobes = lobes.map(func(q: Array) -> Array: return [q[0] * ROOM, q[1] * ROOM, q[2] * ROOM, q[3]])
 	var main := round_(lobes[0]); for i in range(1, lobes.size()): var m := Geometry2D.merge_polygons(main, round_(lobes[i])); if m.size() == 1: main = m[0]
-	main = _tidy(main); var P := {"look": look, "lobes": lobes, "main": main, "isles": [[Vector2.ZERO, reach(main, 0.0), reach(main, PI * .5), 0.0]], "blocks": [], "props": [], "kind": kind}
+	main = _tidy(main); var P := {"look": look, "lobes": lobes, "main": main, "isles": [[Vector2.ZERO, reach(main, 0.0), reach(main, PI * .5), 0.0]], "blocks": [], "props": [], "kind": kind, "ways": ways}
 	# small islands beside it, never where a way leaves or another island is
 	var taken: Array = ways + others; var n := 0 if kind == "start" else g.randi_range(1, 2)
 	for i in 30:
@@ -88,7 +91,7 @@ static func _place(g: RandomNumberGenerator, look: int, kind: String, ways: Arra
 	# things in the way: never at the edge, never in the middle, never too close together
 	for i in 60:
 		if P.blocks.size() >= (0 if kind == "start" else 3 if kind == "gate" else 4): break
-		var a: float = r.call(0, TAU); var p: Vector2 = Vector2.from_angle(a) * r.call(4.6, maxf(reach(main, a) - 2.8, 4.7)); if not inside(main, p, 2.2) or P.blocks.any(func(b: Array) -> bool: return Vector2(b[0].x, b[0].z).distance_to(p) < 4.2): continue
+		var a: float = r.call(0, TAU); var p: Vector2 = Vector2.from_angle(a) * r.call(4.6, maxf(reach(main, a) - 2.8, 4.7)); if not inside(main, p, 2.2) or P.blocks.any(func(b: Array) -> bool: return Vector2(b[0].x, b[0].z).distance_to(p) < 4.8): continue
 		if ways.any(func(b: float) -> bool: return absf(angle_difference(a, b)) < .30 and p.length() > reach(main, a) - 5.0): continue
 		P.blocks.append([Vector3(p.x, 0, p.y), .85 if g.randf() < .65 else .70])
 	# big things on their own ledges: tall ones behind, low ones in front
@@ -100,8 +103,15 @@ static func _place(g: RandomNumberGenerator, look: int, kind: String, ways: Arra
 
 ## Where a boss waits: one great round court with nothing in the way. Always in the colours of the ruins.
 static func _court() -> Dictionary:
-	var main := PackedVector2Array(); for i in 28: var a := TAU * i / 28; main.append(Vector2(cos(a) * 15.4, sin(a) * 13.4))
-	return {"look": 1, "court": Vector2(15.4, 13.4), "lobes": [[Vector2.ZERO, 15.4, 13.4, 20.0]], "main": main, "isles": [[Vector2.ZERO, 15.4, 13.4, 0.0]], "blocks": [], "props": [], "kind": "gate"}
+	var main := PackedVector2Array(); for i in 28: var a := TAU * i / 28; main.append(Vector2(cos(a), sin(a)) * COURT)
+	return {"look": 1, "court": COURT, "lobes": [[Vector2.ZERO, COURT.x, COURT.y, 20.0]], "main": main, "isles": [[Vector2.ZERO, COURT.x, COURT.y, 0.0]], "blocks": [], "props": [], "kind": "gate"}
+
+## A place laid out by hand (practice), with as much more room as the others. The small islands beside it move out, so the gaps stay the same.
+static func wider(P: Dictionary) -> Dictionary:
+	var out := P.duplicate(true); var q: Array = out.isles[0]
+	for i in range(1, out.isles.size()): var o: Array = out.isles[i]; var d: Vector2 = (o[0] as Vector2).normalized(); o[0] += d * _r([0, q[1], q[2]], d) * (ROOM - 1.0)
+	for b: Array in out.blocks: b[0] *= ROOM
+	q[1] *= ROOM; q[2] *= ROOM; return out
 
 static func round_(q: Array) -> PackedVector2Array:
 	var p := PackedVector2Array(); for i in 8: var a := TAU * (i + .5) / 8 + float(q[3]) * .3; p.append((q[0] as Vector2) + Vector2(cos(a) * float(q[1]), sin(a) * float(q[2])))
@@ -198,6 +208,6 @@ static func _row(g: RandomNumberGenerator, e: Dictionary, nodes: Array, n: int) 
 		for tries in 12:
 			var i := g.randi() % stones.size(); var o: Dictionary = stones[i]; if o.kind != "still": continue
 			var side := s * (1.0 if g.randf() < .5 else -1.0); side = side.rotated(g.randf_range(-.35, .35)); var v := g.randi_range(5, 7); var p: Vector2 = o.at + side * (_r([0, STONES[o.v][0], STONES[o.v][1]], side) + _r([0, STONES[v][0], STONES[v][1]], side) + g.randf_range(5.0, 6.1))
-			if nodes.any(func(q: Dictionary) -> bool: return q.at.distance_to(p) < 21) or range(stones.size()).any(func(j: int) -> bool: return j != i and stones[j].at.distance_to(p) < 7.6): continue
+			if nodes.any(func(q: Dictionary) -> bool: return q.at.distance_to(p) < 23.5) or range(stones.size()).any(func(j: int) -> bool: return j != i and stones[j].at.distance_to(p) < 7.6): continue
 			stones.append({"at": p, "v": v, "kind": "still", "who": [], "loot": ["light", "light", "gems", "heal"][g.randi() % 4], "side": true, "off": i}); break
 	e.stones = stones; e.gap = gap

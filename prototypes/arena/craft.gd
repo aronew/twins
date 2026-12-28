@@ -1,7 +1,7 @@
 extends RefCounted
 ## Builds low-poly things out of flat faces: rock, crystals, trees, stonework, machines. Every face has its own colour and crisp, slightly lit edges.
 
-var st := SurfaceTool.new(); var rng := RandomNumberGenerator.new(); var at := Transform3D(); var count := 0
+var st := SurfaceTool.new(); var rng := RandomNumberGenerator.new(); var at := Transform3D(); var count := 0; var lamps: Array = []   # lights that stand on it (see yard.gd)
 
 func _init(seed_ := 1) -> void: st.begin(Mesh.PRIMITIVE_TRIANGLES); rng.seed = seed_
 func done() -> ArrayMesh: return st.commit()
@@ -92,6 +92,25 @@ static func _ball(c: Color, fine: int, seed_: int) -> ArrayMesh:
 		var y := 1.0 - 1.80 * (i + .5) / many; var a := i * 2.39996; var k := sqrt(maxf(0, 1 - y * y)); var o := Vector3(cos(a) * k, y, sin(a) * k); var p := o * g.randf_range(.88, 1.02); var side := (o.cross(Vector3.UP) if absf(o.y) < .95 else Vector3.RIGHT).normalized().rotated(o, g.randf_range(-.8, .8)); var down := side.cross(o).normalized(); if down.y > 0: down = -down
 		var tip := p + (down + o * g.randf_range(.10, .55)).normalized() * size_ * g.randf_range(.9, 1.35); var back := p - down * size_ * .42; var w := side * size_ * g.randf_range(.30, .42); var mid := p + o * size_ * .10
 		var col := cold.lerp(c, smoothstep(-.70, .05, y)).lerp(warm, smoothstep(.10, .95, y + g.randf_range(-.22, .22))); var tone_ := g.randf_range(.90, 1.10); col = Color(col.r * tone_, col.g * tone_, col.b * tone_); var n := (o + Vector3.UP * .35).normalized(); leaf.call([back, mid - w, mid + w], col, n); leaf.call([mid - w, tip, mid + w], col.darkened(.04), n)
+	return t.commit()
+
+## A pine in the snow: a dark cone, and on it rows of hanging twigs, dark at the root and pale at the tip. Each colour is grown three times and then copied.
+func pine(p: Vector3, h: float, c: Color, white: Color) -> void:
+	var key := "pine" + c.to_html(false) + str(rng.randi() % 3) + ("r" if rough else ""); if not _balls.has(key): _balls[key] = _pine(c, white, 6 if rough else 10, hash(key))
+	pipe([p + Vector3(0, -.3, 0), p + Vector3(0, h * .2, 0)], [h * .035, h * .03], Color("3c2a4a"), 5); st.append_from(_balls[key], 0, at * Transform3D((Basis(Vector3(r(-1, 1), 0, r(-1, 1)).normalized(), r(0, .05)) * Basis(Vector3.UP, r(0, TAU))).scaled(Vector3(h, h, h)), p))
+static func _pine(c: Color, white: Color, rows: int, seed_: int) -> ArrayMesh:
+	var t := SurfaceTool.new(); t.begin(Mesh.PRIMITIVE_TRIANGLES); var g := RandomNumberGenerator.new(); g.seed = seed_; var dark := c.lerp(Color(.12, .05, .44), .66); var pale := c.lerp(white, .50)
+	var face := func(v: Array, col: Array, n: Vector3) -> void:
+		var f := ((v[2] as Vector3) - (v[0] as Vector3)).cross((v[1] as Vector3) - (v[0] as Vector3)); var order := [0, 1, 2] if f.dot(n) >= 0 else [0, 2, 1]
+		for i: int in order: t.set_normal(n); t.set_color(col[i]); t.set_uv(Vector2.ONE); t.set_uv2(Vector2(1, 0)); t.add_vertex(v[i])
+	for i in 8: var a := TAU * i / 8; var b := TAU * (i + 1) / 8; var o := Vector3(cos(a) + cos(b), 1.0, sin(a) + sin(b)).normalized(); face.call([Vector3(cos(a) * .25, .10, sin(a) * .25), Vector3(cos(b) * .25, .10, sin(b) * .25), Vector3(0, .97, 0)], [dark.darkened(.15), dark.darkened(.15), dark], o)
+	for j in rows:
+		var y := .13 + .80 * j / (rows - 1.0); var rad := .305 * pow(1.02 - y, .92) + .014; var many := maxi(6, roundi(rad * (92 if rows > 6 else 46))); var drop := .175 if rows > 6 else .22
+		for i in many:
+			var a := TAU * (i + g.randf_range(-.3, .3)) / many + j * 1.3; var o := Vector3(cos(a), 0, sin(a)); var side := o.cross(Vector3.UP); var tip := o * rad * g.randf_range(.98, 1.16) + side * g.randf_range(-.02, .02) + Vector3(0, y - drop * g.randf_range(.55, 1.0), 0); var root := o * rad * .52 + Vector3(0, y + drop * .50, 0); var w := side * (rad * .5 + .10) * g.randf_range(.10, .17) * (1.0 if rows > 6 else 1.9); var mid := root.lerp(tip, .50) + o * rad * .10
+			var k := g.randf_range(-.10, .10); var lit := pale if g.randf() < .55 else c.lerp(pale, .4); var c1 := dark.lerp(c, .55 + k); var c2 := c.lerp(lit, .45 + k); var n := (o + Vector3.UP * .55).normalized()
+			face.call([root, mid - w, mid + w], [c1, c2, c2], n); face.call([mid - w, tip, mid + w], [c2, lit, c2], n)
+	for i in 4: var a := TAU * i / 4 + .3; var o := Vector3(cos(a), .7, sin(a)).normalized(); face.call([Vector3(cos(a) * .035, .90, sin(a) * .035), Vector3(cos(a + 1.57) * .035, .90, sin(a + 1.57) * .035), Vector3(0, 1.04, 0)], [pale, pale, white], o)
 	return t.commit()
 
 func tree(p: Vector3, h: float, trunk: Color, c: Color, lean := Vector3.ZERO) -> void:

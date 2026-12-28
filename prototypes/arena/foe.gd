@@ -27,7 +27,8 @@ var stunt := 0.0; var fizz := 0.0; var gripped := 0.0; var grip_t := 0.0; var gr
 var guard := 0.0; var hop := 0.0; var hop_from := Vector3.ZERO; var hop_to := Vector3.ZERO; var row := 0; var split := false; var pace := 1.0; var again := 0
 func setup(arena, kind_: String, at: Vector3, guard_ := 0.0) -> void:
 	A = arena; kind = kind_; guard = guard_; pos = at; home = at; mid = LOOKS[kind][0] if guard <= 0 else GUARDS[kind][1] * .9; var k: Array = KINDS[kind] if guard <= 0 else GUARDS[kind]; var hard: int = A.run_.hard(); full = k[0] * T.v.foe_hp * (1.0 + (.10 if guard <= 0 else .28) * hard) * (1.0 if guard <= 0 else guard); pace = k[2] * (1.0 + .04 * hard); hp = full; r = k[1]; give = k[3]; armour = kind == "shell"
-	rig = Rig.new(); add_child(rig); rig.build(kind); wait = randf_range(.5, 1.6); orbit = 1.0 if randf() < .5 else -1.0; visible = false; position = pos
+	rig = Rig.new(); add_child(rig); if A.world.look >= A.world.COURT: rig.rim = Color(.66, .80, 1.0); rig.rim_power = 1.25   # brighter edges where the floor is dark
+	rig.build(kind); wait = randf_range(.5, 1.6); orbit = 1.0 if randf() < .5 else -1.0; visible = false; position = pos
 	A.fx.ring(pos, r * 2.4, Fx.VIOLET, .6)
 
 func waiting() -> bool: return state == ARRIVE

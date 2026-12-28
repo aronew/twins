@@ -20,6 +20,7 @@ const GROUPS := {
 		["leap_speed", "Leap speed", 22.0, 8.0, 30.0, 0.5],
 		["leap_high", "Leap height", 2.6, 0.5, 5.0, 0.1],
 		["falling", "Falling: 0 never, 1 dashes, 2 always", 1, 0, 2, 1],
+		["catch", "Edge help: a dash this far over still stops", 3.0, 0.0, 5.0, 0.1],
 	],
 	"Guns": [
 		["spark_dmg", "Twin Sparks damage", 7, 2, 40, 1],

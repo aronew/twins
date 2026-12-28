@@ -105,6 +105,29 @@ The playable arena got this after you compared it with Windblown. The parts, in 
 | **Painted rock** | Brush strokes down the walls and across the tops, a few cracks, darker just under the lip | |
 | **Deeper colours** | Floors are darker than before, so slashes, bullets and the twins stand out | Enemies stay a different colour from the floor, not only a different brightness |
 
+### The four places
+
+A level is in one of four places. You see all four before one comes back.
+
+![The four places, from the game](images/four_places.jpg)
+
+| | Amber Meadow | Crimson Ruins | Runestone Court | Lantern Wharf |
+|---|---|---|---|---|
+| From | your yellow-green mockup | your crimson mockup | your third Windblown screenshot | your second Windblown screenshot |
+| Floor | `#77721f` grass | `#5c1e2a` grass, broken paving | `#4b1d82` smooth stone with a carved gear | `#3b2748` planks with snow on them |
+| Opposite | `#6a4a83` violet rock | `#83678c` mauve rock | `#a83a34` coral grass, rusted frame | `#4bb6e6` icy pines |
+| Light | amber crystals and tanks | pale crystals | carvings that glow violet | warm lanterns, each with its own pool of light |
+| Shadow on the floor | branches | branches and a broken wheel | cubes hanging in the air | pines and a string of flags |
+| In the air | | | small lights that rise | snow |
+| Sky | blue | pink | pale blue and cream | deep violet blue |
+
+Rules the last two follow:
+
+- **A dark floor needs brighter edges.** Enemies and Echo get a stronger, paler outline of light there.
+- **Warm light means a lantern.** It is orange and soft. Gold stays for gems and finishers, and hot pink for danger.
+- **Tall things stand behind.** At the front edge, nothing is high enough to hide anyone. A check measures it.
+- **Something must break the main colour.** The purple court needs its rust and coral grass, and the blue wharf needs its lanterns and magenta cloth.
+
 ---
 
 ## 4. Palette

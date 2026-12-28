@@ -13,11 +13,19 @@ func alive() -> int: return A.foes.filter(func(o: Node3D) -> bool: return not o.
 
 ## A new run: nothing in your hands.
 func fresh() -> void:
-	on = true; n = 0; last_look = -1; clock = 0; cards_got = 0; A.deck.empty(false); A.purse.new_run(); A.kills = 0; A.fight = 0; A.promise = ""; A.meter = A.T.v.twin_need * .5
+	on = true; n = 0; last_look = -1; bag.clear(); clock = 0; cards_got = 0; A.deck.empty(false); A.purse.new_run(); A.kills = 0; A.fight = 0; A.promise = ""; A.meter = A.T.v.twin_need * .5
+
+## Which place comes next: all of them in a shuffled order before any comes back, and never the same twice in a row.
+var bag: Array = []
+func _look() -> int:
+	var all: Array = A.world.FIELDS
+	if fixed >= 0: var f: int = all[fixed % all.size()]; return f if f != last_look else all[(fixed + 1) % all.size()]
+	if bag.is_empty(): bag = all.duplicate(); bag.shuffle(); if bag[-1] == last_look: bag.push_front(bag.pop_back())
+	return bag.pop_back()
 
 ## Draw the next level and start building it. Never the same colours twice in a row.
 func prepare() -> void:
-	var look := 1 - last_look if last_look >= 0 else randi() % 2 if fixed < 0 else fixed % 2; next = Level.make(randi() if fixed < 0 else fixed, (n if on else 0) + 1, look); A.world.begin(next)
+	var look := _look(); next = Level.make(randi() if fixed < 0 else fixed, (n if on else 0) + 1, look); A.world.begin(next)
 
 ## Behind the clouds: the next level takes the place of home.
 func enter() -> void:

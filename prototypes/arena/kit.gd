@@ -9,7 +9,7 @@ const CUTS := ["cut0", "cut1", "cut2"]
 var A   # the arena
 var rig: Node3D
 var pos := Vector3.ZERO; var vel := Vector3.ZERO; var aim := Vector3.RIGHT; var aim_at := Vector3(5, .6, 0)
-var state := FREE; var st := 0.0; var hearts := 5; var safe := 0.0; var charges := 2.0; var loaded := 0
+var state := FREE; var st := 0.0; var hearts := 5; var safe := 0.0; var caught := 0.0; var charges := 2.0; var loaded := 0
 var b_dash := 0.0; var b_blade := 0.0; var b_swap := 0.0; var b_fire := 0.0; var b_twin := 0.0; var b_nova := 0.0   # presses still waiting to be used
 var held := 0.0; var held_used := false; var firing := false
 var from := Vector3.ZERO; var to := Vector3.ZERO; var dir := Vector3.RIGHT; var dur := .16; var high := 0.0; var missed := false; var meteor := false; var span := 0.0
@@ -50,7 +50,7 @@ func up() -> bool: return pos.y > .7
 func can_be_hit() -> bool: return safe <= 0 and state != FALL and state != DOWN and state != AIR and state != NOVA and state != RIDE and not up()
 
 func step(dt: float, it: Dictionary) -> void:
-	st += dt; clock += dt; since_dash += dt; safe = maxf(0, safe - dt); boost = maxf(0, boost - dt); combo = maxf(0, combo - dt); land_t = maxf(0, land_t - dt)
+	st += dt; clock += dt; since_dash += dt; safe = maxf(0, safe - dt); caught = maxf(0, caught - dt); boost = maxf(0, boost - dt); combo = maxf(0, combo - dt); land_t = maxf(0, land_t - dt)
 	if state != DASH and state != LEAP: charges = minf(A.dashes_max(), charges + dt / T.v.dash_back)
 	if combo <= 0 and cut_t < 0: cut_i = -1; cuts_hit = 0
 	match state:
@@ -204,7 +204,7 @@ func _air(dt: float, it: Dictionary) -> void:
 func start_dash(d: Vector3) -> void:
 	b_dash = 0; drink = 0; dir = Vector3(d.x, 0, d.z).normalized(); charges -= 1; cut_t = -1; cut_i = -1; combo = 0; slashing = false; slash_hit = []; meteor = false; missed = false; slide_left = 0; slid = 0; slip_done = false; ghost_t = 0; rig.swing = ""
 	pos.y = 0; pos = A.back_on(pos); from = pos; st = 0; A.note_dash(pos, dir)
-	var plan: Dictionary = A.plan_dash(pos, dir); dir = plan.dir; to = plan.to; span = from.distance_to(to); missed = plan.missed
+	var plan: Dictionary = A.plan_dash(pos, dir); dir = plan.dir; to = plan.to; span = from.distance_to(to); missed = plan.missed; caught = .5 if plan.get("caught", false) else 0.0
 	A.echo.appear(from)
 	if not plan.leap and is_instance_valid(A.boss) and A.boss.wave_near(pos): plan.leap = true; to = A.push_out(to, .4); span = maxf(.1, from.distance_to(to))   # over the ring on the floor
 	if plan.leap:

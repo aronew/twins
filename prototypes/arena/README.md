@@ -8,14 +8,14 @@ Open this folder in Godot 4.7 and press F5. You start at home. **Stand on the co
 
 - **F** drinks your healing flask. You have one, and it fills up at home.
 - **E** buys things at home. Gems are for this run. Light is for good, and you can pay in a bit at a time.
-- **T**, or the balloon, takes you to the practice ground, where nothing can hurt you. There, **B brings out the next enemy**, and that one fights back. The last one is Tempest, the boss of level 3. C tries the rides and V changes the super.
+- **T**, or the balloon, takes you to the practice ground, where nothing can hurt you. It has one island in each of the four places. There, **B brings out the next enemy**, and that one fights back. The last one is Tempest, the boss of level 3. C tries the rides and V changes the super.
 - **Esc** shows all the controls and moves.
 
 What you own is saved, both here and in the browser version.
 
 ## Tune
 
-Press Tab. The game waits while you drag the sliders, and your numbers are kept. **Copy changes** gives you a list of what you moved. To make a number permanent, change its start value in `tune.gd`. **Blood** and **Impact frames** can be turned down to nothing.
+Press Tab. The game waits while you drag the sliders, and your numbers are kept. **Copy changes** gives you a list of what you moved. To make a number permanent, change its start value in `tune.gd`. **Blood** and **Impact frames** can be turned down to nothing. If you still fall off too often, raise **Edge help**, or set **Falling** to 0 and no dash can take you over an edge.
 
 ## Files
 
@@ -24,13 +24,14 @@ Press Tab. The game waits while you drag the sliders, and your numbers are kept.
 | `tune.gd` | Every number, with its slider range |
 | `arena.gd` | Camera, light, time freezes, waves, input |
 | `level.gd` | Draws a new level every time: islands, ways across, who waits where. The same seed gives the same level |
-| `run.gd` | One run: six levels with home in between |
+| `run.gd` | One run: six levels with home in between, each in one of four places |
 | `world.gd` | Builds the islands from the plan: shapes, colours, plants and rocks |
 | `path.gd`, `loot.gd` | Stepping stones, and chests |
 | `flight.gd` | The giant pad and the flight through the clouds |
 | `roost.gd`, `village.gd`, `npc.gd` | Home: how it works, what stands there, and who lives there |
 | `purse.gd` | Gems, Light, prices, and saving |
-| `craft.gd` | Builds low-poly shapes: rock, crystals, trees, arches |
+| `yard.gd` | What people built in the Runestone Court and the Lantern Wharf: carved cubes, the rusted frame, the deck, lanterns, ropes, masts, stalls |
+| `craft.gd` | Builds low-poly shapes: rock, crystals, trees, snowy pines, arches |
 | `rides.gd` | The ways between islands: jump pad, zipline, sky ray |
 | `deck.gd` | Every card and what it does |
 | `cards.gd` | Dealing and picking cards |
@@ -47,11 +48,13 @@ Press Tab. The game waits while you drag the sliders, and your numbers are kept.
 | `fx.gd` | Slashes, shockwaves, sparks, blood, scars on the floor, enemies coming apart |
 | `sfx.gd`, `hud.gd` | Sounds, and screen text |
 | `floor.gdshaderinc`, `ground.gdshader`, `carpet.gdshader` | The floor: where it is grass, bare earth or stone, and the blades that grow on it |
+| `yard.gdshader` | The two floors somebody built: carved purple stone, and planks with snow on them |
+| `lamp.gdshader`, `drift.gdshader` | Lantern light, and falling snow or rising light |
 | `land.gdshader`, `distant.gdshader`, `mist.gdshader` | Rock, trees and stone up close, the cheap version for the cliffs behind, and the mist between them |
 | `canopy.gdshader`, `pool.gdshader` | Branches that only show as a shadow, and the light under each twin |
 | other `*.gdshader` | The rest of the look: toon light, outlines, slashes, energy, blood, sky, clouds, glass, impact frames |
 
-The sounds are made by code as stand-ins. If a computer can't keep up, the glow, the lens effects, the brush strokes on the rock, the mist and over half of the grass switch themselves off. If that is not enough, the 3D is drawn a little coarser while text stays sharp. A slider can force the glow and lens effects on or off.
+The sounds are made by code as stand-ins. If a computer can't keep up, the glow, the lens effects, the brush strokes on the rock, the mist, the snow and over half of the grass switch themselves off. If that is not enough, the 3D is drawn a little coarser while text stays sharp. A slider can force the glow and lens effects on or off.
 
 ## Check
 

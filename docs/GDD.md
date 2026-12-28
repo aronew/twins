@@ -146,7 +146,7 @@ There is no jump button. Movement itself carries you across, at three scales:
 
 1. **Leap.** Dash over an edge and the dash becomes an arc of up to 9 m. You land with a burst that pushes small enemies back. Arenas made of several small islets are built around this.
 2. **Travel.** Clear an island, pick a card, and the ways on open at its edge. One is on foot, over [stepping stones](#a-level). The others are the rides below. Each has something to catch on the way.
-3. **Fall.** Missing a leap is a slip, not a death. You pop back at the edge half a second later. It costs one heart in a fight and nothing outside one. Walking stops at an edge, so only a dash can take you over it.
+3. **Fall.** Missing a leap is a slip, not a death. You pop back at the edge half a second later. It costs one heart in a fight and nothing outside one. Walking stops at an edge, so only a dash can take you over it, and only a careless one: with nowhere to land, a dash stops at the edge if it would go less than 3 m over, and a quick second press can't throw you off either. You fall when you dash outward from within about 2 m of the edge.
 
 | Ride | How it starts | What you do on it | Takes |
 |---|---|---|---|
@@ -157,6 +157,8 @@ There is no jump button. Movement itself carries you across, at three scales:
 Next in line: a wind tunnel between two crystal rings, like the one in your Coral Canopy mockup.
 
 Rules for every ride: nothing can hurt you, you always have something to do, the camera pulls right back so you see both islands, and the sky changes colour on the way. It is the breath between two fights, so none may be longer than about 10 seconds.
+
+Kit is fast, so there is room: the islands you fight on are about 27 m across, and from the middle one dash never reaches the edge.
 
 Leaps are forgiving: 0.12 s of grace after leaving the edge, and if you would land within 1.2 m of solid ground, the game pulls you onto it.
 
@@ -660,7 +662,7 @@ These are yours. My suggestion comes first.
 1. **Is Echo the hook?** I'd say yes, and let Milestone 1 prove it. Everything else here can survive changing it, but the name and the builds would shift.
 2. **Solo or co-op?** Solo first. Then local two-player where player two *is* Echo, which fits the title perfectly. Online play is a major cost at every stage, so it should be a deliberate choice made after the slice.
 3. **How hard?** Five hearts and one flask, with a gentle first level and Storm Levels for experts.
-4. **Which three looks?** Your newer mockups added two: a yellow-green meadow on purple rock, and crimson ruins in a pink sky. Both now run in the arena as real, lit 3D. The plan pays for three biomes. I'd start with these two and keep Neon Monsoon as the third, because rain at night is the strongest contrast.
+4. **Which three looks?** Four now run in the arena as real, lit 3D: Amber Meadow and Crimson Ruins from your mockups, Runestone Court and Lantern Wharf from your Windblown screenshots ([side by side](ART_PIPELINE.md#the-four-places)). The plan pays for three finished biomes. I'd take the meadow, the court and the wharf, because they differ the most: bright day, purple stone, and lanterns in the snow. The ruins would stay as the place where Tempest waits.
 5. **What pays for melee and styles?** Each needs its own animation and balancing. I'd cut to about six guns and add two more blades later: a hammer built for slams, and a fast pair of daggers.
 6. **Names.** TWINS, Kit, and Echo are placeholders. The title needs a trademark and store search before anything goes public.
 
