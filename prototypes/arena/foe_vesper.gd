@@ -6,7 +6,7 @@ extends "res://foe_boss.gd"
 ##   Spiral volley: streams of bullets wind outwards, and half-way they turn round. Run with the curve.
 ## At half health the glass bursts and the storm is free: it roams the whole court with its heart in the open, and lightning strikes the floor again and again.
 
-const Body := preload("res://vesper_body.gd"); const HP := 17000.0; const BUSY := ["sting", "mines", "spiral"]
+const Body := preload("res://vesper_body.gd"); const HP := 21000.0; const BUSY := ["sting", "mines", "spiral"]
 const WIDE := 1.75                          # how wide the circle of a stinger is
 var arms: Array = []; var stings: Array = []   # for each arm what it is doing, and the stinger you can hit while it is stuck
 var order_: Array = []; var links: Array = []; var spin := 0.0; var way := 1.0; var life := 0.0; var turn_ := 0.0; var bolts: Array = []; var flashes_: Array = []; var bolt_t := 1.0; var on_you := false; var many := 3; var broken := 0; var rung := 0
@@ -80,7 +80,7 @@ func step(dt: float) -> void:
 		"sting": _sting(dt)
 		"mines": _lay(dt)
 		"spiral": _spiral(dt)
-		"open": if open_t <= 0: _let_go(); _over(.8)
+		"open": if open_t <= 0: _let_go(); _over(.45)
 		"fallen": if st > 3.9: _begin_("rise")
 		"rise": _get_up(dt)
 		"burst": _burst(dt)
@@ -114,7 +114,7 @@ func _sting(_dt: float) -> void:
 ## The next arm goes up. The second one is for Echo; the others for where you are, and to both sides of it.
 func _raise(k: int) -> void:
 	var i := _arm_for(_kit()); order_.append(i); if i < 0: return
-	var a: Dictionary = arms[i]; a.s = "raise"; a.t = 0.0; a.wait = (1.05 if not angry else .92) * T.v.warn; a.who = "echo" if k == 1 and A.echo.on else "kit"; a.side = [0.0, 0.0, 1.0, -1.0, 2.0][k]; a.at = _mark(a); a.warn = A.fx.warn_circle(a.at, WIDE, a.wait + .10); A.sfx.play("warn", .8, .75 + k * .08, .0, .02)
+	var a: Dictionary = arms[i]; a.s = "raise"; a.t = 0.0; a.wait = (1.0 if not angry else .86) * T.v.warn; a.who = "echo" if k == 1 and A.echo.on else "kit"; a.side = [0.0, 0.0, 1.0, -1.0, 2.0][k]; a.at = _mark(a); a.warn = A.fx.warn_circle(a.at, WIDE, a.wait + .10); A.sfx.play("warn", .8, .75 + k * .08, .0, .02)
 	if a.who == "echo": _say("echo", "One goes for Echo", "Leave your twin where you want it to strike")
 ## The free arm that hangs nearest to that way.
 func _arm_for(p: Vector3) -> int:
@@ -130,7 +130,7 @@ func _arms(dt: float) -> void:
 		var a: Dictionary = arms[i]; a.t += dt; if rig.short[i] > 0 and act != "dying": rig.short[i] = maxf(0, rig.short[i] - dt / 9.0)
 		match a.s:
 			"raise":
-				if a.t < a.wait * .45: a.at = (a.at as Vector3).lerp(_mark(a), 1 - exp(-dt * 8)); if a.warn.size() and is_instance_valid(a.warn[0]): a.warn[0].position = Vector3(a.at.x, .05, a.at.z)
+				if a.t < a.wait * .60: a.at = (a.at as Vector3).lerp(_mark(a), 1 - exp(-dt * 8)); if a.warn.size() and is_instance_valid(a.warn[0]): a.warn[0].position = Vector3(a.at.x, .05, a.at.z)
 				var u: float = clampf(a.t / a.wait, 0, 1); rig.hot[i] = u; var top: Vector3 = rig.root(i) + rig.out(i) * 2.2; rig.tips[i] = [top.lerp(a.at, .30 * smoothstep(0, .6, u)) * Vector3(1, 0, 1) + Vector3(0, 4.4 + sin(a.t * 38) * .06 * u, 0), "up"]
 				if a.t >= a.wait: a.s = "down"; a.t = 0.0; a.warn = []; A.sfx.play("dash", .7, .55, .05, .02)
 			"down":
@@ -155,7 +155,7 @@ func _lay(_dt: float) -> void:
 			if st > .55 * T.v.warn: leg = 1; st = 0; tick = 0; way = 1.0 if randf() < .5 else -1.0; spin = randf() * TAU; life = 12.0 if not angry else 14.0; quiet = 1.7; broken = 0; for c: Node3D in stones: c.on = false; c.n = -1
 		1:
 			while tick < n_ and st >= tick * .09: var c: Node3D = stones[int(tick)]; c.n = int(tick); c.on = true; c.hp = c.full; c.age = 0; c.visible = true; c.pos = pos; tick += 1; A.sfx.play("lob", .6, .8 + tick * .06, .0, .02)
-			if tick >= n_ and st > .9: _say("mines", "Break a mine", "Its lightning goes back into Vesper"); _over(.35)
+			if tick >= n_ and st > .9: _say("mines", "Break a mine", "Its lightning goes back into Vesper"); _over(.15)
 func _slot(i: int) -> Vector3:
 	var pairs := 2 if stones[4].n < 0 else 3; var a: float = spin + TAU * int(i / 2.0) / pairs + (i % 2) * (1.10 if pairs == 2 else .92); var mid_: Vector3 = A.home; var wide := Vector2(9.2, 7.6) * (1.0 + .12 * sin(now * .6)); return Vector3(mid_.x + cos(a) * wide.x, 0, mid_.z + sin(a) * wide.y)
 func _mines_go(dt: float) -> void:
@@ -184,7 +184,7 @@ func _spiral(dt: float) -> void:
 				if angry and int(st / .088) % 3 == 0: for k in streams: var a := -turn_ * 1.0 + TAU * k / streams + 1.0; var d := Vector3(cos(a), 0, sin(a)); A.shots.rain(at_ + d * 2.9 + y, d, .52, self)
 			if st > long_: leg = 2; st = 0
 		2: if st > .45: for i in 6: if arms[i].s == "": rig.tips[i] = null; rig.hot[i] = 0.0
-	if act == "spiral" and leg == 2 and st > .45: _over(.5)
+	if act == "spiral" and leg == 2 and st > .45: _over(.25)
 
 # --- the storm
 
@@ -196,7 +196,7 @@ func _strikes(dt: float) -> void:
 		if _kit().distance_to(p) < b[1] + .1 and A.kit.pos.y < .9: A.kit.hurt(p)
 	if not angry or act in ["burst", "fallen", "rise", "dying", "open"]: return
 	bolt_t -= dt; if bolt_t > 0 or bolts.size() > 3: return
-	bolt_t = 1.25 if hp > full * .25 else .85; on_you = not on_you; var k := _kit(); var p: Vector3 = A.back_on(k + Vector3(A.kit.vel.x, 0, A.kit.vel.z) * .5, .4); var wide := 1.5
+	bolt_t = 1.05 if hp > full * .25 else .75; on_you = not on_you; var k := _kit(); var p: Vector3 = A.back_on(k + Vector3(A.kit.vel.x, 0, A.kit.vel.z) * .5, .4); var wide := 1.5
 	if not on_you: var near := 9.0; for q: Vector3 in A.world.Level.PUDDLES: var at_ := Vector3(A.home.x + q.x, 0, A.home.z + q.y); var d: float = at_.distance_to(k) + randf() * 3.0; if d < near: near = d; p = at_; wide = q.z
 	var wait_: float = .95 * T.v.warn; bolts.append([p, wide, 0.0, wait_]); warned = A.fx.warn_circle(p, wide, wait_ + .04); A.sfx.play("warn", .45, 1.4, .0, .04)
 

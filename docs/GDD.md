@@ -549,23 +549,29 @@ A dragon made of machine parts, the size of a house, on a round stone court with
 
 **Kept for later:** the biggest slams breaking pieces off the edge of the court, if the fight turns out to need more.
 
-### Second boss: Vesper, the Stormbell *(your design, next to be built, for the end of level 5)*
+### Second boss: Vesper, the Stormbell *(your design, built, playable at the end of level 5)*
 
-![Mockup of Vesper, the Stormbell](images/vesper_mockup.webp)
+![Vesper on its court](images/vesper.jpg)
 
-A giant sky-jellyfish carrying a living thundercloud inside its glass shell. The cloud has one great golden eye. Three crystal spires stand on the bell, a skirt of coral petals hangs under it, and its long tentacles, cyan and pink, end in crystal stingers. The court is dark wet stone with puddles, broken arches, lanterns and banners, high over violet clouds at sunset.
+A giant sky-jellyfish carrying a living thundercloud inside its glass shell, built after [your mockup](images/vesper_mockup.webp). The cloud has one great golden eye that follows you. Crystal spires stand on the bell, a skirt of coral petals hangs under it, and six long arms, cyan and pink, end in crystal stingers. It has a court of its own: dark wet slate with puddles, a broken balustrade and arches, lanterns, coral banners and an old observatory, high over violet clouds. It sinks out of the sky while a bell tolls.
 
-**The one rule:** the golden heart under the eye opens after each slam. It is the rule Tempest taught: **gold means hit me now.**
+**The one rule:** the golden heart under the eye comes out after each slam, and the whole bell sinks until you can reach it. It is the rule Tempest taught: **gold means hit me now.** The rest of the time it hangs over your head, so you can run right under it, and your shots bend up towards it.
 
-| Attack | You see | You do |
-|---|---|---|
-| **Stinger slams** | Tentacles rise, and danger circles show where they will strike | Get out of the circles, then turn on the heart |
-| **Lightning mines** | Mines circle the court and link up into electric barriers | Dash through the gaps, or break a mine to open the barrier |
-| **Spiral volleys** | Curved streams of bullets wind outwards | Keep moving with the curve |
+| Attack | You see | You do | Then |
+|---|---|---|---|
+| **Stinger slams** | Three arms go up one after another, and circles show where they will strike. One always goes for Echo | Get out of the circles, or leave Echo where an arm should land | The stingers are stuck and the heart is out for about 3 seconds. Cut one off, and it stays out longer |
+| **Lightning mines** | Four mines circle the court in pairs, with a wall of lightning between each pair. They stay while it does other things | Go through the gaps, or break a mine and its wall is gone | The lightning of a broken mine strikes Vesper. Break them all and the bell rings |
+| **Spiral volleys** | Curved streams of bullets wind outwards, and half-way they turn round | Keep moving with the curve | |
 
-**At half health** the glass shell cracks and lets the storm out.
+**Ring the bell.** Five Crossfire hits on the open heart, counted by the spires turning gold one by one. The bell tolls, every mine goes up, and Vesper hangs there dazed for almost four seconds.
 
-**Still to settle when it is built** (my suggestions, not decided): a stinger stuck in the floor can be cut, the way Tempest's claw can. Lightning runs further through puddles, which fits the Tide and Volt cards. Out of its shell the storm moves about freely and the heart hangs in the open, but the floor under it is struck again and again.
+**At half health** cracks run over the glass, it bursts, and the storm is free. The cloud swells up, the spires circle over it, and it roams the whole court. Its heart now hangs in the open all the time. But lightning keeps striking the floor: one bolt where you are going, the next into a puddle. Slams come with five arms, mines come in sixes, and a second spiral turns against the first.
+
+**Colours:** pink and red are only ever danger. Its own harmless lightning is violet, and its arms wear the cyan and pink of your mockup but with crystal tips, so they never look like a warning.
+
+**Size:** 21,000 health. The bot needs 65 to 80 seconds with the cards you usually have by level 5, a little longer than for Tempest on level 3, and is hit 3 to 6 times. With almost no cards it is a long fight.
+
+**After it,** Echo learns another way to fight, as after Tempest.
 
 ### Final boss: the Sunkeeper
 
@@ -648,9 +654,9 @@ Simple shapes, finished motion: [`prototypes/arena`](../prototypes/arena/README.
 - Three kinds of enemies became eight. Each new one is beaten by a move you already have.
 - The levels got a second pass after you compared them with Windblown: a real carpet of grass, big shadows sweeping over it, light at the twins' feet, painted rock, and cliffs and trees in the haze below.
 - The first boss was going to be a stag with a shadow of its own. You wanted something large, so it became Tempest.
-- The second boss had no design at all until you sent Vesper, the Stormbell.
+- The second boss had no design at all until you sent Vesper, the Stormbell. It was built from your mockup, court and all.
 
-**What stands in for something better:** one of the three bosses is real: Tempest, at the end of level 3. Huge versions of the first three enemies, called the Leaper, the Lantern and the Ram, guard the other levels with moves of their own, and three come at once where the second and the final boss will be.
+**What stands in for something better:** two of the three bosses are real: Tempest at the end of level 3, and Vesper at the end of level 5. Huge versions of the first three enemies, called the Leaper, the Lantern and the Ram, guard the other levels with moves of their own, and three come at once where the final boss will be.
 
 **Still to decide by playing:** which styles to keep. Six was right for trying, and probably too many to finish.
 

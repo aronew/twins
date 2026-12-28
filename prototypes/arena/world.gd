@@ -144,7 +144,7 @@ func hide_all() -> void: for a in areas + places + ([hub] if hub.size() else [])
 func _stock(l: int, i: int) -> void:
 	if stones.has([l, i]): return
 	var L: Dictionary = LOOKS[l]; var q: Array = Level.STONES[i]; var poly := shape(Vector2.ZERO, q[0], q[1], q[2]); var c := Craft.new(200 + l * 20 + i); var grass: Array = []; var n := Node3D.new(); _top(n, poly, Vector2.ZERO, l, false, Vector2.ZERO, true); _rock(c, poly, Vector2.ZERO, L, false, .62 if i < 5 else .85, l if l >= COURT else 0); if l < COURT: _tufts(c, poly, Vector2.ZERO, grass, L, false, [])
-	if l >= COURT: for job: Callable in _edge(c, poly, L, l, [], false): job.call()
+	if laid(l): for job: Callable in _edge(c, poly, L, l, [], false): job.call()
 	if i >= 5 and l == COURT: Yard.cube(c, Vector3(-q[0] * .62, 0, -q[2] * .3 - q[1] * .55), .85, .3, L, 2); Yard.cube(c, Vector3(-q[0] * .62 + .8, 0, -q[2] * .3 - q[1] * .55 + .1), .5, -.2, L, 0, true)
 	elif i >= 5 and l == WHARF: Yard.lamp_post(c, Vector3(-q[0] * .62, 0, -q[2] * .3 - q[1] * .55), 1.9, L); Yard.barrel(c, Vector3(-q[0] * .62 + .8, 0, -q[2] * .3 - q[1] * .55), .9, L)
 	elif i >= 5: c.cluster(Vector3(-q[0] * .62, 0, -q[2] * .3 - q[1] * .55), .9, L.gem, 4)
