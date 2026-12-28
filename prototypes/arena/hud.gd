@@ -139,7 +139,7 @@ func _mine() -> void:
 ## Top right: the level, from where you landed to the way out.
 func _map(z: Vector2) -> void:
 	if A.run_.plan.is_empty(): return
-	var r = A.run_; var w := 232.0; var h := 176.0; var o := Vector2(z.x - 12 - w, 12); _back(o.x, o.y, w, h); text(o + Vector2(w - 20, 32), r.name_(), 22, PAPER, slant, 4, 2); text(o + Vector2(w - 20, 54), "Level %d of 6" % r.n, 16, SOFT, font, 4, 2); var spot := func(q: Dictionary) -> Vector2: return o + Vector2(w * .5 + q.at.x * 2.0, h - 20 - q.row * 23.0)
+	var r = A.run_; var w := 232.0; var h := 176.0; var o := Vector2(z.x - 12 - w, 12); _back(o.x, o.y, w, h); text(o + Vector2(w - 20, 32), A.world.LOOKS[A.world.look].name, 22, PAPER, slant, 4, 2); text(o + Vector2(w - 20, 54), "Level %d of 6" % r.n, 16, SOFT, font, 4, 2); var spot := func(q: Dictionary) -> Vector2: return o + Vector2(w * .5 + q.at.x * 2.0, h - 20 - q.row * 23.0)
 	for l: Dictionary in r.plan.links: var used: bool = l.a in r.seen and l.b in r.seen; draw_line(spot.call(r.plan.nodes[l.a]), spot.call(r.plan.nodes[l.b]), Color(PAPER, .85) if used else Color(.55, .60, .80, .45), 3 if used else 2, true)
 	for q: Dictionary in r.plan.nodes:
 		var p: Vector2 = spot.call(q); var been: bool = q.i in r.seen; var here: bool = q.i == r.at

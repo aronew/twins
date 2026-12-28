@@ -78,7 +78,7 @@ func open_ways(ways: Array) -> void:
 
 ## On foot. The next island is ground from the start: you are there when you stand on it.
 func _make_stones(e: Dictionary) -> void:
-	e.at = e.from - e.dir * 1.2; A.path.lay(e.link, e.area.look); e.goal = []; for p: PackedVector2Array in e.area.polys: e.goal.append(A.add_island(A.world.Level.moved(p, e.area.at)))
+	e.at = e.from - e.dir * 1.2; A.path.lay(e.link, A.run_.plan.look if A.run_.on else e.area.look); e.goal = []; for p: PackedVector2Array in e.area.polys: e.goal.append(A.add_island(A.world.Level.moved(p, e.area.at)))
 	for b: Array in e.area.blocks: A.blocks.append([b[0] + Vector3(e.area.at.x, 0, e.area.at.y), b[1]])
 	_sign(3, Vector2(2.6, 2.6), e.at + Vector3(0, .05, 0), Basis(Vector3.UP.cross(-e.dir), e.dir, Vector3.UP), e)
 

@@ -157,7 +157,7 @@ func _lay(_dt: float) -> void:
 			while tick < n_ and st >= tick * .09: var c: Node3D = stones[int(tick)]; c.n = int(tick); c.on = true; c.hp = c.full; c.age = 0; c.visible = true; c.pos = pos; tick += 1; A.sfx.play("lob", .6, .8 + tick * .06, .0, .02)
 			if tick >= n_ and st > .9: _say("mines", "Break a mine", "Its lightning goes back into Vesper"); _over(.15)
 func _slot(i: int) -> Vector3:
-	var pairs := 2 if stones[4].n < 0 else 3; var a: float = spin + TAU * int(i / 2.0) / pairs + (i % 2) * (1.10 if pairs == 2 else .92); var mid_: Vector3 = A.home; var wide := Vector2(9.2, 7.6) * (1.0 + .12 * sin(now * .6)); return Vector3(mid_.x + cos(a) * wide.x, 0, mid_.z + sin(a) * wide.y)
+	var pairs := 2 if stones[4].n < 0 else 3; var a: float = spin + TAU * int(i / 2.0) / pairs + (i % 2) * (1.10 if pairs == 2 else .92); var mid_: Vector3 = A.home; var room: float = 1.0 if place.is_empty() else minf(1.0, float(place[1]) / 17.4 + .12); var wide := Vector2(9.2, 7.6) * room * (1.0 + .12 * sin(now * .6)); return Vector3(mid_.x + cos(a) * wide.x, 0, mid_.z + sin(a) * wide.y)
 func _mines_go(dt: float) -> void:
 	life -= dt; spin += dt * way * (.26 if not angry else .34) * T.v.foe_speed
 	for i in 6:
@@ -197,7 +197,7 @@ func _strikes(dt: float) -> void:
 	if not angry or act in ["burst", "fallen", "rise", "dying", "open"]: return
 	bolt_t -= dt; if bolt_t > 0 or bolts.size() > 3: return
 	bolt_t = 1.05 if hp > full * .25 else .75; on_you = not on_you; var k := _kit(); var p: Vector3 = A.back_on(k + Vector3(A.kit.vel.x, 0, A.kit.vel.z) * .5, .4); var wide := 1.5
-	if not on_you: var near := 9.0; for q: Vector3 in A.world.Level.PUDDLES: var at_ := Vector3(A.home.x + q.x, 0, A.home.z + q.y); var d: float = at_.distance_to(k) + randf() * 3.0; if d < near: near = d; p = at_; wide = q.z
+	if not on_you: var near := 9.0; for q: Vector3 in A.world.Level.PUDDLES: var at_ := Vector3(A.home.x + q.x, 0, A.home.z + q.y); var d: float = at_.distance_to(k) + randf() * 3.0; if d < near and A.ground(at_) >= 0: near = d; p = at_; wide = q.z
 	var wait_: float = .95 * T.v.warn; bolts.append([p, wide, 0.0, wait_]); warned = A.fx.warn_circle(p, wide, wait_ + .04); A.sfx.play("warn", .45, 1.4, .0, .04)
 
 ## The bell has rung.
