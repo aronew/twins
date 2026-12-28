@@ -286,7 +286,7 @@ Player shots can be any colour except pink or red.
 | | Levels | Boss | What it asks of you |
 |---|---|---|---|
 | Act 1 | 1, 2, 3 | Tempest, the Skybreaker (section 10) | Learn to be on both sides at once |
-| Act 2 | 4, 5 | Second boss | Everything from act 1, mixed and faster |
+| Act 2 | 4, 5 | Vesper, the Stormbell (section 10) | Everything from act 1, mixed and faster |
 | Act 3 | 6 | The Sunkeeper | Everything at once |
 
 **Harder means different, not only tougher.** Later levels send bigger and meaner mixes, and enemies learn new tricks: beetles fire wider fans, mites bite twice, shells come back for a second charge. New kinds of enemies also join as you go: two in level 1, one each in levels 2, 3 and 4 (section 9). More health alone would only make fights longer.
@@ -528,6 +528,24 @@ A dragon made of machine parts, the size of a house, on a round stone court with
 
 **Kept for later:** the biggest slams breaking pieces off the edge of the court, if the fight turns out to need more.
 
+### Second boss: Vesper, the Stormbell *(your design, next to be built, for the end of level 5)*
+
+![Mockup of Vesper, the Stormbell](images/vesper_mockup.webp)
+
+A giant sky-jellyfish carrying a living thundercloud inside its glass shell. The cloud has one great golden eye. Three crystal spires stand on the bell, a skirt of coral petals hangs under it, and its long tentacles, cyan and pink, end in crystal stingers. The court is dark wet stone with puddles, broken arches, lanterns and banners, high over violet clouds at sunset.
+
+**The one rule:** the golden heart under the eye opens after each slam. It is the rule Tempest taught: **gold means hit me now.**
+
+| Attack | You see | You do |
+|---|---|---|
+| **Stinger slams** | Tentacles rise, and danger circles show where they will strike | Get out of the circles, then turn on the heart |
+| **Lightning mines** | Mines circle the court and link up into electric barriers | Dash through the gaps, or break a mine to open the barrier |
+| **Spiral volleys** | Curved streams of bullets wind outwards | Keep moving with the curve |
+
+**At half health** the glass shell cracks and lets the storm out.
+
+**Still to settle when it is built** (my suggestions, not decided): a stinger stuck in the floor can be cut, the way Tempest's claw can. Lightning runs further through puddles, which fits the Tide and Volt cards. Out of its shell the storm moves about freely and the heart hangs in the open, but the floor under it is struck again and again.
+
 ### Final boss: the Sunkeeper
 
 The boss of the Sunforge, built directly from your mockup. It is a guardian that drank the sun and has been burning up ever since.
@@ -607,6 +625,7 @@ Simple shapes, finished motion: [`prototypes/arena`](../prototypes/arena/README.
 - Three kinds of enemies became eight. Each new one is beaten by a move you already have.
 - The levels got a second pass after you compared them with Windblown: a real carpet of grass, big shadows sweeping over it, light at the twins' feet, painted rock, and cliffs and trees in the haze below.
 - The first boss was going to be a stag with a shadow of its own. You wanted something large, so it became Tempest.
+- The second boss had no design at all until you sent Vesper, the Stormbell.
 
 **What stands in for something better:** one of the three bosses is real: Tempest, at the end of level 3. Huge versions of the first three enemies, called the Leaper, the Lantern and the Ram, guard the other levels with moves of their own, and three come at once where the second and the final boss will be.
 
