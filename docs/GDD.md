@@ -679,7 +679,7 @@ The first version had one burst of static for every bullet that hit. You hated i
 - **You always hear danger.** Warnings and your own pain push the rest aside.
 - **You can hear where things are:** left, right, near and far.
 
-The first fight came first, and it sounds right, so the rest follows in three steps: the places, then the special guns, cards and rides, then the guards and bosses. The places are done. You hear grass, stone or planks under Kit's feet.
+The first fight came first, and it sounds right, so the rest follows in three steps: the places, then the special guns, cards and rides, then the guards and bosses. The places are done, and you hear grass, stone or planks under Kit's feet. The seven special guns, the cards and the rides are done too. Every gun has a voice of its own: the shotgun booms, the rifle cracks, the beam hums for as long as you hold it.
 
 ### The islands are alive
 
@@ -730,7 +730,7 @@ Simple shapes, finished motion: [`prototypes/arena`](../prototypes/arena/README.
 
 - The sounds of the first fight were made from simple tones. Now they are real sounds with several takes each, and home and every place have finished tracks.
 
-**What stands in for something better:** the sounds of special guns, guards and bosses, the music of guards and bosses, and all the art.
+**What stands in for something better:** the sounds and the music of guards and bosses, and all the art.
 
 **Still to decide by playing:** which styles to keep. Six was right for trying, and probably too many to finish.
 

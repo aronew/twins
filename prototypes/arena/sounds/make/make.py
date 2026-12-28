@@ -18,7 +18,8 @@ _got = {}; used = set()
 LOUD = dict(shot=.30, shot2=.22, loaded=.40, hit=.24, hitbig=.36, hard=.27, cross=.21, swing=.24, swing3=.34, cut=.44, launch=.62, dash=.28, echo=.22, swap=.28,
             step=.09, land=.20, leap=.20, warn=.50, foe=.21, pop=.42, popbig=.62, splat=.17, daze=.20, crack=.62, clang=.44, hurt=.80, near=.22, slam=.72, boom=.44,
             kick=.44, gem=.13, draw=.24, finish=.92, charge=.42, hurl=.55, nova=1.05, meteor=.90, wave=.62, full=.26, fall=.24, slice=.34, mark=.15, twin=1.05,
-            slip=.42, dig=.24, tick=.16, snap=.50, stepstone=.10, stepwood=.10)
+            slip=.42, dig=.24, tick=.16, snap=.50, stepstone=.10, stepwood=.10,
+            clap=.42, long=.46, hum=.21, stone=.25, tock=.20, lob=.28, beam=.16, disc=.25, catch=.22, zap=.24, splash=.30, bloom=.20, ray=.30, zip=.26, bounce=.26, bolt=.32)
 
 
 def raw(name):
@@ -180,11 +181,45 @@ S["full"] = [wide(F(T("full3", at=.05), 420, 480), F(T("full2", -3.6, at=.05), 4
 S["draw"] = [T(a, before=70, long=330) for a in ("draw1", "draw3", "draw0")]
 S["tick"] = [mix((T(a, before=3, long=60), .8), (thump(260, 140, 24), .12)) for a in ("ui3", "ui1")]
 
+# --- the special guns
+S["clap"] = [crisp(low(mix((F(T(a), 120, 300), .85), (F(T(b), 50, 110), .75), (F(T("hitc1", p), 26, 60), .45), (thump(210, 48, 130, 2.2), .36)), 7000), .4) for a, b, p in (("clap0", "big0", 0), ("clap1", "big1", 2), ("clap2", "big3", -1), ("clap3", "big2", 1))]
+S["long"] = [crisp(low(mix((F(T(a), 260, 520), .70), (F(T(b), 40, 90), .85), (F(T(c, before=5), 50, 160), .40), (thump(260, 50, 110, 2.4), .34)), 8500), .5) for a, b, c in (("long0", "loaded2", "crack1"), ("long1", "loaded3", "crack3"), ("long2", "loaded0", "crack2"))]
+S["hum"] = [high(low(mix((F(T(a, p), 9, 30), .85), (F(T(b, 6), 8, 24), .35), (thump(420, 210, 26, 1.3), .30)), 5200), 190) for a, p, b in (("shotd0", 8, "hitc1"), ("shotd1", 9, "hitc3"), ("shotd2", 8, "hitc0"), ("shotd3", 10, "hitc2"), ("shotd0", 11, "hitc1"), ("shotd2", 11, "hitc3"))]
+S["stone"] = [low(mix((T(a, before=4, long=80), .80), (F(T(b, 0), 28, 60), .55), (thump(240, 95, 46), .30)), 5200) for a, b in (("stone0", "shotd1"), ("stone1", "shotd3"), ("stone3", "shotd2"), ("stone1", "shotd0"))]
+S["tock"] = [low(mix((T(a, p, before=3, long=80), .85), (thump(300, 150, 34), .22)), 5200) for a, p in (("tock1", 0), ("tock2", 1), ("tock3", -1), ("tock2", -1))]
+S["lob"] = [low(mix((F(T(a), 110, 200), .85), (F(T("leap2", -2), 60, 130), .35), (thump(240, 90, 80, 1.8), .25)), 5500) for a in ("lob0", "lob1", "lob2", "lob3")]
+
+
+def hum(parts, sec=.30, rise=.09):
+    """One breath of a sound that goes on: it swells and fades, and the next one begins before it is gone."""
+    n = int(sec * SR); out = np.zeros(n); r = int(rise * SR)
+    for name, semis, at, loud in parts:
+        x = raw(name); y = np.interp(at * SR + np.arange(n) * 2 ** (semis / 12), np.arange(len(x)), x); out += y / (np.abs(y).max() + 1e-9) * loud
+    out[:r] *= np.sin(np.linspace(0, np.pi / 2, r)) ** 2; out[r:] *= np.cos(np.linspace(0, np.pi / 2, n - r)) ** 2; return out
+
+
+S["beam"] = [low(hum((("beam0", -36, at, .60), ("beam2", -31 + p, at, .45), ("beam3", 14, at, .50), ("beam0", -29, at + .02, .22))), 2600) for at, p in ((.12, 0), (.15, 0), (.18, 0), (.14, .1))]
+S["disc"] = [mix((low(high(F(T(a, 3, before=90), 130, 230), 90), 7000), .60), (low(F(T(b, 2), 70, 150), 7500), .75), (F(T(c, 5), 40, 90), .22)) for a, b, c in (("disc0", "swing0", "chime1"), ("disc2", "swing2", "chime1"), ("disc3", "swing3", "chime1"))]
+S["catch"] = [low(mix((T(a, before=5, long=110), .60), (F(T(b, 2), 14, 40), .70), (thump(320, 130, 40), .28)), 6000) for a, b in (("catch0", "hitc0"), ("catch1", "hitc2"), ("catch2", "hitc1"))]
+
+# --- the cards
+S["zap"] = [low(mix((F(T(a, p), 60, 170), .75), (F(T(b, 3), 18, 44), .60), (thump(250, 90, 50), .22)), 5200) for a, p, b in (("zap0", -4, "hitc1"), ("zap1", -3, "hitc2"), ("zap3", -5, "hitc3"), ("zap1", -6, "hitc0"))]
+S["splash"] = [low(mix((F(T(a, p), 170, 330), .85), (thump(180, 70, 90), .26)), 6500) for a, p in (("splash0", 0), ("splash1", -2), ("splash2", -1), ("splash3", 0))]
+S["bloom"] = [low(mix((F(T(a, p), 200, 380), .60), (F(T("chime0", q), 40, 260), .55), (F(T("pop3", 3), 20, 60), .35)), 6000) for a, p, q in (("bloom0", -10, -10), ("bloom2", -10, -8), ("bloom0", -12, -5))]
+
+# --- the ways from island to island
+S["ray"] = [low(mix((F(high(T(a), 70), 900, 420), .85), (F(high(T(a, 7), 120), 600, 400), .22, 90), (F(T("falling1", -5, before=200), 400, 500), .18)), 5000) for a in ("ray0", "ray2", "ray3")]
+S["zip"] = [low(mix((F(T(a, 0, before=130), 340, 380), .85), (F(T("dash0", -2), 90, 220), .35)), 6500) for a in ("zip0", "zip1", "zip3")]
+S["bounce"] = [low(mix((F(T(a, p), 24, 110), .60), (F(T(b, 2), 26, 50), .55), (F(T("swing2", 6), 50, 90), .30), (thump(260, 110, 50), .22)), 6000) for a, p, b in (("clang0", 4, "hard0"), ("clang1", 5, "hard2"), ("clang2", 4, "hard3"))]
+
+# --- a reed lets an arrow go: a string, and air
+S["bolt"] = [low(mix((T(a, before=6, long=130), .90), (high(F(T("swingb0", p), 80, 170), 260), .40), (thump(220, 90, 60), .11)), 6200) for a, p in (("bolt0", 2), ("bolt1", 0), ("bolt2", 3), ("bolt3", 1))]
+
 # what is heard all the time leaves the deepest notes to the big moments
-for k in ("shot", "hard", "cross", "step", "splat", "near"): S[k] = [high(x, 115) for x in S[k]]
+for k in ("shot", "hard", "cross", "step", "splat", "near", "stone", "tock", "beam", "disc", "zap", "bounce", "catch"): S[k] = [high(x, 115) for x in S[k]]
 S["hit"] = [high(x, 150) for x in S["hit"]]
 for k in ("cut", "launch", "slice"): S[k] = [low(x, 6000, 1) for x in S[k]]   # a blade has an edge, but it does not hiss
-for k in ("pop", "boom", "kick", "hurt", "snap", "cut", "clang", "land", "daze", "hitbig", "loaded", "slam", "popbig"): S[k] = [lean(x, .62) for x in S[k]]
+for k in ("pop", "boom", "kick", "hurt", "snap", "cut", "clang", "land", "daze", "hitbig", "loaded", "slam", "popbig", "clap", "long", "lob", "bolt", "splash"): S[k] = [lean(x, .62) for x in S[k]]
 
 
 def one(job):

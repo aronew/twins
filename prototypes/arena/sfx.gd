@@ -4,12 +4,12 @@ extends Node
 ## What has no file yet, the guns, bosses and islands of later levels, is still made from maths when the game starts.
 
 const RATE := 22050; const T := preload("res://tune.gd")
-const REAL := ["boom", "charge", "clang", "crack", "cross", "cut", "dash", "daze", "dig", "draw", "echo", "fall", "finish", "foe", "full", "gem", "hard", "hit", "hitbig", "hurl", "hurt", "kick", "land", "launch", "leap", "loaded", "mark", "meteor", "near", "nova", "pop", "popbig", "shot", "shot2", "slam", "slice", "slip", "snap", "splat", "step", "stepstone", "stepwood", "swap", "swing", "swing3", "tick", "twin", "warn", "wave"]
+const REAL := ["beam", "bloom", "bolt", "boom", "bounce", "catch", "charge", "clang", "clap", "crack", "cross", "cut", "dash", "daze", "dig", "disc", "draw", "echo", "fall", "finish", "foe", "full", "gem", "hard", "hit", "hitbig", "hum", "hurl", "hurt", "kick", "land", "launch", "leap", "loaded", "lob", "long", "mark", "meteor", "near", "nova", "pop", "popbig", "ray", "shot", "shot2", "slam", "slice", "slip", "snap", "splash", "splat", "step", "stepstone", "stepwood", "stone", "swap", "swing", "swing3", "tick", "tock", "twin", "warn", "wave", "zap", "zip"]
 static var takes := {}; static var bank := {}; static var todo := {}; static var fetch: Array = []   # fetched and made one per frame behind the start screen, or the moment one is needed
 
 const SMALL := ["shot", "shot2", "hit", "hard", "foe", "splat", "pop", "boom", "cross", "tick", "gem", "near", "step", "stepstone", "stepwood", "hum", "stone", "tock", "beam"]   # heard all the time: these step back for anything that matters
 const FIRST := ["warn", "hurt", "nova", "twin", "finish", "slip", "snap", "crack", "roar", "charge", "hurl", "meteor", "full"]                            # these always get a voice
-const MOST := {"shot": 4, "shot2": 3, "hit": 4, "pop": 4, "splat": 2, "gem": 3, "step": 2, "stepstone": 2, "stepwood": 2, "boom": 3}                                                      # how many of one kind at once; 3 for the others
+const MOST := {"shot": 4, "shot2": 3, "hit": 4, "pop": 4, "splat": 2, "gem": 3, "step": 2, "stepstone": 2, "stepwood": 2, "boom": 3, "hum": 4, "beam": 4}                                                      # how many of one kind at once; 3 for the others
 const TUNED := ["gem", "mark", "tick", "full"]                                                                                                          # these play tunes, so their pitch is kept exactly
 # how far the music steps back for a big moment, for how long, and how slowly it returns. The ball in the air is the quiet before the blow
 const DIP := {"hurt": [.55, .10, .50], "charge": [.45, .55, .5], "hurl": [.88, .40, .30], "nova": [.60, .45, 1.3], "twin": [.65, .45, 1.2], "finish": [.35, .15, .60], "meteor": [.35, .12, .60], "slam": [.18, .05, .30], "crack": [.22, .06, .35], "snap": [.35, .12, .50], "popbig": [.28, .08, .40], "launch": [.15, .04, .25], "warn": [.14, .12, .30]}
@@ -27,24 +27,8 @@ func _ready() -> void:
 	fetch = REAL.duplicate()
 	# length, then layers of [kind, start Hz, end Hz, loudness, fade-out speed, delay]
 	# kind: s sine, q square, n noise with the highs cut (Hz = where), h noise with the lows cut, m metal (a stack of clashing tones)
-	_make("clap", .42, [["n", 5600, 300, .85, 13, 0], ["s", 150, 42, 1.0, 11, 0], ["h", 2500, 1200, .35, 34, 0]])
-	_make("zap", .30, [["h", 6800, 2600, .55, 20, 0], ["q", 180, 70, .16, 18, 0], ["n", 5200, 900, .40, 24, 0]])
-	_make("splash", .40, [["n", 2400, 500, .50, 10, 0], ["w", 900, 2600, .40, 9, 0], ["s", 320, 140, .20, 16, 0]])
-	_make("bloom", .50, [["s", 784, 784, .12, 8, 0], ["s", 1175, 1175, .10, 8, .05], ["w", 2600, 5200, .20, 8, 0]])
-	_make("long", .55, [["h", 5200, 1800, .60, 22, 0], ["s", 240, 46, 1.0, 12, 0], ["w", 6200, 1200, .55, 7, .01], ["m", 1320, 1310, .10, 8, .01]])
-	_make("hum", .09, [["h", 3800, 2600, .26, 60, 0], ["s", 620, 240, .40, 52, 0]])
-	_make("stone", .20, [["s", 520, 200, .60, 28, 0], ["h", 2600, 1400, .26, 50, 0], ["m", 1500, 1490, .06, 24, 0]])
-	_make("tock", .16, [["m", 2100, 2090, .12, 22, 0], ["s", 900, 620, .30, 32, 0]])
-	_make("lob", .30, [["s", 210, 430, .75, 13, 0], ["n", 900, 300, .45, 18, 0]])
-	_make("beam", .22, [["s", 420, 424, .16, 7, 0], ["s", 632, 628, .09, 8, 0], ["h", 6000, 5000, .08, 9, 0]])
-	_make("disc", .42, [["w", 1700, 3900, .60, 6, 0], ["m", 880, 900, .05, 6, 0]])
-	_make("catch", .18, [["m", 1760, 1755, .12, 20, 0], ["h", 4200, 3000, .22, 44, 0]])
-	_make("ray", 1.1, [["s", 170, 300, .55, 3.0, 0], ["s", 256, 452, .35, 3.4, .05], ["s", 340, 210, .22, 3.0, .32]])
-	_make("zip", .50, [["w", 1500, 3300, .50, 5, 0], ["m", 1900, 2500, .05, 7, 0]])
-	_make("bolt", .40, [["w", 6200, 900, .80, 10, 0], ["s", 520, 90, .60, 16, 0], ["h", 4600, 2600, .35, 30, 0]])
 	_make("bell", 1.3, [["s", 523, 522, .22, 3.0, 0], ["s", 1318, 1316, .13, 4.5, 0], ["s", 2110, 2106, .07, 7, 0], ["s", 784, 783, .10, 3.4, .01], ["h", 5200, 4000, .12, 40, 0]])
 	_make("growl", .42, [["q", 104, 78, .13, 7, 0], ["q", 157, 112, .09, 7, .02], ["h", 3000, 1800, .24, 26, .02], ["h", 3200, 2000, .22, 26, .10], ["h", 3400, 2200, .20, 26, .17]])
-	_make("bounce", .24, [["m", 1900, 1890, .16, 15, 0], ["h", 4600, 3400, .24, 40, 0], ["w", 2200, 5400, .35, 16, 0]])
 	_make("roar", 1.7, [["n", 1100, 260, 1.0, 1.5, 0], ["q", 82, 50, .30, 1.3, 0], ["q", 123, 71, .20, 1.6, .02], ["s", 118, 52, .85, 1.4, 0], ["m", 240, 150, .16, 2.0, .03], ["w", 420, 1500, .55, 1.4, .04]])
 
 func _make(name_: String, sec: float, layers: Array) -> void: todo[name_] = [sec, layers]

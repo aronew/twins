@@ -72,7 +72,7 @@ If a computer can't keep up, the glow, the lens effects, the brush strokes on th
 
 ## Sound
 
-The first fight has real sounds: guns, bullet hits, the sword, dashes, steps, enemies and the super. Every place has its own wind, birds or water, and its own floor under Kit's feet. The special guns, guards and bosses still have stand-ins made from maths.
+The first fight has real sounds: guns, bullet hits, the sword, dashes, steps, enemies and the super. Every place has its own wind, birds or water, and its own floor under Kit's feet. The special guns, the cards and the rides have real sounds too. The guards and bosses still have stand-ins made from maths.
 
 - **Several takes of each.** The same one never comes twice in a row. A sound is built in layers: something sharp to start it, a body with weight, and a tail.
 - **Small sounds make room.** In a long burst the hits get softer. Shots and hits also step back for a moment after a warning, after you get hurt, and after a big blow. The music does the same.
