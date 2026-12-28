@@ -42,7 +42,7 @@ func _ready() -> void:
 	var t0 := Time.get_ticks_msec()
 	# parts can run side by side: -- moves, -- moves _air_and_slams _shared, or -- play dance
 	var a := OS.get_cmdline_user_args()
-	if a.is_empty() or a[0] == "moves": for part: String in a.slice(1) if a.size() > 1 else ["_moving", "_guns", "_blade", "_combos", "_flow", "_air_and_slams", "_styles", "_echo", "_nova", "_shared", "_foes", "_cards", "_rides", "_levels", "_stones", "_purse", "_home", "_run", "_guards", "_flask", "_slow", "_fields", "_room", "_flights", "_pop", "_mole", "_reed", "_bell", "_kite", "_five", "_who", "_tempest", "_enraged"]: await call(part)
+	if a.is_empty() or a[0] == "moves": for part: String in a.slice(1) if a.size() > 1 else ["_moving", "_guns", "_armory", "_hands", "_hands2", "_blade", "_combos", "_flow", "_air_and_slams", "_styles", "_echo", "_nova", "_shared", "_foes", "_cards", "_rides", "_levels", "_stones", "_purse", "_home", "_run", "_guards", "_flask", "_slow", "_fields", "_room", "_flights", "_pop", "_mole", "_reed", "_bell", "_kite", "_five", "_who", "_tempest", "_enraged"]: await call(part)
 	if a.is_empty() or a[0] == "play": await _soak([a[1]] if a.size() > 1 else ["cross", "dance", "bounce", "thread", "encore", "tag"])
 	if a.is_empty() or a[0] == "journey": await _journey(int(a[1]) if a.size() > 1 else 1)
 	OS.remove_logger(errors); check("no script errors", errors.n == 0, "%d, first: %s" % [errors.n, errors.first])
@@ -69,6 +69,32 @@ func _guns() -> void:
 	fresh(); f = foe("beetle", 5); t = until(func() -> bool: return f.dazed > 0, 3, {"fire": true, "at": Vector3(5, 0, 0)}); go(.10, {"dash_p": 1, "at": f.pos, "move": Vector3.RIGHT}); t += .10; var i := 0
 	while is_instance_valid(f) and not f.gone and t < 4: go(H, {"blade": true, "blade_p": 1} if i % 12 == 0 else {"at": f.pos}); t += H; i += 1
 	check("mixing gun and blade is faster", t < 1.5, t)
+
+## Shoots with one gun for a while and says how much it did.
+func gun_dps(id: String, far: float, sec := 4.0) -> float:
+	fresh(); A.guns = [id, id]; var f := foe("shell", far); f.armour = false; f.full = 9000; f.hp = 9000; f.give = 0.0; go(sec, {"fire": true, "at": Vector3(far, 0, 0)}); return (9000.0 - f.hp) / sec
+func row(kind: String, xs: Array) -> Array: return xs.map(func(x: float) -> Node3D: var f := foe(kind, x); f.full = 5000; f.hp = 5000; f.give = 0.0; return f)
+func _armory() -> void:
+	print("The eight guns"); var all: Array = []; var far_: Dictionary = {"clap": 2.6}
+	for id: String in A.Armory.LIST if A else Arena.Armory.LIST: var d := gun_dps(id, far_.get(id, 5.0)); all.append("%s %.0f" % [id, d]); check("%s does its share" % Arena.Armory.LIST[id][0], d > 70 and d < 135, d)
+	fresh(); A.guns = ["long", "spark"]; var fs := row("beetle", [4.0, 6.2, 8.4]); A.kit.gun_wait[1] = 9.0; go(.4, {"fire": true, "at": Vector3(5, 0, 0)}); var took: Array = fs.map(func(f: Node3D) -> float: return 5000 - f.hp); check("Longwing goes through all three, harder each time", took[0] > 40 and took[1] > took[0] * 1.2 and took[2] > took[1] * 1.2, took)
+	fresh(); A.guns = ["hum", "hum"]; fs = row("beetle", [4.0]); go(.5, {"fire": true, "at": Vector3(4, 0, 0)}); var one: float = 5000 - fs[0].hp; go(1.0, {"fire": true, "at": Vector3(4, 0, 0)}); var mid: float = fs[0].hp; go(.5, {"fire": true, "at": Vector3(4, 0, 0)}); check("Hummer speeds up while you hold Fire", mid - fs[0].hp > one * 1.6, [one, mid - fs[0].hp])
+	fresh(); A.guns = ["stone", "stone"]; A.kit.pos = Vector3(8, 0, 0); go(.05, {"fire": true, "at": Vector3(60, 0, 0)}); var b: Array = A.shots.mine[0]; var hops := 0; var had: int = b[12]; for i in 200: go(H); hops += 1 if b[12] < had else 0; had = b[12]; if A.shots.mine.is_empty(): break
+	check("Skipstone bounces off the island's edge", hops >= 1 and b[4] > T.v.stone_dmg * 1.2, [hops, b[4]])
+	fresh(); A.guns = ["lob", "spark"]; A.kit.gun_wait[1] = 9.0; fs = [foe("mite", 5.0, 1.4), foe("mite", 5.0, -1.4)]; for f: Node3D in fs: f.hp = 500; f.full = 500
+	go(.1, {"fire": true, "at": Vector3(5, 0, 0)}); go(.6); check("a lantern bursts between two and gets both", fs.all(func(f: Node3D) -> bool: return f.hp < 480), fs.map(func(f: Node3D) -> float: return f.hp))
+	fresh(); A.guns = ["lob", "spark"]; A.kit.gun_wait[1] = 9.0; var s := foe("shell", 5.0); s.facing = Vector3.LEFT; go(.1, {"fire": true, "at": Vector3(6.6, 0, 0)}); go(.7); check("  and behind a shield it gets through", s.hp < s.full, s.hp)
+	fresh(); A.guns = ["beam", "spark"]; fs = [foe("beetle", 3.0, 3.0)]; fs[0].hp = 5000; fs[0].full = 5000; A.echo.appear(Vector3(6, 0, 6)); A.echo.left = 9; A.echo.act = "cut"; A.echo.act_t = -9; go(.5, {"fire": true, "at": Vector3(5, 0, 0)}); check("Threadneedle runs between Kit and Echo", fs[0].hp < 4990, fs[0].hp)
+	fresh(); A.guns = ["disc", "spark"]; A.kit.gun_wait[1] = 9.0; fs = row("beetle", [4.0, 6.5]); go(.05, {"fire": true, "at": Vector3(5, 0, 0)}); go(.14); took = fs.map(func(f: Node3D) -> float: return 5000 - f.hp); go(1.5); var back: Array = fs.map(func(f: Node3D) -> float: return 5000 - f.hp); check("the disc cuts out and back", took[0] > 10 and back[0] > took[0] * 1.8 and back[1] > 25, [took, back]); check("  and is caught", A.armory.discs.is_empty() and A.armory.streak.kit.n == 1, A.armory.streak)
+
+func _hands() -> void: _every_style(["cross", "dance"])
+func _hands2() -> void: _every_style(["bounce", "thread", "encore", "tag"])
+func _every_style(which: Array) -> void:
+	print("Every gun with Echo as ", ", ".join(which))
+	for style: String in which:   # both hands and Echo, without a script error
+		for id: String in Arena.Armory.LIST: fresh(style); A.guns = [id, id]; row("beetle", [4.0, 6.0]); foe("mite", 5.0, 2.0); go(.4, {"fire": true, "at": Vector3(5, 0, 0)}); go(.2, {"dash_p": 1, "move": Vector3(.2, 0, 1), "fire": true, "at": Vector3(5, 0, 0)}); go(.7, {"fire": true, "at": Vector3(5, 0, 0)}); go(.3, {"swap_p": 1, "fire": true, "at": Vector3(5, 0, 0)}); if A.chain <= 0: missed_.append(style + " " + id)
+	check("every gun hits, whatever Echo is doing", missed_.is_empty(), missed_)
+var missed_: Array = []
 
 func _blade() -> void:
 	print("Blade"); fresh(); var f := foe("beetle", 1.7); go(.09, {"blade_p": 1, "at": f.pos}); check("the first cut lands in 0.07 s for 30", absf(f.hp - 150) < 1, f.hp); check("  and charges a shot", A.kit.loaded == 1)

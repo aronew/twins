@@ -123,12 +123,19 @@ func echo_left(p: Vector3) -> void:
 	for f: Node3D in A.near(p, 3.0): var d: Vector3 = f.pos - p; d.y = 0; f.hurt(75.0, "nova", p, "echo"); if not f.gone: f.push(d.normalized() * 8); f.stun(.3); f.launch(5.0)
 
 ## A shot that has hit someone looks for someone else.
-func shot_hit(b: Array, f: Node3D) -> void:
-	if not n("skip") or b[9]: return
+func shot_hit(f: Node3D, _p: Vector3, _d: Vector3, dmg: float, who: String, hot: bool, jumped: bool, gun: String) -> void:
+	if not n("skip") or jumped: return
+	if gun in ["beam", "lob", "disc"]: _spare += dmg; if _spare < 24.0: return   # these hit all the time, so one in a few jumps on
+	if gun in ["beam", "lob", "disc"]: dmg = _spare; _spare = 0
 	var to: Node3D; var best := 7.0
 	for o: Node3D in A.foes: if o != f and not o.gone and not o.waiting() and o.pos.distance_to(f.pos) < best: best = o.pos.distance_to(f.pos); to = o
 	if not to: return
-	var d: Vector3 = to.pos - f.pos; d.y = 0; d = d.normalized(); var p: Vector3 = Vector3(f.pos.x, b[0].y, f.pos.z) + d * (f.r + .25); A.shots.fire(p, d * b[1].length(), b[4] * .7, b[5], p, b[7]); A.shots.mine[-1][9] = true; A.fx.star(p, .7, A.power.ICE, .07)
+	var d: Vector3 = to.pos - f.pos; d.y = 0; d = d.normalized(); var p: Vector3 = Vector3(f.pos.x, .8, f.pos.z) + d * (f.r + .25); var b: Array = A.shots.fire(p, d * float(T.v.shot_speed), dmg * .7, who, p, hot); b[9] = true; b[11] = [f]; A.fx.star(p, .7, A.power.ICE, .07)
+var _spare := 0.0
+## How much faster this one's gun fires.
+func haste(_who: String) -> float: return 1.0
+## Something of yours has gone off here.
+func burst(_p: Vector3, _r: float, _who: String) -> void: pass
 
 ## Kit's super has gone off. Echo looks for a crowd it missed.
 func super_hit(at: Vector3, l: int) -> void:

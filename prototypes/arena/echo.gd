@@ -71,7 +71,7 @@ func step(dt: float) -> void:
 			if d.length() > .3 and not the_ball: facing = d.normalized()
 			wait -= dt
 			if working and wait <= 0:
-				var gun: String = A.guns[1]; wait = 1.0 / (T.v[gun + "_rate"] * T.v.echo_rate); A.shoot(rig.muzzle(1), facing, gun, "echo", false); rig.kick(1)
+				_shoot(at)
 		"bounce":
 			var d: Vector3 = kit.pos - pos; d.y = 0; if d.length() > .1 and not rig.swinging(): facing = d.normalized()
 		"thread": _wire(dt)
@@ -148,7 +148,12 @@ func _keep_near(dt: float) -> void:
 func _flank(dt: float) -> void:
 	var goal: Vector3 = A.back_on(A.push_out(prey.flank(A.kit.pos, sin(age * 3.4)), .4)); goal.y = 0
 	_run(goal, dt); var d: Vector3 = prey.pos - pos; d.y = 0; facing = d.normalized() if d.length() > .1 else facing; working = true; wait -= dt
-	if wait <= 0: var gun: String = A.guns[1]; wait = 1.0 / (T.v[gun + "_rate"] * T.v.echo_rate); A.shoot(rig.muzzle(1), facing, gun, "echo", false); rig.kick(1)
+	if wait <= 0: _shoot(prey.pos)
+
+## One shot from Echo's own gun.
+func _shoot(at: Vector3) -> void:
+	var gun: String = A.guns[1]; if not A.armory.ready_(gun, "echo", 1): return
+	wait = 1.0 / A.armory.rate(gun, "echo", 1); A.armory.fire(rig.muzzle(1), facing, gun, "echo", false, 1, at); if gun != "beam": rig.kick(1)
 
 ## Thread: sweeps round the far side, so the wire goes through all of them.
 func _circle(dt: float) -> void:
@@ -276,7 +281,7 @@ func _replay() -> void:
 		var h: Array = tape[tape_i]; tape_i += 1; pos = h[1]; facing = h[2]
 		for e: Array in h[3]:
 			var d: Vector3 = _help(e[2])
-			if e[0] == "shot": working = true; A.shoot(rig.muzzle(randi() % 2), d, e[1], "echo", false); rig.aim_k = 1
+			if e[0] == "shot": working = true; _again(e[1], d, e[3]); rig.aim_k = 1
 			elif e[0] == "nova": facing = d; rig.strike("spike", .3, d); A.power.hurl(rig.global_position + Vector3(0, 1.8, 0), e[3], .6, "echo"); A.sfx.play("hurl", .7, 1.2)
 			elif e[0] == "slam": A.shock(Vector3(pos.x, 0, pos.z), T.v.slam_size, T.v.slam_dmg * .6, "slam", 4.0, false, null, "echo")
 			elif e[0] == "slash":
@@ -285,6 +290,10 @@ func _replay() -> void:
 			elif e[0] == "cut":
 				var sw := "cut%d" % (int(e[1]) % 3); rig.strike(sw, .3, d); facing = d; A.fx.slash(pos, d, sw, T.v.cut_reach + .35, HUE, .24); A.cut_plane = Hero.normal(sw, d); A.sfx.play("swing", .4)
 				for f: Node3D in A.in_arc(pos, d, T.v.cut_reach, 2.1): f.hurt(T.v.cut_dmg, "cut", pos, "echo"); f.push(d * 2)
+
+## The same shot again, from where it was fired then.
+func _again(gun: String, d: Vector3, at: Vector3) -> void:
+	if A.armory.ready_(gun, "echo", 1): A.armory.fire(rig.muzzle(1), d, gun, "echo", false, 1, pos + d * clampf(at.distance_to(pos), 3.0, 11.0))
 
 ## The past aims where you aimed, nudged toward whoever is there now.
 func _help(d: Vector3) -> Vector3:
@@ -342,6 +351,7 @@ func show_body(dt: float) -> void:
 	visible = on and not A.twin_gone; wire.visible = on and A.style == "thread" and not dancing
 	if not on: return
 	position = pos + Vector3(0, high, 0); rig.position = Vector3.ZERO; rig.face(facing, dt, 40); var v := (pos - _last) / maxf(dt, .001) if dt > 0 and act == "" else Vector3.ZERO; _last = pos
+	for i in 2: rig.arm(i, A.guns[1]); rig.empty[i] = A.guns[1] == "disc" and A.armory.away("echo", 1)
 	rig.firing = working; rig.mood = ("zip" if A.rides.on.get("kind") == "zip" else "leap") if riding else "draw" if A.twin_t >= 0 or A.style == "bounce" and (not roams() or act == "" and _watched()) else "dash" if act == "dash" else "air" if high > .1 else "run"; rig.animate(dt if A.twin_t < 0 else A.frame, v.limit_length(16) if v.length() < 60 else Vector3.ZERO)
 	rig.scale = Vector3.ONE * lerpf(1.18, 1.0, minf(1, age / .10))
 	if wire.visible:

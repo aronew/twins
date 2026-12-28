@@ -1,9 +1,11 @@
 extends Node3D
-## Every bullet in the air. Yours: [pos, vel, life, kind, damage, who, from, charged, bounced]. Theirs: [pos, vel, life, kind, health, passed close, who fired, a bolt, how big it is drawn].
+## Every bullet in the air. Yours: [pos, vel, life, kind, damage, who, from, charged, sent on by Echo, jumped, which gun, who it went through, hops left]. Theirs: [pos, vel, life, kind, health, passed close, who fired, a bolt, how big it is drawn].
 
 const T := preload("res://tune.gd"); const Fx := preload("res://fx.gd")
 var A
 var mine: Array = []; var theirs: Array = []
+## how each gun's bullet is drawn: half its length, half its width, which shape, how much of it trails behind
+const DRAWN := {"spark": [1.05, .25, 0, .4], "clap": [.95, .25, 0, .4], "long": [2.6, .46, 1, .7], "hum": [.62, .15, 0, .4], "stone": [.80, .34, 2, .55]}
 var _mm := MultiMeshInstance3D.new(); var _sh := MultiMeshInstance3D.new()
 
 func _ready() -> void:
@@ -16,8 +18,22 @@ func _ready() -> void:
 		if q[0] == _sh: mat.set_shader_parameter("mode", 6); mat.set_shader_parameter("tint", Color(.01, .02, .07, .55))
 		var n: MultiMeshInstance3D = q[0]; n.multimesh = mm; mat.render_priority = 2 if q[0] == _mm else 0; n.material_override = mat; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.custom_aabb = AABB(Vector3(-900, -60, -900), Vector3(1800, 160, 1800)); add_child(n)
 
-func fire(p: Vector3, v: Vector3, dmg: float, who: String, from: Vector3, hot: bool) -> void:
-	mine.append([p, v, .62, 3 if hot else 2, dmg, who, from, hot, false, false])   # the last two: sent on by Echo, and jumped to a second enemy
+func fire(p: Vector3, v: Vector3, dmg: float, who: String, from: Vector3, hot: bool, gun := "spark") -> Array:
+	var b := [p, v, .62, 3 if hot else 2, dmg, who, from, hot, false, false, gun, [], 0]
+	if mine.size() < 420: mine.append(b)
+	return b
+
+## Something of yours meets an enemy, whichever gun it came from. Returns false when the enemy took no harm.
+func strike(f: Node3D, p: Vector3, d: Vector3, dmg: float, from: Vector3, who: String, hot: bool, gun := "spark", jumped := false) -> bool:
+	if not f.hurt(dmg, "loaded" if hot else "shot", from, who): return false
+	var small: bool = gun == "hum" or gun == "beam"; var c: Color = Fx.GOLD if hot else Fx.CYAN if who == "kit" else A.echo.HUE
+	if not small or randf() < .35: A.fx.burst(p, 9 if hot else 4 if gun != "long" else 14, c, 15 if hot or gun == "long" else 11, d, .06 if hot else .045); A.fx.bleed(p, 0.0 if f.dry else 5.0 if hot or gun == "long" else 1.6, d, 7.5, .055)
+	if hot and not small: A.power.boom(p, .85, 3.0, .5)
+	elif not small or randf() < .5: A.fx.star(p, .8 if not small else .5, c, .07)
+	A.sfx.play("tick", .55 if not small else .32, 1.0, .12, .03)
+	if hot and not small: f.fling(d * T.v.load_push); A.sfx.play("kick", .5, 1.3)
+	else: f.push(d * float(A.armory.PUSH.get(gun, .45)))
+	f.lift(); A.deck.shot_hit(f, p, d, dmg, who, hot, jumped, gun); return true
 
 func foe_fire(p: Vector3, d: Vector3, diamond: bool, fast := 1.0, who: Node3D = null) -> void:
 	if theirs.size() < 600: theirs.append([Vector3(p.x, .6, p.z), d * T.v.bullet * (1.2 if diamond else 1.0) * fast, 7.0, 1 if diamond else 0, 2, false, who, fast > 1.5])
@@ -33,27 +49,26 @@ func step(dt: float, foe_dt: float) -> void:
 		var b: Array = mine[i]; b[0] += b[1] * dt; b[2] -= dt; var dead: bool = b[2] <= 0
 		if not dead:
 			for w: Array in A.blocks:
-				if w.size() == 2 and Vector2(b[0].x - w[0].x, b[0].z - w[0].z).length() < w[1] + .05: dead = true; A.fx.burst(b[0], 4, Fx.CYAN, 9, -b[1].normalized(), .05); break
+				if w.size() == 2 and Vector2(b[0].x - w[0].x, b[0].z - w[0].z).length() < w[1] + .05:
+					var out := Vector3(b[0].x - w[0].x, 0, b[0].z - w[0].z).normalized(); dead = not _hop(b, out); A.fx.burst(b[0], 4, Fx.CYAN, 9, -b[1].normalized() if dead else out, .05); break
+		if not dead and b[12] > 0 and A.ground(b[0]) < 0:   # skips off the rim, back over the island
+			var g: int = A.ground(b[0] - b[1] * dt * 2.0)
+			if g >= 0: var rim: Vector3 = A.rim(b[0], g); if b[1].dot(rim) < 0: _hop(b, rim)
 		if not dead and echo.on and A.style == "bounce" and b[5] == "kit" and not b[8] and Vector2(b[0].x - echo.pos.x, b[0].z - echo.pos.z).length() < 1.0:
 			var f: Node3D = A.closest(echo.pos, 16.0)
 			if f:
 				var d: Vector3 = f.pos - echo.pos; d.y = 0; b[0] = echo.pos + Vector3(0, .8, 0) + d.normalized() * .5; b[1] = d.normalized() * b[1].length() * 1.15; b[2] = .7; b[4] *= T.v.bounce_dmg; b[8] = true; b[3] = 3; b[5] = "echo"; b[6] = echo.pos; echo.ping(d.normalized())
 		if not dead:
 			for f: Node3D in A.foes:
-				if f.gone or f.waiting() or f.ball.size() and f.ball.to == "kit" and false: continue
+				if f.gone or f.waiting(): continue
 				var dx: float = b[0].x - f.pos.x; var dz: float = b[0].z - f.pos.z; var rr: float = f.r + .18
 				if dx * dx + dz * dz < rr * rr:
-					dead = true; var d: Vector3 = b[1].normalized(); d.y = 0
-					var how := "loaded" if b[7] else "shot"
-					if f.hurt(b[4], how, b[6], b[5]):
-						A.fx.burst(b[0], 9 if b[7] else 4, Fx.GOLD if b[7] else Fx.CYAN, 15 if b[7] else 11, d, .06 if b[7] else .045); A.fx.bleed(b[0], 0.0 if f.dry else 1.6 if not b[7] else 5.0, d, 7.5, .055); if b[7]: A.power.boom(b[0], .85, 3.0, .5)
-						else: A.fx.star(b[0], .8, Fx.CYAN if b[5] == "kit" else A.echo.HUE, .07)
-						A.sfx.play("tick", .55, 1.0, .12, .03)
-						if b[7]: f.fling(d * T.v.load_push); A.sfx.play("kick", .5, 1.3)
-						else: f.push(d * (.9 if A.guns.has("clap") else .45))
-						f.lift()
-						if b[8]: A.score(1); A.did("style", f.pos)
-						A.deck.shot_hit(b, f)
+					if b[11].has(f): continue
+					var d: Vector3 = b[1].normalized(); d.y = 0; dead = b[10] != "long"
+					var felt := strike(f, b[0], d, b[4], b[6], b[5], b[7], b[10], b[9])
+					if felt and b[8]: A.score(1); A.did("style", f.pos)
+					if b[10] == "long": b[11].append(f); b[4] *= 1.0 + T.v.long_more; dead = not felt and f.armour; A.fx.line(b[0] - d * 1.4, b[0] + d * 2.4, .34, Fx.WHITE, .10); if felt: A.freeze(.02)
+					elif b[12] > 0: dead = not _hop(b, Vector3(dx, 0, dz).normalized()); b[11] = [f]
 					break
 				# bend up toward an enemy in the air, so juggling looks right
 				elif f.pos.y > .4 and dx * dx + dz * dz < 9: b[0].y = lerpf(b[0].y, f.pos.y + f.r * .8, minf(1, dt * 24))
@@ -82,6 +97,12 @@ func step(dt: float, foe_dt: float) -> void:
 		if i >= theirs.size(): break   # the last guard fell to this one, and every bullet went with it
 		if dead: theirs[i] = theirs[-1]; theirs.pop_back()
 		i -= 1
+
+## Off a wall, an enemy or the rim, and harder than before. Only a Skipstone can. Returns false when it has no hops left.
+func _hop(b: Array, out: Vector3) -> bool:
+	if b[12] <= 0: return false
+	b[12] -= 1; var v: Vector3 = b[1]; if v.dot(out) < 0: v = v.bounce(out)
+	b[1] = v.rotated(Vector3.UP, randf_range(-.12, .12)); b[0] += out * .12; b[4] *= 1.0 + T.v.stone_more; b[2] = maxf(b[2], .9); b[11] = []; b[6] = b[0] - b[1]; A.sfx.play("tock", .45, .9 + .12 * (T.v.stone_hops - b[12]), .02, .03); A.fx.star(b[0], .55, Fx.CYAN if b[5] == "kit" else A.echo.HUE, .07); return true
 
 func _send_back(e: Array, from: Vector3) -> void:
 	var f: Node3D = A.closest(from, 20.0); if e[7] and is_instance_valid(e[6]) and not e[6].gone: f = e[6]   # a bolt goes back to the one who fired it
@@ -112,8 +133,8 @@ func show_all() -> void:
 		mm.set_instance_transform(n, Transform3D(b.scaled_local(Vector3.ONE * r), e[0])); mm.set_instance_custom_data(n, Color(e[3], 0, 0, 0)); n += 1
 		if A.ground(e[0]) >= 0: sm.set_instance_transform(s, Transform3D(Basis().scaled(Vector3(.24, 1, .24)), Vector3(e[0].x, .03, e[0].z))); s += 1
 	for m: Array in mine:
-		var x: Vector3 = m[1].normalized(); var y := x.cross(b.z).normalized(); var l := 1.45 if m[7] else 1.05; var w := .42 if m[7] else .25
-		mm.set_instance_transform(n, Transform3D(Basis(x * l, y * w, b.z), m[0] - x * l * .4)); mm.set_instance_custom_data(n, Color(m[3], 1.0 if m[5] == "echo" else 0.0, 0, 0)); n += 1
+		var x: Vector3 = m[1].normalized(); var y := x.cross(b.z).normalized(); var q: Array = DRAWN.get(m[10], DRAWN.spark); var l: float = q[0] * (1.38 if m[7] else 1.0); var w: float = q[1] * (1.6 if m[7] else 1.0)
+		mm.set_instance_transform(n, Transform3D(Basis(x * l, y * w, b.z), m[0] - x * l * q[3])); mm.set_instance_custom_data(n, Color(m[3], 1.0 if m[5] == "echo" else 0.0, q[2], m[0].x + m[0].z)); n += 1
 		if n > 690: break
 	mm.visible_instance_count = n
 	for f: Node3D in A.foes:

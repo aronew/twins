@@ -382,14 +382,15 @@ func _guns(dt: float) -> void:
 	if not firing or drink > 0 or busy_cutting() or state == SLAM or state == SPIKE or state == NOVA or state == RIDE and A.rides.on.get("kind") != "zip" or state == AIR and air_n > 0: return
 	var both: bool = not A.echo.has_gun()
 	for i in 2:
-		if gun_wait[i] > 0 or i == 1 and not both: continue
-		var gun: String = A.guns[i]; var rate: float = T.v[gun + "_rate"] * (T.v.echo_rate if A.echo.on else 1.0); gun_wait[i] = 1.0 / rate
+		if gun_wait[i] > 0 or i == 1 and not both or not A.armory.ready_(A.guns[i], "kit", i): continue
+		var gun: String = A.guns[i]; var rate: float = A.armory.rate(gun, "kit", i); gun_wait[i] = 1.0 / rate
 		if both and A.guns[0] == A.guns[1] and absf(gun_wait[1 - i]) < .3 / rate: gun_wait[1 - i] = .5 / rate
 		var m: Vector3 = rig.muzzle(i); var d: Vector3 = aim_at - m; d.y = 0
 		if d.length() < 1.6 or d.normalized().dot(aim) < .5: d = aim
 		var hot := loaded > 0
 		if hot: loaded -= 1
-		A.shoot(m, d.normalized(), gun, "kit", hot); rig.kick(i); events.append(["shot", gun, d.normalized()])
+		A.armory.fire(m, d.normalized(), gun, "kit", hot, i, aim_at); if gun != "beam": rig.kick(i)
+		events.append(["shot", gun, d.normalized(), aim_at])
 
 func hurt(from_: Vector3) -> bool:
 	if not can_be_hit(): return false
@@ -415,6 +416,7 @@ func show_body(dt: float) -> void:
 	elif state == DASH or state == LEAP and not firing: look = dir
 	elif on and look_t <= 0 and rig.swing_t < .22: look = cut_dir if rig.swing.begins_with("cut") else dir if rig.swing == "dash" else aim
 	elif look_t <= 0 and not firing and vel.length() > 2: look = vel.normalized()
+	for i in 2: rig.arm(i, A.guns[i]); rig.empty[i] = A.guns[i] == "disc" and A.armory.away("kit", i)
 	rig.face(look, dt, 34.0); rig.firing = firing and not on and state != DASH; rig.mood = "run"; var spin := 0.0
 	match state:
 		DASH: rig.mood = "dash"

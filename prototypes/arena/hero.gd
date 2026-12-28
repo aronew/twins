@@ -15,7 +15,7 @@ var twin := false
 var hip: Node3D; var chest: Node3D; var limbs: Array[Node3D] = []; var guns: Array[Node3D] = []; var sword: Node3D; var ears: Array[Node3D] = []; var tail: Array[Node3D] = []; var _yaw := 0.0; var _wag := 0.0; var scarf: MeshInstance3D
 var now: Array[Vector3] = REST.duplicate(); var want: Array[Vector3] = REST.duplicate(); var stiff := 18.0
 var swing := ""; var swing_t := 9.0; var swing_len := .3; var tilt := 0.0; var recoil: Array[float] = [0.0, 0.0]; var aim_k := 0.0; var side_ := 1.0
-var mood := "run"; var mood_k := 0.0; var firing := false; var _v := Vector3.ZERO; var _acc := Vector3.ZERO; var _ear := Vector3.ZERO; var _ear_v := Vector3.ZERO; var _time := 0.0
+var empty: Array = [false, false]; var mood := "run"; var mood_k := 0.0; var firing := false; var _v := Vector3.ZERO; var _acc := Vector3.ZERO; var _ear := Vector3.ZERO; var _ear_v := Vector3.ZERO; var _time := 0.0
 var _chain: Array = [[], []]; var blade_glow: ShaderMaterial
 
 func build(_kind: String) -> void:
@@ -46,7 +46,8 @@ func build(_kind: String) -> void:
 		limbs.append(_bone([[0, -.05], [.092, 0], [.098, .12], [.068, .36], [0, .39]], dark)); var shin := _bone([[0, -.05], [.066, 0], [.085, .10], [.078, .24], [.09, .33], [0, .37]], fur); add(shin, lathe([[.075, .06], [.092, .07], [.094, .11], [.08, .12]], 10), trim); limbs.append(shin)
 		limbs.append(joint(body, Vector3.ZERO)); add(limbs[-1], lathe([[0, -.12], [.07, -.09], [.085, .02], [.066, .14], [0, .19]], 10), dark, Vector3(0, .0, -.03), Vector3(-90, 0, 0), Vector3(1, 1, .72))
 	for i in 2:
-		var g := joint(body, Vector3.ZERO); guns.append(g); add(g, box(.062, .10, .30), steel, Vector3(0, .055, -.13)); add(g, box(.072, .035, .24), dark, Vector3(0, .115, -.13)); add(g, box(.076, .02, .20), glow, Vector3(0, .078, -.13)); add(g, box(.05, .13, .07), dark, Vector3(0, -.03, .02), Vector3(14, 0, 0)); add(g, lathe([[0, 0], [.028, 0], [.024, .07], [0, .07]], 8), steel, Vector3(0, .07, -.28), Vector3(-90, 0, 0))
+		guns.append(joint(body, Vector3.ZERO)); carries.append("")
+	_metal = [steel, dark, glow, trim]; for i in 2: arm(i, "spark")
 	sword = joint(body, Vector3.ZERO); add(sword, box(.045, .045, .26), dark, Vector3(0, 0, .02)); add(sword, box(.05, .17, .05), trim, Vector3(0, 0, -.12)); add(sword, lathe([[0, 0], [.055, .02], [.062, .72], [.045, 1.02], [0, 1.24]], 4, true), blade_glow, Vector3(0, 0, -.14), Vector3(-90, 0, 0), Vector3(.30, 1, 1)); sword.visible = false
 	scarf = MeshInstance3D.new(); scarf.mesh = ImmediateMesh.new(); scarf.material_override = red; scarf.top_level = true; add_child(scarf)
 	for c in 2: for i in 9: _chain[c].append([Vector3.ZERO, Vector3.ZERO])
@@ -54,7 +55,40 @@ func build(_kind: String) -> void:
 func _bone(p: Array, m: ShaderMaterial) -> Node3D: var j := joint(body, Vector3.ZERO); add(j, lathe(p, 10), m); return j
 
 func kick(which: int) -> void: recoil[which % 2] = 1.0
-func muzzle(which: int) -> Vector3: return guns[which % 2].global_transform * Vector3(0, .07, -.36)
+func muzzle(which: int) -> Vector3: return guns[which % 2].global_transform * Vector3(0, .07, -float(Armory.BARREL[carries[which % 2]]))
+
+const Armory := preload("res://armory.gd")
+var carries: Array[String] = []; var _metal: Array = []; var loose: Array = [null, null]   # loose: the disc on top, gone while it flies
+## Put another gun in this hand. Each has an outline of its own, big enough to know from up here.
+func arm(i: int, id: String) -> void:
+	if carries[i] == id: return
+	carries[i] = id; loose[i] = null; var g := guns[i]; var steel: ShaderMaterial = _metal[0]; var dark: ShaderMaterial = _metal[1]; var glow: ShaderMaterial = _metal[2]; var trim: ShaderMaterial = _metal[3]; var fwd := Vector3(-90, 0, 0)
+	for n: Node in g.get_children(): parts.erase(n); n.queue_free()
+	add(g, box(.05, .13, .07), dark, Vector3(0, -.03, .02), Vector3(14, 0, 0))   # the grip
+	match id:
+		"clap":   # two fat barrels side by side
+			add(g, box(.17, .12, .20), dark, Vector3(0, .06, -.07)); add(g, box(.19, .03, .12), trim, Vector3(0, .13, -.07))
+			for s: float in [-1, 1]: add(g, lathe([[0, 0], [.055, 0], [.055, .12], [.068, .13], [.068, .18], [0, .18]], 10), steel, Vector3(.052 * s, .065, -.15), fwd); add(g, lathe([[0, 0], [.042, 0], [0, .01]], 10), glow, Vector3(.052 * s, .065, -.332), fwd)
+		"long":   # a long barrel between two swept wings
+			add(g, box(.065, .09, .34), steel, Vector3(0, .06, -.08)); add(g, lathe([[0, 0], [.030, 0], [.022, .44], [.034, .45], [.034, .50], [0, .50]], 8), dark, Vector3(0, .07, -.24), fwd); add(g, box(.03, .03, .40), glow, Vector3(0, .115, -.26)); add(g, box(.05, .06, .16), dark, Vector3(0, .15, -.06))
+			for s: float in [-1, 1]: add(g, box(.15, .018, .11), trim, Vector3(.10 * s, .075, .02), Vector3(0, 32 * s, 14 * s)); add(g, box(.11, .016, .07), glow, Vector3(.09 * s, .075, .08), Vector3(0, 32 * s, 14 * s))
+		"hum":   # a fat drum and three thin barrels
+			add(g, lathe([[0, 0], [.10, 0], [.115, .03], [.115, .13], [.10, .16], [0, .16]], 12), steel, Vector3(0, .07, .02), fwd); add(g, lathe([[.117, .06], [.122, .065], [.122, .095], [.117, .10]], 12), glow, Vector3(0, .07, .02), fwd)
+			for k in 3: var a := TAU * k / 3 + .52; add(g, lathe([[0, 0], [.024, 0], [.020, .24], [0, .24]], 7), dark, Vector3(cos(a) * .046, .07 + sin(a) * .046, -.12), fwd)
+			add(g, lathe([[0, 0], [.062, 0], [.062, .03], [0, .03]], 10), trim, Vector3(0, .07, -.30), fwd)
+		"stone":   # a fork with a pebble held between its arms
+			add(g, box(.07, .09, .20), steel, Vector3(0, .055, -.06)); for s: float in [-1, 1]: add(g, box(.03, .06, .22), trim, Vector3(.075 * s, .07, -.24), Vector3(0, -8 * s, 0)); add(g, box(.09, .05, .03), dark, Vector3(.04 * s, .07, -.14), Vector3(0, -20 * s, 0))
+			add(g, ball(.052, 6), glow, Vector3(0, .07, -.27), Vector3(20, 30, 0))
+		"lob":   # a wide mouth with a light down its throat
+			add(g, lathe([[0, 0], [.07, 0], [.075, .16], [.085, .24], [.115, .34], [.095, .34], [.07, .26], [0, .24]], 12), steel, Vector3(0, .07, .02), fwd); add(g, lathe([[0, 0], [.085, 0], [0, .02]], 12), glow, Vector3(0, .07, -.27), fwd); add(g, lathe([[.077, .10], [.092, .11], [.092, .15], [.079, .16]], 12), trim, Vector3(0, .07, .02), fwd); add(g, box(.05, .05, .10), dark, Vector3(0, .17, .0))
+		"beam":   # a needle, and a ring of thread
+			add(g, box(.055, .08, .22), dark, Vector3(0, .055, -.06)); add(g, lathe([[0, 0], [.030, .02], [.016, .28], [0, .50]], 6, true), glow, Vector3(0, .07, -.16), fwd)
+			for k in 2: add(g, lathe([[.066, 0], [.092, .010], [.092, .035], [.066, .045]], 12), trim, Vector3(0, .07, -.17 - k * .11), fwd, Vector3.ONE * (1.0 - .25 * k))
+		"disc":   # a holder with the disc lying on top
+			add(g, box(.07, .06, .22), steel, Vector3(0, .04, -.08)); for s: float in [-1, 1]: add(g, box(.03, .035, .20), trim, Vector3(.10 * s, .07, -.13), Vector3(0, 14 * s, 0))
+			var d := joint(g, Vector3(0, .105, -.13)); loose[i] = d; add(d, lathe([[0, -.014], [.16, -.004], [.16, .004], [0, .014]], 8, true), glow); add(d, lathe([[0, 0], [.07, .014], [0, .022]], 8), dark)
+		_:
+			add(g, box(.062, .10, .30), steel, Vector3(0, .055, -.13)); add(g, box(.072, .035, .24), dark, Vector3(0, .115, -.13)); add(g, box(.076, .02, .20), glow, Vector3(0, .078, -.13)); add(g, lathe([[0, 0], [.028, 0], [.024, .07], [0, .07]], 8), steel, Vector3(0, .07, -.28), fwd)
 
 func sword_hand() -> Vector3: return limbs[1].global_transform * Vector3(0, .26, 0)
 func strike(name_: String, sec := .30, d := Vector3.ZERO) -> void: swing = name_; swing_t = 0; swing_len = sec; tilt = tilt_of(name_, d if d != Vector3.ZERO else -global_basis.z)
@@ -96,7 +130,7 @@ func animate(dt: float, vel: Vector3, spin := 0.0) -> void:
 	var up := hip.transform * chest.transform
 	for i in 2:
 		var s := 1.0 - 2.0 * i; var a := up * Vector3(.205 * s, .335, 0); var r := _bend(a, now[HR + i], .25, .26, Vector3(.7 * s, -1, .55)); _lay(limbs[i * 2], a, r[0]); _lay(limbs[i * 2 + 1], r[0], r[1])
-		var g := guns[i]; var kick_ := pow(recoil[i], 1.6); g.position = r[1]; g.rotation = Vector3(lerpf(-.55, 0, aim_k) + kick_ * .75, 0, 0) if not on else Vector3(-.4, 0, 0); g.visible = not (on and i == 0) and not mood in ["draw", "nova", "hurl"]
+		var g := guns[i]; var kick_ := pow(recoil[i], 1.6); g.position = r[1]; g.rotation = Vector3(lerpf(-.55, 0, aim_k) + kick_ * .75, 0, 0) if not on else Vector3(-.4, 0, 0); g.visible = not (on and i == 0) and not mood in ["draw", "nova", "hurl"]; if loose[i]: loose[i].visible = not empty[i]; loose[i].rotation.y = _time * 5.0
 		var b := hip.transform * Vector3(.085 * s, -.04, 0); var f: Array = _bend(b, now[FR + i], .37, .36, Vector3(.18 * s, .1, -1)); var foot := limbs[4 + i * 3 + 2]; _lay(limbs[4 + i * 3], b, f[0]); _lay(limbs[4 + i * 3 + 1], f[0], f[1]); foot.position = f[1]; foot.rotation = Vector3(-clampf((now[FR + i].y - .05) * 2.2, 0, 1.1) * (1.0 if now[FR + i].z > -.1 else -.3), hip.rotation.y * .6, 0)
 	sword.visible = on or mood == "slam" or mood == "draw"
 	if sword.visible: sword.position = limbs[1].transform * Vector3(0, .26, 0); sword.basis = hand if on else Basis.from_euler(Vector3(1.9, 0, 0)) if mood == "slam" else Basis.from_euler(Vector3(.25, PI - .5, 0)); sword.scale = Vector3.ONE * minf(1, .4 + swing_t * 14) if on else Vector3.ONE

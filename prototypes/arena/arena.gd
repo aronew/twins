@@ -2,14 +2,12 @@ extends Node3D
 ## The feel test. Plain shapes, real timing. Holds the world, the camera, time itself, the waves, and the rules everyone shares.
 
 const T := preload("res://tune.gd"); const Rig := preload("res://rig.gd"); const Fx := preload("res://fx.gd"); const Sfx := preload("res://sfx.gd")
-const Kit := preload("res://kit.gd"); const Echo := preload("res://echo.gd"); const Foe := preload("res://foe.gd"); const Shots := preload("res://shots.gd"); const Hud := preload("res://hud.gd"); const Power := preload("res://power.gd"); const Deck := preload("res://deck.gd"); const Cards := preload("res://cards.gd"); const World := preload("res://world.gd"); const Rides := preload("res://rides.gd"); const Path := preload("res://path.gd"); const Loot := preload("res://loot.gd"); const Run := preload("res://run.gd"); const Flight := preload("res://flight.gd"); const Purse := preload("res://purse.gd"); const Roost := preload("res://roost.gd")
-const GUNS := [["spark", "spark"], ["spark", "clap"], ["clap", "spark"], ["clap", "clap"]]
-const GUN_NAMES := {"spark": "Twin Sparks", "clap": "Thunderclap"}
+const Kit := preload("res://kit.gd"); const Echo := preload("res://echo.gd"); const Foe := preload("res://foe.gd"); const Shots := preload("res://shots.gd"); const Hud := preload("res://hud.gd"); const Power := preload("res://power.gd"); const Deck := preload("res://deck.gd"); const Cards := preload("res://cards.gd"); const World := preload("res://world.gd"); const Rides := preload("res://rides.gd"); const Path := preload("res://path.gd"); const Loot := preload("res://loot.gd"); const Run := preload("res://run.gd"); const Flight := preload("res://flight.gd"); const Purse := preload("res://purse.gd"); const Roost := preload("res://roost.gd"); const Armory := preload("res://armory.gd")
 
 var islands: Array[PackedVector2Array] = []; var boxes: Array[Rect2] = []; var blocks: Array = []; var home := Vector3.ZERO; var world: Node3D; var rides: Node3D; var path: Node3D; var loot: Node3D; var run_: Node3D; var flight: Node3D; var roost: Node3D; var purse: RefCounted; var between := false; var promise := ""; var stick := Vector3.ZERO
 var kit: Node3D; var echo: Node3D; var shots: Node3D; var fx: Node3D; var power: Node3D; var deck: Node3D; var cards: Control; var sfx: Node; var hud: Control; var cam: Camera3D; var sun: DirectionalLight3D; var env: Environment;
 var foes: Array[Node3D] = []; var comebacks: Array = []
-var mode := "practice"; var style := "cross"; var guns: Array = GUNS[0]; var gun_set := 0
+var mode := "practice"; var style := "cross"; var guns: Array = ["spark", "spark"]; var armory: Node3D   # guns: Kit's, and Echo's
 var auto := true; var paused := true; var pad := false
 var clock := 0.0; var real := 0.0; var frozen := 0.0; var last_freeze := -9.0; var slow_t := 0.0; var slip_t := 0.0; var hold := false; var stain := 0.0; var dim := 0.0
 var meter := 0.0; var twin_t := -1.0; var twin_hit := false
@@ -23,7 +21,7 @@ func _ready() -> void:
 	T.load_saved(); process_priority = -1; purse = Purse.new(); purse.keep = auto; purse.load_saved(); run_ = Run.new(); add_child(run_); run_.setup(self)
 	cam = Camera3D.new(); cam.fov = 15; cam.near = 5; cam.far = 180; cam.rotation_degrees.x = -30; add_child(cam); cam.current = true; _light(); world = World.new(); add_child(world); world.setup(self)
 	sfx = Sfx.new(); add_child(sfx); fx = Fx.new(); fx.cam = cam; fx.isles = outline; add_child(fx); fx.gem_got.connect(_picked)
-	deck = Deck.new(); deck.A = self; add_child(deck); shots = Shots.new(); shots.A = self; add_child(shots); kit = Kit.new(); add_child(kit); kit.setup(self); echo = Echo.new(); add_child(echo); echo.setup(self); power = Power.new(); add_child(power); power.setup(self); rides = Rides.new(); add_child(rides); rides.setup(self); path = Path.new(); add_child(path); path.setup(self); loot = Loot.new(); add_child(loot); loot.setup(self); flight = Flight.new(); add_child(flight); flight.setup(self); roost = Roost.new(); add_child(roost); roost.setup(self)
+	deck = Deck.new(); deck.A = self; add_child(deck); shots = Shots.new(); shots.A = self; add_child(shots); armory = Armory.new(); armory.A = self; add_child(armory); kit = Kit.new(); add_child(kit); kit.setup(self); echo = Echo.new(); add_child(echo); echo.setup(self); power = Power.new(); add_child(power); power.setup(self); rides = Rides.new(); add_child(rides); rides.setup(self); path = Path.new(); add_child(path); path.setup(self); loot = Loot.new(); add_child(loot); loot.setup(self); flight = Flight.new(); add_child(flight); flight.setup(self); roost = Roost.new(); add_child(roost); roost.setup(self)
 	var under := CanvasLayer.new(); add_child(under); post = ColorRect.new(); post.set_anchors_preset(Control.PRESET_FULL_RECT); post.mouse_filter = Control.MOUSE_FILTER_IGNORE; var pm := ShaderMaterial.new(); pm.shader = preload("res://post.gdshader"); post.material = pm; under.add_child(post)
 	var layer := CanvasLayer.new(); layer.layer = 2; add_child(layer); hud = Hud.new(); hud.A = self; layer.add_child(hud); cards = Cards.new(); cards.A = self; layer.add_child(cards)
 	if auto: roost.enter(false); roost.landed()
@@ -42,13 +40,13 @@ func _warm_up() -> void:
 		fx.slash(at, Vector3.RIGHT, "cut0", 2, Color.WHITE, 9); fx.ghost(kit.rig); fx.burst(at, 9, Color.WHITE); fx.puff(at, 3); fx.chips(at, 9, Color.WHITE); fx._draw_bits()
 		for f in foes: fx.wreck(f.rig, Vector3.RIGHT, Vector3.UP); fx.wreck(f.rig, Vector3.RIGHT)
 		for w: Array in fx.wrecks: for q: Array in w[0]: q[0].global_position = at
-		shots.fire(at, Vector3.RIGHT, 0, "kit", at, true); shots.fire(at, Vector3.RIGHT, 0, "echo", at, false); shots.foe_fire(at, Vector3.RIGHT, true); shots.show_all(); rides.warm(at, true); world.warm(at, true); echo.visible = true; echo.wire.visible = true; echo.wire.position = at
+		shots.fire(at, Vector3.RIGHT, 0, "kit", at, true); shots.fire(at, Vector3.RIGHT, 0, "echo", at, false); shots.foe_fire(at, Vector3.RIGHT, true); shots.show_all(); armory.warm(at); rides.warm(at, true); world.warm(at, true); echo.visible = true; echo.wire.visible = true; echo.wire.position = at
 	elif _warm == 5: fx.light(at, Fx.CYAN, 1, 9, 40); power.lamp.visible = true; power.lamp.position = at; fx.gush(at, Vector3.RIGHT, 1, 9); fx.stain(at, 1); fx.bleed(at, 3); fx._draw_bits()
 	elif _warm == 8: env.glow_enabled = false; post.visible = false
 	elif _warm == 11: power.lamp.visible = false; for l: Array in fx.lamps: l[0].visible = false
 	elif _warm == 14: flight.warm(false); for f: Node3D in foes.duplicate(): if f.has_meta("warm"): _bury(f)
 	if _warm == 14: for f: Node3D in foes: if f.gone: _bury(f)   # the pieces of the big one
-	if _warm == 14: foes = foes.filter(func(f: Node3D) -> bool: return not f.gone); rides.warm(at, false); world.warm(at, false); env.glow_enabled = true; post.visible = true; fx.clear(); fx._draw_bits(); shots.clear(); shots.show_all(); echo.reset(); echo.visible = false; echo.wire.visible = false; hud.cover = false; if hud.early: hud.toggle_menu()
+	if _warm == 14: foes = foes.filter(func(f: Node3D) -> bool: return not f.gone); rides.warm(at, false); world.warm(at, false); env.glow_enabled = true; post.visible = true; fx.clear(); fx._draw_bits(); shots.clear(); shots.show_all(); armory.clear(); armory.show_all(); echo.reset(); echo.visible = false; echo.wire.visible = false; hud.cover = false; if hud.early: hud.toggle_menu()
 
 # --- the place
 
@@ -77,6 +75,14 @@ func _edge(p: Vector3, i: int) -> Vector3:
 		var c := Geometry2D.get_closest_point_to_segment(q, poly[k], poly[(k + 1) % poly.size()])
 		if c.distance_squared_to(q) < d: d = c.distance_squared_to(q); best_ = c
 	best_ += (mid - best_).normalized() * .03; return Vector3(best_.x, p.y, best_.y)
+
+## Which way is inwards from the rim of island i, at the spot nearest to p.
+func rim(p: Vector3, i: int) -> Vector3:
+	var q := Vector2(p.x, p.z); var poly := islands[i]; var d := INF; var out := Vector2.ZERO
+	for k in poly.size():
+		var a := poly[k]; var b := poly[(k + 1) % poly.size()]; var c := Geometry2D.get_closest_point_to_segment(q, a, b)
+		if c.distance_squared_to(q) < d: d = c.distance_squared_to(q); out = (b - a).orthogonal().normalized(); if out.dot(middle(i) - c) < 0: out = -out
+	return Vector3(out.x, 0, out.y)
 
 ## The nearest solid ground to p.
 func back_on(p: Vector3, inside := .4) -> Vector3:
@@ -146,17 +152,6 @@ func closest(p: Vector3, reach: float) -> Node3D:
 	return out
 
 # --- things everyone does
-
-func shoot(m: Vector3, d: Vector3, gun: String, who: String, hot: bool) -> void:
-	var from: Vector3 = kit.pos if who == "kit" else echo.pos; var k: float = T.v.load_dmg if hot else 1.0; var sp: float = T.v.shot_speed; m.y = maxf(m.y, .5)
-	if gun == "spark":
-		shots.fire(m, d * sp, T.v.spark_dmg * k, who, from, hot); power.muzzle(m, d, (1.9 if not hot else 3.0) * randf_range(.85, 1.15), 3.0 if hot else 2.0 if who == "kit" else 1.0); if who == "kit": fx.chips(m - d * .2, 1, Color(1.0, .70, .25), 2.6, d.cross(Vector3.UP) * .5, .075)
-		sfx.play("loaded" if hot else "shot" if who == "kit" else "shot2", .55 if who == "kit" else .35); kick(-d * float(T.v.kick) * (1.0 if who == "kit" else .3)); if who == "kit": fx.light(m + d * .6, Fx.CYAN if not hot else Fx.GOLD, 2.2, .06, 4.5)
-	else:
-		for i in 6: shots.fire(m, d.rotated(Vector3.UP, deg_to_rad(randf_range(-13, 13))) * sp * randf_range(.85, 1.1), T.v.clap_dmg * k, who, from, hot); shots.mine[-1][2] = .26
-		power.muzzle(m, d, 4.2 if not hot else 5.2, 3.0 if hot else 2.0 if who == "kit" else 1.0); fx.puff(m + d * .8, 3, Color(.60, .66, .86), 2.5); if who == "kit": fx.chips(m - d * .2, 2, Color(1.0, .74, .30), 3.2, d.cross(Vector3.UP) * .5, .11)
-		fx.light(m + d, Fx.GOLD if hot else Fx.CYAN, 3, .08); sfx.play("clap", .9 if who == "kit" else .6, 1.2 if hot else 1.0); kick(-d * float(T.v.kick) * (5.0 if who == "kit" else 1.5))
-		if who == "kit" and kit.state == kit.FREE: kit.vel -= d * 4
 
 ## A blast on the floor: slam, meteor, or a spiked enemy landing. Returns how many it hit.
 func shock(p: Vector3, r: float, dmg: float, how: String, pop: float, big: bool, not_me: Node3D = null, who := "kit") -> int:
@@ -311,7 +306,7 @@ func _bury(f: Node3D) -> void:
 
 func _wipe() -> void:
 	for f in foes: _bury(f)
-	foes.clear(); comebacks.clear(); shots.clear(); fx.clear(); power.clear(); deck.clear(); rides.clear(); path.clear(); loot.clear(); flight.clear(); echo.reset(); hold = false; twin_t = -1; slip_t = 0; slow_t = 0; frozen = 0; stain = 0
+	foes.clear(); comebacks.clear(); shots.clear(); fx.clear(); power.clear(); armory.clear(); deck.clear(); rides.clear(); path.clear(); loot.clear(); flight.clear(); echo.reset(); hold = false; twin_t = -1; slip_t = 0; slow_t = 0; frozen = 0; stain = 0
 
 func practice() -> void:
 	mode = "practice"; roost.leave(); world.home(); _wipe(); cards.close(); deck.empty(true); cards.show_held(); chain = 0; meter = T.v.twin_need   # both supers are there to be tried at once
@@ -370,7 +365,10 @@ func set_style(s: String) -> void:
 	style = s; echo.reset(); sfx.play("swap", .8)
 	for f in foes: f.marks = 0; f.tangled = 0; f.ball = {}
 
-func next_guns() -> void: gun_set = (gun_set + 1) % GUNS.size(); guns = GUNS[gun_set]; sfx.play("tick"); hud.say("%s and %s" % [GUN_NAMES[guns[0]], GUN_NAMES[guns[1]]])
+## Practice only. On a run you find your guns.
+func next_gun(who := 0) -> void:
+	if mode != "practice": return
+	var all: Array = Armory.LIST.keys(); armory.clear(); guns[who] = all[(all.find(guns[who]) + 1) % all.size()]; sfx.play("tick"); hud.say(("Kit: " if who == 0 else "Echo: ") + armory.name_(guns[who]), Armory.LIST[guns[who]][1])
 
 # --- time
 
@@ -411,7 +409,7 @@ func step(rt: float, it: Dictionary) -> void:
 	clock += dt; stick = it.move; path.step(dt); kit.step(dt, it); echo.step(dt); rides.step(dt); flight.step(dt); loot.step(dt)
 	if fdt > 0:
 		for f: Node3D in foes.duplicate(): if not f.gone: f.step(fdt)
-	shots.step(dt, fdt); power.step(dt); deck.step(dt); fx.step(dt, kit.pos)
+	shots.step(dt, fdt); armory.step(dt); power.step(dt); deck.step(dt); fx.step(dt, kit.pos)
 	for i in range(foes.size() - 1, -1, -1): if foes[i].gone: _bury(foes[i]); foes.remove_at(i)
 	while graves.size() and real - float(graves[0][1]) > 4: graves.pop_front()[0].queue_free()
 	if mode == "fight":
@@ -430,7 +428,7 @@ func show_all(d: float) -> void:
 	frame = d if frozen <= 0 and not cards.open else 0.0; var dt := frame if twin_t < 0 else 0.0
 	kit.show_body(dt); echo.show_body(dt); var fdt := dt * foe_time()
 	for f in foes: f.show_body(fdt)
-	shots.show_all(); _camera(d); power.show_all(); rides.breathe(frame); flight.show_all(); roost.show_body(frame); hud.queue_redraw(); var up_there: bool = kit.state == kit.NOVA and not kit.thrown
+	shots.show_all(); armory.show_all(); _camera(d); power.show_all(); rides.breathe(frame); flight.show_all(); roost.show_body(frame); hud.queue_redraw(); var up_there: bool = kit.state == kit.NOVA and not kit.thrown
 	var want := 1.0 if twin_t >= 0 and not twin_hit else .85 if echo.dancing else .72 if up_there else .40 if slip_t > 0 else 0.0
 	dim = move_toward(dim, want, d * (7.0 if want > dim else 12.0)); world.breathe(d); sun.light_energy = lerpf(world.tint.sun_k, .06, dim); env.ambient_light_energy = lerpf(world.tint.sky_k, .14, dim); (sky.material_override as ShaderMaterial).set_shader_parameter("dim", dim)
 	post.visible = T.v.fancy == 1 or (T.v.fancy == 2 and not simple); env.glow_enabled = post.visible; var pm := post.material as ShaderMaterial; pm.set_shader_parameter("punch", clampf(punch * .55, 0, 1)); pm.set_shader_parameter("hurt", stain); pm.set_shader_parameter("dim", dim)
@@ -478,7 +476,7 @@ func _input(e: InputEvent) -> void:
 			JOY_BUTTON_BACK: hud.toggle_panel()
 			JOY_BUTTON_DPAD_RIGHT: _cycle(1)
 			JOY_BUTTON_DPAD_LEFT: _cycle(-1)
-			JOY_BUTTON_DPAD_UP: if not paused: next_guns()
+			JOY_BUTTON_DPAD_UP: if not paused: next_gun(1 if Input.is_joy_button_pressed(e.device, JOY_BUTTON_LEFT_SHOULDER) else 0)
 			JOY_BUTTON_DPAD_DOWN: if not paused: _switch()
 			JOY_BUTTON_A:
 				if hud.menu: hud.toggle_menu()
@@ -502,7 +500,8 @@ func _tap(k: Key) -> void:
 		KEY_ESCAPE, KEY_P: hud.toggle_menu()
 		KEY_TAB: hud.toggle_panel()
 		KEY_V: if not paused: next_super()
-		KEY_G: if not paused: next_guns()
+		KEY_G: if not paused: next_gun(0)
+		KEY_H: if not paused: next_gun(1)
 		KEY_C: if not paused: try_rides()
 		KEY_B: if not paused: next_foe()
 		KEY_T: if not paused: _switch()

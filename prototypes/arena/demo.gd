@@ -10,10 +10,11 @@ func _ready() -> void:
 	for i in a.size():
 		if a[i] == "--stills": folder = a[i + 1]; every = int(a[i + 2])
 		if a[i] == "--part": only = a[i + 1]
+		if a[i] == "--of": part2 = a[i + 1]
 		if a[i] == "--only": first = int(a[i + 1]); last = int(a[i + 2])   # stills from this frame to that one
 	T.v = T.fresh(); A = Arena.new(); A.auto = false; add_child(A); T.v = T.fresh(); A.paused = false; A.hud.menu = false; A.hud.plain = true; A.sfx.volume = .8
-	for p: String in ["echo", "nova", "star", "wind", "ice", "combos", "slam", "meteor", "dance", "bounce", "thread", "tag", "twin", "cards", "pad", "zip", "ray", "pics", "places", "ruins", "danger", "home", "look", "launch", "stones", "chests", "guards", "row", "pop", "mole", "reed", "bell", "kite", "tempest", "enraged", "fight"]:
-		if only == "" and not p in ["pics", "places", "danger", "look", "chests", "row"] or only == p: seed(5); A.hud.caption = {"echo": "Echo fights", "nova": "Super", "star": "Twinstar", "wind": "Cyclone", "ice": "Crystalfall", "combos": "Gun and blade", "slam": "Slam and gun-cut", "meteor": "Meteor", "dance": "Blade Dance", "bounce": "Ricochet", "thread": "Thread", "tag": "Relay", "twin": "Twin Strike", "cards": "Pick a card", "pad": "Jump pad", "zip": "Zipline", "ruins": "Crimson Ruins", "danger": "Danger", "ray": "Sky ray", "pics": "", "places": "", "row": "", "pop": "Pop Spore", "mole": "Burrower", "reed": "Reed Sniper", "bell": "Bell Monk", "kite": "Paper Kite", "tempest": "Tempest, the Skybreaker", "enraged": "Tempest, enraged", "fight": "A real fight, played by a bot"}.get(p, ""); await call("_" + p)
+	for p: String in ["echo", "nova", "star", "wind", "ice", "combos", "slam", "meteor", "dance", "bounce", "thread", "tag", "twin", "cards", "pad", "zip", "ray", "pics", "places", "ruins", "danger", "home", "look", "launch", "stones", "chests", "guards", "row", "pop", "mole", "reed", "bell", "kite", "tempest", "enraged", "fight", "guns"]:
+		if only == "" and not p in ["pics", "places", "danger", "look", "chests", "row", "guns"] or only == p: seed(5); A.hud.caption = {"echo": "Echo fights", "nova": "Super", "star": "Twinstar", "wind": "Cyclone", "ice": "Crystalfall", "combos": "Gun and blade", "slam": "Slam and gun-cut", "meteor": "Meteor", "dance": "Blade Dance", "bounce": "Ricochet", "thread": "Thread", "tag": "Relay", "twin": "Twin Strike", "cards": "Pick a card", "pad": "Jump pad", "zip": "Zipline", "ruins": "Crimson Ruins", "danger": "Danger", "ray": "Sky ray", "pics": "", "places": "", "row": "", "pop": "Pop Spore", "mole": "Burrower", "reed": "Reed Sniper", "bell": "Bell Monk", "kite": "Paper Kite", "tempest": "Tempest, the Skybreaker", "enraged": "Tempest, enraged", "fight": "A real fight, played by a bot"}.get(p, ""); await call("_" + p)
 	get_tree().quit()
 
 var look := 0
@@ -234,3 +235,12 @@ func _enraged() -> void:
 	b.set_meta("only", "cannons"); b.cool = .8; await _bot(9, func() -> bool: return b.act == "open"); b.set_meta("only", "slam"); await _bot(5, func() -> bool: return b.act == "slam"); await _bot(4, func() -> bool: return b.hot_core())
 	b.hp = minf(b.hp, b.full * .05); A.meter = T.v.twin_need; await _bot(5, func() -> bool: return b.act == "dying"); if b.act != "dying": b.hp = 1; await _bot(3, func() -> bool: return b.act == "dying")
 	await go(4.2, {"at": A.home})
+
+## Every gun for two seconds: alone first, then with Echo out.
+func _guns() -> void:
+	for id: String in A.Armory.LIST:
+		if part2 != "" and part2 != id: continue
+		stage("cross", Vector3(-6, 0, 1.0)); A.guns = [id, id]; A.hud.caption = A.armory.name_(id); for q: Array in [["beetle", 1.2, .4], ["mite", 2.8, .1], ["mite", 4.4, -.4], ["beetle", 2.6, -2.6], ["mite", .6, 2.8]]: foe(q[0], q[1], q[2], 4)
+		await go(.9, {"fire": true, "at": Vector3(1.2, 0, .4), "move": Vector3(0, 0, -.3)}); await go(.15, {"dash_p": 1, "move": Vector3(.3, 0, 1), "fire": true, "at": Vector3(1.2, 0, .4)}); await go(1.1, {"fire": true, "at": Vector3(1.2, 0, .4), "move": Vector3(.2, 0, -.4)})
+	A.guns = ["spark", "spark"]
+var part2 := ""
