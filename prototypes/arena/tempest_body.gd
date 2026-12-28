@@ -40,7 +40,7 @@ static func hull(p: Array) -> Mesh:
 ## A flat side with more than three corners is drawn as a fan from its first corner, so nothing is drawn twice.
 static func _corner(p: Array, flat: Array, i: int, j: int, k: int, o: Vector3) -> bool:
 	var c := Vector3.ZERO; for m: int in flat: c += p[m] / flat.size()
-	var x: Vector3 = (p[flat[0]] - c).normalized(); var y := o.cross(x); var round_ := flat.duplicate(); round_.sort_custom(func(a: int, b: int) -> bool: return atan2((p[a] - c).dot(y), (p[a] - c).dot(x)) < atan2((p[b] - c).dot(y), (p[b] - c).dot(x)))
+	var x: Vector3 = (p[flat[0]] - c).normalized(); var y := o.cross(x); var round_ := flat.slice(1); round_.sort_custom(func(a: int, b: int) -> bool: return fposmod(atan2((p[a] - c).dot(y), (p[a] - c).dot(x)), TAU) < fposmod(atan2((p[b] - c).dot(y), (p[b] - c).dot(x)), TAU)); round_.push_front(flat[0])   # always from the same corner, whichever way round the three were given: otherwise there are holes
 	for q in range(1, round_.size() - 1):
 		var want := [round_[0], round_[q], round_[q + 1]]; if i in want and j in want and k in want: return true
 	return false

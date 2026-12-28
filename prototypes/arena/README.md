@@ -8,7 +8,7 @@ Open this folder in Godot 4.7 and press F5. You start at home. **Stand on the co
 
 - **F** drinks your healing flask. You have one, and it fills up at home.
 - **E** buys things at home. Gems are for this run. Light is for good, and you can pay in a bit at a time.
-- **T**, or the balloon, takes you to the practice ground, where nothing can hurt you. It has one island in each of the four places. There, **B brings out the next enemy**, and that one fights back. The last two are the bosses: Tempest from level 3 and Vesper from level 5. C tries the rides, V changes the super, G changes your gun, H changes Echo's, and 1 to 6 change how Echo fights. On a run you find all of these instead.
+- **T**, or the balloon, takes you to the practice ground, where nothing can hurt you. It has one island in each of the four places. There, **B brings out the next enemy**, and that one fights back. The last three are the bosses: Tempest from level 3, Vesper from level 5, and Aurelion from level 6. For him you fly to his throne, and the next B brings you back. C tries the rides, V changes the super, G changes your gun, H changes Echo's, and 1 to 6 change how Echo fights. On a run you find all of these instead.
 - **Esc** shows all the controls and moves.
 
 What you own is saved, both here and in the browser version.
@@ -47,6 +47,8 @@ Press Tab. The game waits while you drag the sliders, and your numbers are kept.
 | `foe_boss.gd`, `foe_part.gd` | What every boss shares: the soft core, being hit from both sides, falling over, and the pieces you can hit |
 | `foe_tempest.gd`, `tempest_body.gd` | The first boss: how it fights, and its body |
 | `foe_vesper.gd`, `vesper_body.gd`, `belfry.gd` | The second boss: how it fights, its body, and what stands round its court |
+| `foe_aurelion.gd`, `aurelion_body.gd` | The final boss: how he fights, and his body |
+| `throne.gd`, `sections.gd` | His platform and the towers round it, and how the platform comes apart, drifts, falls and closes again |
 | `shots.gd` | All bullets |
 | `hero.gd` | Kit and Echo's body: every pose and swing, worked out in code |
 | `rig.gd` | Shared body parts, and the enemies' bodies |

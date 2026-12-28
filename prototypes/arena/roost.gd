@@ -33,7 +33,7 @@ func enter(dead: bool) -> void:
 	elif not A.run_.on: A.deck.empty(false); A.meter = 0.0; A.guns = ["spark", "spark"]; A.styles = []
 	kept = {}; A.kit.reset(START); A.kit.flasks = A.purse.flasks(); A.cards.show_held(); _lay_out(); _lines(); focus = {}; talk = {}
 	A.flight.pad(Vector3.ZERO, A.run_.enter, A.run_.landed, false, true)
-	A.flight.title = "Home" if not won else "You made it"; A.flight.under = ("Six levels, and nothing left standing" if won else "What you carried is gone. What you paid for is not." if dead else "Hearts and flask are full" if A.purse.flasks() == 1 else "Hearts and flasks are full"); A.purse.changed.emit()
+	A.flight.title = "Home" if not won else "You made it"; A.flight.under = ("The storm is gone, and the islands are free" if won else "What you carried is gone. What you paid for is not." if dead else "Hearts and flask are full" if A.purse.flasks() == 1 else "Hearts and flasks are full"); A.purse.changed.emit()
 func landed() -> void: A.run_.prepare()
 func leave() -> void: visible = false; focus = {}; talk = {}
 ## Practice in the middle of a run: your cards wait here.

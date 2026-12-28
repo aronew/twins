@@ -4,7 +4,7 @@ render_mode specular_disabled;
 #include "floor.gdshaderinc"
 uniform vec3 stone : source_color = vec3(0.5); uniform vec3 seam : source_color = vec3(0.3); uniform vec3 inlay : source_color = vec3(0.9, 0.6, 0.2);
 uniform float cracked = 0.0; uniform float split = 0.0;   // a stone that will not hold: dark lines from the middle, wider and wider
-uniform vec2 court = vec2(1.0); uniform vec3 wet[7]; varying vec3 l;
+uniform vec2 court = vec2(1.0); uniform vec3 wet[7]; uniform float hot = 0.0; varying vec3 l;
 float cut(float x) { return clamp(x / max(fwidth(x), 0.0005) + 0.5, 0.0, 1.0); }
 void vertex() { l = VERTEX; }
 void fragment() {
@@ -47,8 +47,26 @@ void fragment() {
 		}
 		c = mix(c, c * vec3(0.70, 0.64, 0.86), smoothstep(court.y * 0.72, court.y, r) * 0.55);
 	}
-	if (kind != 2 && kind != 5) { vec2 fi; float fe = flags(p, UV.x, fi); vec3 ft = mix(s * (0.76 + 0.30 * h(fi + 3.0)), t0, 0.14 + 0.25 * step(0.75, h(fi + 6.0))); c = mix(c, t0 * 0.46, cut(fe + 0.07) * 0.75); c = mix(c, ft, cut(fe)); c = mix(c, min(ft * 1.2, vec3(0.98)), cut(fe) * (1.0 - cut(fe - 0.045)) * 0.7); }
-	if (kind != 2 && kind != 5) { vec2 z; float e = loose(p, z); c = mix(c, t0 * 0.48, cut(e + 0.09) * 0.8); c = mix(c, s, cut(e)); c = mix(c, min(s * 1.18, vec3(0.98)), cut(e) * cut(-z.y * 0.6 + z.x * 0.2 - 0.02)); }
+	if (kind == 6) {   // Aurelion's floor: great pale slabs, six seams of violet crystal, a golden star in the middle and arcs of teal. split: how much light stands in the seams. hot: this section is about to be struck
+		float r = length(p); vec2 g0 = p / 2.9 + vec2(3.3, 1.7); vec2 gi = floor(g0); vec2 gf = g0 - gi; float d1 = 9.0; float d2 = 9.0; vec2 id = gi; for (int y = -1; y <= 1; y++) { for (int x = -1; x <= 1; x++) { vec2 o = vec2(float(x), float(y)); vec2 q = o + 0.18 + 0.64 * vec2(h(gi + o), h(gi + o + 37.0)) - gf; float d = dot(q, q); if (d < d1) { d2 = d1; d1 = d; id = gi + o; } else if (d < d2) { d2 = d; } } }
+		float ed = (sqrt(d2) - sqrt(d1)) * 1.45 + (noise(p * 3.4) - 0.5) * 0.05; float k = h(id + 5.0); vec3 t = stone * (0.90 + 0.10 * floor(k * 3.0)) * (0.93 + 0.13 * noise(p * vec2(1.2, 2.6))); t = mix(t, stone * vec3(0.96, 0.90, 1.12), step(0.62, h(id + 9.0)) * 0.6); t *= 0.95 + 0.08 * smoothstep(0.42, 0.58, noise(p * vec2(1.1, 3.8) + 70.0));
+		c = mix(seam, t, cut(ed - 0.030)); c = mix(c, min(t * 1.14, vec3(0.98)), cut(ed - 0.030) * (1.0 - cut(ed - 0.075)) * 0.8);
+		vec2 e = p / court * court.y; float er = length(e) / court.y; float a = atan(e.y, e.x) / 6.28318 + 0.5; float cy = 0.0;   // arcs of teal, broken off here and there
+		cy = max(cy, cut(0.055 - abs(er - 0.80) * court.y) * step(0.36, fract(a * 6.0 + 0.32))); cy = max(cy, cut(0.030 - abs(er - 0.835) * court.y) * step(0.62, fract(a * 6.0 + 0.45)));
+		for (int i = 0; i < 6; i++) { float fi = float(i); float an = 1.5708 + fi * 1.0472; vec2 m = vec2(cos(an), sin(an)) * vec2(10.2, 7.4); vec2 q = p - m; float w = length(q); cy = max(cy, cut(0.050 - abs(w - 2.5)) * step(0.30, fract(atan(q.y, q.x) / 6.28318 + fi * 0.37))); cy = max(cy, cut(0.030 - abs(w - 1.95)) * step(0.66, fract(atan(q.y, q.x) / 6.28318 + fi * 0.61 + 0.2))); }
+		c = mix(c, mix(vec3(0.10, 0.36, 0.42), vec3(0.16, 0.48, 0.52), noise(p * 2.0)), cy * step(4.1, r) * smoothstep(0.24, 0.42, noise(p * 1.3 + 4.0)) * 0.92);
+		// the seams run along three straight lines through the middle
+		float s = min(abs(p.y), min(abs(p.x * 0.74314 - p.y * 0.66913), abs(p.x * 0.74314 + p.y * 0.66913))); float out_ = step(3.7, r); float run = 0.5 + 0.5 * sin(r * 1.7 - TIME * 2.4 + s * 9.0); float wide = 0.17 + 0.10 * split; float gl = cut(wide + 0.10 - s) * out_; float vi = cut(wide - s) * out_;
+		c = mix(c, seam * 0.72, cut(wide + 0.15 - s) * out_ * 0.7); vec3 gold = inlay * (0.80 + 0.36 * noise(p * vec2(2.2, 5.0))); c = mix(c, gold, gl); vec3 vc = mix(vec3(0.27, 0.09, 0.66), vec3(0.50, 0.24, 0.92), 0.35 + 0.35 * noise(p * vec2(3.1, 3.1) + 9.0) + 0.3 * run); vc = mix(vc, vec3(0.90, 0.78, 1.0), clamp(split * (0.5 + 0.5 * run) + cut(0.045 - s) * 0.55, 0.0, 1.0));
+		c = mix(c, vc, vi); float halo = (1.0 - smoothstep(wide, wide + 0.9 + 1.2 * split, s)) * out_ * (1.0 - vi); c += vec3(0.16, 0.05, 0.30) * halo * (0.35 + 1.1 * split);
+		// the middle: rings, and a star with a lit and a dark side to every ray
+		float g2 = max(cut(0.10 - abs(r - 3.42)), max(cut(0.045 - abs(r - 3.05)), cut(0.055 - abs(r - 1.5)))); vec2 ab = abs(p); vec2 hi = vec2(max(ab.x, ab.y), min(ab.x, ab.y)); vec2 r4 = abs(vec2(p.x + p.y, p.x - p.y)) * 0.70711; vec2 lo = vec2(max(r4.x, r4.y), min(r4.x, r4.y));
+		float st4 = -dot(hi - vec2(2.75, 0.0), vec2(0.2169, 0.9762)); float st8 = -dot(lo - vec2(1.95, 0.0), vec2(0.2747, 0.9615)); vec2 dn = vec2(abs(p.x), abs(abs(p.y) - 3.92)); g2 = max(g2, cut(0.30 - dn.x * 0.62 - dn.y)); c = mix(c, gold, g2);
+		c = mix(c, gold * 0.80, cut(st8 + 0.02)); c = mix(c, mix(vec3(0.30, 0.16, 0.48), vec3(0.38, 0.22, 0.58), step(0.0, (r4.x - r4.y) * p.x * p.y)), cut(st8 - 0.055)); c = mix(c, gold * 1.05, cut(st4 + 0.03)); bool lit_ = (p.x * p.y > 0.0) == (ab.x > ab.y); c = mix(c, lit_ ? gold * 1.18 : vec3(0.32, 0.15, 0.58), cut(st4 - 0.065)); c = mix(c, vec3(0.86, 0.76, 0.92), cut(0.20 - ab.x - ab.y));
+		c = mix(c, c * vec3(0.80, 0.72, 0.94), smoothstep(0.62, 1.0, er) * 0.55); float beat = 0.72 + 0.28 * sin(TIME * 18.0); c = mix(c, mix(c * vec3(1.1, 0.35, 0.65), vec3(1.0, 0.16, 0.52), 0.55), hot * beat * 0.80);
+	}
+	if (kind != 2 && kind != 5 && kind != 6) { vec2 fi; float fe = flags(p, UV.x, fi); vec3 ft = mix(s * (0.76 + 0.30 * h(fi + 3.0)), t0, 0.14 + 0.25 * step(0.75, h(fi + 6.0))); c = mix(c, t0 * 0.46, cut(fe + 0.07) * 0.75); c = mix(c, ft, cut(fe)); c = mix(c, min(ft * 1.2, vec3(0.98)), cut(fe) * (1.0 - cut(fe - 0.045)) * 0.7); }
+	if (kind != 2 && kind != 5 && kind != 6) { vec2 z; float e = loose(p, z); c = mix(c, t0 * 0.48, cut(e + 0.09) * 0.8); c = mix(c, s, cut(e)); c = mix(c, min(s * 1.18, vec3(0.98)), cut(e) * cut(-z.y * 0.6 + z.x * 0.2 - 0.02)); }
 	if (cracked > 0.5) {
 		float r = length(p); float a = atan(p.y, p.x) / 6.28318 + 0.5 + (noise(p * 1.9) - 0.5) * 0.16; float w = 6.28318 * r / 7.0; float ray = abs(fract(a * 7.0) - 0.5) * w; float loop_ = abs(r - 1.05 - (noise(p * 2.3 + 5.0) - 0.5) * 0.8); float g2 = min(ray, loop_); float wide = 0.035 + 0.15 * split;
 		c = mix(c, mix(stone, base, 0.35), 0.45); c = mix(c, min(c * 1.25, vec3(1.0)), cut(wide + 0.05 - g2) * 0.7); c = mix(c, deep * 0.22, cut(wide - g2));

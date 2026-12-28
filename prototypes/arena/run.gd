@@ -71,7 +71,7 @@ func step(dt: float) -> void:
 		A.clear_t -= dt; if A.clear_t <= 0: _begin_level()
 		return
 	if phase == "clear":
-		A.clear_t -= dt; if A.clear_t <= 0: phase = "prize"; _prize()
+		A.clear_t -= dt; if A.clear_t <= 0 and (not is_instance_valid(A.sections) or A.sections.whole): phase = "prize"; _prize()
 		return
 	if phase != "fight": return
 	var many := alive(); var waves: Array = node().waves
@@ -101,7 +101,7 @@ func _spot(kind: String, room := .8) -> Vector3:
 
 func _guards() -> void:
 	var list: Array = node().guards; A.sfx.play("nova", .8, .6); A.kick(Vector3(0, 0, .4)); A.shots.theirs.clear(); var names: Array = []
-	if list[0] in A.Foe.BOSSES: guards = [A.spawn(list[0], A.home + Vector3(0, 0, -4.4 if list[0] == "tempest" else -7.6), false, false, 1.0)]; A._wave_size = 1; return   # it makes its own entrance
+	if list[0] in A.Foe.BOSSES: guards = [A.spawn(list[0], A.home + Vector3(0, 0, {"tempest": -4.4, "vesper": -7.6, "aurelion": -13.7}[list[0]]), false, false, 1.0)]; A._wave_size = 1; return   # it makes its own entrance
 	for i in list.size():
 		var p: Vector3 = A.home + Vector3((i - (list.size() - 1) * .5) * 7.0, 0, -4.0); p = A.back_on(A.push_out(p, 1.9), 2.0); if p.distance_to(A.kit.pos) < 5: p = _spot("shell", 2.0)
 		var f: Node3D = A.spawn(list[i], p, false, false, 1.0 if list.size() == 1 else .78); guards.append(f); names.append(f.TITLES[f.kind])
@@ -110,11 +110,16 @@ func _guards() -> void:
 func last_one() -> bool: return phase == "fight" and A.wave >= node().waves.size() and (node().kind != "gate" or guards.size() > 0) and alive() == 0
 
 func _clear() -> void:
-	phase = "clear"; A.clear_t = 1.3; A.between = true; A.sfx.play("wave"); A.shots.theirs.clear(); A.hud.say("Island clear" if node().kind != "gate" else "The way out is open" if n < Level.LAST else "You did it")
+	phase = "clear"; A.clear_t = 1.3 if not last() else 3.6; A.between = true; A.sfx.play("wave"); A.shots.theirs.clear()
+	if last(): A.hud.say("The storm is over", "The islands are free")
+	else: A.hud.say("Island clear" if node().kind != "gate" else "The way out is open")
+## The very end: he is gone, and the floor has found itself again.
+func last() -> bool: return n >= Level.LAST and node().kind == "gate"
 
 func _prize() -> void:
 	var g: Dictionary = node(); var spot: Vector3 = A.push_out(A.home + Vector3(0, 0, 1.5), 1.4)
-	if g.kind == "gate" and Level.BOSS.has(n) and not taught.has(n): taught.append(n); A.cards.styles("Echo learns another way to fight", _prize)
+	if last(): A.loot.put(A.push_out(A.home + Vector3(0, 0, 5.4), 1.2), "light", true, 10.0, _way_home)   # cards would be no use any more: this one pays in Light
+	elif g.kind == "gate" and Level.BOSS.has(n) and not taught.has(n): taught.append(n); A.cards.styles("Echo learns another way to fight", _prize)
 	elif g.kind == "gate": A.cards.deal(A.deck.offer(), "Pick a card", func() -> void: cards_got += 1; A.loot.put(A.push_out(A.home + Vector3(0, 0, 4.6), 1.2), "light", true, 4.0 if Level.BOSS.has(n) else 2.4 + .8 * (g.guards.size() - 1), _way_home))
 	elif g.prize == "gun": A.cards.guns(ways)
 	elif g.prize == "card": A.cards.deal(A.deck.offer(A.promise), "Pick a card", func() -> void: cards_got += 1; ways())

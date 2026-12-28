@@ -11,11 +11,12 @@ static func most(kind: String, n: int) -> int: return {"mite": 99, "beetle": 5 +
 ## Stepping stones: half width, half depth, turn. The last three are big enough for a chest or a few enemies.
 const STONES := [[1.85, 1.65, .2], [2.05, 1.75, .9], [1.70, 1.80, 1.6], [2.30, 1.90, .5], [2.00, 2.05, 2.1], [4.3, 3.7, .3], [3.8, 4.1, 1.2], [4.7, 3.6, 2.0]]
 const ROOM := 1.2                                 # how much wider the islands you fight on are than first drawn. Two quick dashes from the middle should not carry you off
+const Throne := preload("res://throne.gd")
 const COURT := Vector2(17.4, 15.2)                # half width and depth of a boss court
 const NEAR := 2.4; const FAR := 6.4               # the shortest and longest jump on a path, edge to edge
 const GUARDS := ["shell", "beetle", "mite"]
 const PUDDLES := [Vector3(-8.6, 3.4, 1.9), Vector3(7.4, 6.6, 2.1), Vector3(-3.2, 9.4, 1.7), Vector3(10.6, -1.6, 1.8), Vector3(2.4, 2.2, 1.6), Vector3(-10.4, -4.0, 1.7), Vector3(4.6, -7.4, 1.6)]   # where water stands on Vesper's court: x, z, how wide
-const BOSS := {3: "tempest", 5: "vesper"}                      # who waits at the end of which level. The other big fights still have two or three guards
+const BOSS := {3: "tempest", 5: "vesper", 6: "aurelion"}       # who waits at the end of which level
 
 static func acts(n: int) -> int: return 1 if n <= 3 else 2 if n <= 5 else 3
 
@@ -110,8 +111,9 @@ static func _place(g: RandomNumberGenerator, look: int, kind: String, ways: Arra
 			taken.append(a); P.props.append([q[0], a, q[1], q[2] * (1.0 if kind != "start" else .8), g.randi() % 4]); break
 	return P
 
-## Where a boss waits: one great round court with nothing in the way. Tempest's is in the ruins; Vesper's hangs in its own storm.
+## Where a boss waits: one great round court with nothing in the way. Tempest's is in the ruins; Vesper's hangs in its own storm; Aurelion's is his throne.
 static func _court(who: String) -> Dictionary:
+	if who == "aurelion": return {"look": 6, "court": Throne.SIZE, "lobes": [[Vector2.ZERO, Throne.SIZE.x, Throne.SIZE.y, 20.0]], "main": Throne.outline(), "isles": [[Vector2.ZERO, Throne.SIZE.x, Throne.SIZE.y, 0.0]], "blocks": [], "props": [], "kind": "gate"}
 	var main := PackedVector2Array(); for i in 28: var a := TAU * i / 28; main.append(Vector2(cos(a), sin(a)) * COURT)
 	return {"look": 5 if who == "vesper" else 1, "court": COURT, "lobes": [[Vector2.ZERO, COURT.x, COURT.y, 20.0]], "main": main, "isles": [[Vector2.ZERO, COURT.x, COURT.y, 0.0]], "blocks": [], "props": [], "kind": "gate"}
 

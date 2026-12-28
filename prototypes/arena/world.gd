@@ -4,7 +4,7 @@ extends Node3D
 const Craft := preload("res://craft.gd"); const Level := preload("res://level.gd"); const Village := preload("res://village.gd"); const Yard := preload("res://yard.gd"); const YARD := preload("res://yard.gdshader"); const LAND := preload("res://land.gdshader"); const GROUND := preload("res://ground.gdshader"); const GRASS := preload("res://grass.gdshader"); const CARPET := preload("res://carpet.gdshader"); const MIST := preload("res://mist.gdshader"); const DISTANT := preload("res://distant.gdshader"); var distant: Array = []   # [material, look]
 const FLUID := preload("res://fluid.gdshader")
 ## Colours read from the mockups. The last two have floors that somebody built (yard.gd): floor, joint and carved are theirs, and the first six colours are the grass beside them.
-const COURT := 3; const WHARF := 4; const BELL := 5; const Belfry := preload("res://belfry.gd");   # BELL: where Vesper waits
+const COURT := 3; const WHARF := 4; const BELL := 5; const Belfry := preload("res://belfry.gd"); const THRONE := 6; const Throne := preload("res://throne.gd")   # BELL: where Vesper waits. THRONE: where it ends
 static func laid(l: int) -> bool: return l == COURT or l == WHARF   # a floor of slabs or planks
 const FIELDS := [0, 1, COURT, WHARF]   # the looks a level can have; 2 is home
 const LOOKS := [
@@ -20,7 +20,11 @@ const LOOKS := [
 		"floor": Color("3b2748"), "joint": Color("120a2a"), "carved": Color("8496ee"), "snow": Color("97aaf6"), "lid": Color("7f92ee"), "rock": Color("5148bc"), "low": Color("262072"), "gem": Color("8fd8ff"), "fluid": Color("7fc4ff"), "haze": Color("7f8cf6"), "top": Color("4a48d6"), "bottom": Color("8fa6fb"), "cloud": Color("b6c2ff"), "shade": Color("7880f0"), "sun": Color(.90, .84, 1.0), "sun_k": .86, "sky": Color(.58, .58, 1.0), "sky_k": .46},
 	{"name": "The Stormbell", "base": Color("4c5a3f"), "lit": Color("6f7d52"), "deep": Color("2e3a3c"), "soil": Color("5a4c5e"), "blade": Color("6b8a5c"), "blade2": Color("4a6c58"), "leaf": Color("5d8f56"), "leaf2": Color("8f6fc0"), "bark": Color("5a3f4a"), "plant": Color("e2607a"), "stone": Color("a08fae"), "seam": Color("1b2a3c"), "inlay": Color("8a6a58"),
 		"slate": Color("3c5266"), "carved": Color("c9a6ff"), "lid": Color("a08cb0"), "rock": Color("6f4f9c"), "low": Color("35245f"), "gem": Color("9a6cff"), "fluid": Color("62dff2"), "haze": Color("a98be0"), "top": Color("6a55c4"), "bottom": Color("ff9aa8"), "cloud": Color("e3b4e4"), "shade": Color("9674d0"), "sun": Color(1.0, .84, .76), "sun_k": .90, "sky": Color(.70, .64, 1.0), "sky_k": .44},
+	{"name": "The Prism Throne", "base": Color("6a5a84"), "lit": Color("8a78a4"), "deep": Color("463a68"), "soil": Color("6a5a80"), "blade": Color("8a6ac0"), "blade2": Color("5e4a94"), "leaf": Color("8f5fc8"), "leaf2": Color("d880c8"), "bark": Color("5a3f5a"), "plant": Color("e87ac8"), "stone": Color("877783"), "seam": Color("483a52"), "inlay": Color("c98a34"),
+		"lid": Color("a08cb8"), "rock": Color("6a5290"), "low": Color("34225f"), "gem": Color("9a62ff"), "fluid": Color("7fe0f6"), "haze": Color("b28ae8"), "carved": Color("d0a8ff"), "top": Color("5a52cc"), "bottom": Color("ff9cc0"), "cloud": Color("f2b0dc"), "shade": Color("a06cd8"), "sun": Color(1.0, .88, .80), "sun_k": .92, "sky": Color(.72, .66, 1.0), "sky_k": .44},
 ]
+## The same place once he has fallen: the storm is gone and the sun is back.
+const DAWN := {"top": Color("58acf6"), "bottom": Color("ffc4b0"), "cloud": Color("fff0d8"), "shade": Color("f0b8b0"), "sun": Color(1.0, .92, .72), "sun_k": 1.0, "sky": Color(.86, .80, 1.0), "sky_k": .46}
 ## isles: middle, half width, half depth, turn. The first is where the fight is. The four diagonals stay clear: that is where the rides leave and arrive.
 const PLANS := [
 	{"look": 0, "isles": [[Vector2(0, 0), 11.5, 10.5, .0], [Vector2(19.5, -3.5), 4.2, 4.4, .3], [Vector2(-19.5, 2.5), 4.4, 4.2, .1], [Vector2(3.5, -18.2), 4.8, 4.0, .2], [Vector2(-6.0, 18.6), 4.6, 4.2, .4]], "blocks": [[Vector3(-4.6, 0, -4.2), .95], [Vector3(5.4, 0, 3.6), .95], [Vector3(4.2, 0, -5.6), .7]]},
@@ -32,7 +36,7 @@ var pools: Array = []; var _glow: ShaderMaterial; var drift_: MeshInstance3D
 ## A pool of light at the feet of each twin, so you never lose them in the grass.
 func _light_up() -> void:
 	for c: Color in [Color(.10, .36, 1.0), Color(.50, .22, 1.0)]: var n := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(3.6, 3.6); q.orientation = PlaneMesh.FACE_Y; n.mesh = q; var m := ShaderMaterial.new(); m.shader = preload("res://pool.gdshader"); m.set_shader_parameter("tint", c); m.render_priority = -5; n.material_override = m; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n); pools.append([n, m, 0.0])
-var A; var areas: Array = []; var places: Array = []; var jobs: Array = []; var level := {}; var stones := {}; var hub := {}; var here := {}; var land: Array = []; var blades: Array = []; var fluids: Array = []; var look := 0; var tint := {}; var far_: Array = []; var storm := 0.0
+var A; var areas: Array = []; var places: Array = []; var jobs: Array = []; var level := {}; var stones := {}; var hub := {}; var here := {}; var land: Array = []; var blades: Array = []; var fluids: Array = []; var look := 0; var tint := {}; var far_: Array = []; var storm := 0.0; var maw := 0.0; var morning := 0.0; var dawn := false   # maw: the great storm over the throne. dawn: he is gone, and so is it
 
 func setup(arena) -> void:
 	A = arena; var rng := RandomNumberGenerator.new(); rng.seed = 3; var raw := PackedByteArray(); raw.resize(65536); for i in 65536: raw[i] = rng.randi() & 255
@@ -64,11 +68,17 @@ func home() -> void:
 	hide_all()
 	place(areas[0], Vector2.ZERO); enter(areas[0]); tint = (LOOKS[0] as Dictionary).duplicate()
 
+## Aurelion's throne on its own, for practice. It is built behind the clouds the first time somebody asks for it.
+var alone := {}
+func throne() -> void:
+	if alone.is_empty(): alone = _begin(Level._court("aurelion"), 91); jobs.append_array(alone.todo); alone.erase("todo")
+	hide_all(); place(alone, Vector2.ZERO); enter(alone)
+
 func place(a: Dictionary, at: Vector2) -> void: a.at = at; a.node.position = Vector3(at.x, 0, at.y); a.node.visible = true
 
 ## Stand here from now on: this is the ground, these are the edges, these are the things in the way.
 func enter(a: Dictionary) -> void:
-	here = a; look = a.look; if A.echo and A.echo.rig: for m: ShaderMaterial in A.echo.rig.mats.values(): m.set_shader_parameter("rim", Color(.70, .72, 1.0) if look >= COURT else A.echo.rig.rim)   # Echo is dark: on a dark floor they need a paler edge
+	here = a; look = a.look; dawn = false; if A.echo and A.echo.rig: for m: ShaderMaterial in A.echo.rig.mats.values(): m.set_shader_parameter("rim", Color(.70, .72, 1.0) if look >= COURT else A.echo.rig.rim)   # Echo is dark: on a dark floor they need a paler edge
 	A.islands.clear(); A.outline.clear(); A.blocks.clear(); A.home = Vector3(a.at.x, 0, a.at.y)
 	A.boxes.clear()
 	for q: Array in a.lobes + a.isles.slice(1): A.outline.append([q[0] + a.at, q[1], q[2], q[3]])
@@ -101,8 +111,9 @@ func _area(i: int) -> Dictionary:
 
 ## Everything it takes to build one place, as a list of small jobs.
 func _begin(P: Dictionary, seed_: int) -> Dictionary:
-	var L: Dictionary = LOOKS[P.look]; var node := Node3D.new(); node.visible = false; add_child(node); var c := Craft.new(seed_); var grass: Array = []; var polys: Array = []; var todo: Array = []
+	var L: Dictionary = LOOKS[P.look]; var node := Node3D.new(); node.visible = false; add_child(node); var c := Craft.new(seed_); var grass: Array = []; var polys: Array = []; var todo: Array = []; var pieces: Array = []
 	for k in P.isles.size(): var q: Array = P.isles[k]; polys.append(P.main if k == 0 and P.has("main") else shape(q[0], q[1], q[2], q[3]))
+	if P.look == THRONE: todo = Throne.jobs(self, node, L, land[THRONE], pieces); return {"look": P.look, "isles": P.isles, "lobes": P.lobes, "polys": polys, "blocks": P.blocks, "node": node, "at": Vector2.ZERO, "todo": todo, "pieces": pieces}
 	for k in P.isles.size():
 		var q: Array = P.isles[k]; var poly: PackedVector2Array = polys[k]; todo.append(func() -> void: _top(node, poly, q[0], P.look, k == 0, P.get("court", Vector2.ZERO)); if k > 0 or P.look < COURT: _tufts(c, poly, q[0], grass, L, k == 0 and not P.has("home"), P.blocks, P.has("court"))); todo.append(func() -> void: _rock(c, poly, q[0], L, k == 0 or P.has("home"), 1.0, P.look if laid(P.look) and k == 0 else 0))
 	if laid(P.look): todo.append_array(_edge(c, polys[0], L, P.look, P.get("ways", [.785, 2.356, -.785, -2.356]), true))
@@ -138,7 +149,7 @@ func work(ms: float) -> bool:
 	while jobs.size() and Time.get_ticks_usec() < until: jobs.pop_front().call()
 	return jobs.is_empty()
 func show_level() -> void: hide_all(); for a in places: a.node.visible = true
-func hide_all() -> void: for a in areas + places + ([hub] if hub.size() else []): a.node.visible = false
+func hide_all() -> void: for a in areas + places + ([hub] if hub.size() else []) + ([alone] if alone.size() else []): a.node.visible = false
 
 ## Eight stepping stones in the colours of a place, built once and used again and again.
 func _stock(l: int, i: int) -> void:
@@ -479,16 +490,17 @@ func _far(l: int) -> void:
 	var set_: Array = []; for i in 4: set_.append(_cliff(Craft.new(90 + i + l * 10), L, l, i, 1.0))
 	for depth in 3:
 		var m := ShaderMaterial.new(); m.shader = DISTANT; distant.append([m, l]); m.set_shader_parameter("sun_way", A.sun.basis.z); m.set_shader_parameter("haze", (L.haze as Color).lerp(L.bottom, .25 * depth)); m.set_shader_parameter("foot", [30.0, 46.0, 74.0][depth]); m.set_shader_parameter("far", [.26, .50, .70][depth])
-		var n := [9, 9, 8][depth] as int; var wide: float = [78.0, 104.0, 150.0][depth]; var g := RandomNumberGenerator.new(); g.seed = 7 + l * 3 + depth
+		var n := ([9, 9, 8] if l != THRONE else [6, 6, 5])[depth] as int; var small := .52 if l == THRONE else 1.0; var wide: float = [78.0, 104.0, 150.0][depth]; var g := RandomNumberGenerator.new(); g.seed = 7 + l * 3 + depth
 		for i in n:   # spread evenly, then nudged, so there is never a heap in one place and nothing in another
-			var x := fmod(i * .618034 + .13 * depth, 1.0) * wide; var z := (i + g.randf_range(-.25, .25)) / n * wide; var node := MeshInstance3D.new(); node.mesh = set_[i % 4]; node.material_override = m; node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; node.rotation.y = g.randf_range(-.7, .7); node.scale = Vector3.ONE * ([1.0, 1.9, 3.4][depth] as float) * g.randf_range(.88, 1.12); add_child(node)
-			far_.append([node, Vector3(x, [-9.5, -20.0, -36.0][depth] + g.randf_range(-2.5, 1.5) * (depth + 1), z), l, wide, [14.0, 26.0, 48.0][depth]])
+			var x := fmod(i * .618034 + .13 * depth, 1.0) * wide; var z := (i + g.randf_range(-.25, .25)) / n * wide; var node := MeshInstance3D.new(); node.mesh = set_[i % 4]; node.material_override = m; node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; node.rotation.y = g.randf_range(-.7, .7); node.scale = Vector3.ONE * ([1.0, 1.9, 3.4][depth] as float) * g.randf_range(.88, 1.12) * small; add_child(node)
+			far_.append([node, Vector3(x, ([-9.5, -20.0, -36.0] if l != THRONE else [-13.0, -25.0, -44.0])[depth] + g.randf_range(-2.5, 1.5) * (depth + 1), z), l, wide, [14.0, 26.0, 48.0][depth]])
 		if depth < 2:
-			var mist := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(190, 150); q.orientation = PlaneMesh.FACE_Y; mist.mesh = q; var mm := ShaderMaterial.new(); mm.shader = MIST; mm.set_shader_parameter("tint", (L.haze as Color).lerp(L.cloud, .45)); mm.set_shader_parameter("much", [.42, .60][depth]); mm.render_priority = -20 - depth; mist.material_override = mm; mist.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mist); far_.append([mist, Vector3(0, [-13.0, -25.0][depth], 0), l, 0.0, [20.0, 36.0][depth]])
+			var mist := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(190, 150); q.orientation = PlaneMesh.FACE_Y; mist.mesh = q; var mm := ShaderMaterial.new(); mm.shader = MIST; mm.set_shader_parameter("tint", (L.haze as Color).lerp(L.cloud, .45)); mm.set_shader_parameter("much", ([.42, .60] if l != THRONE else [.16, .22])[depth]); mm.render_priority = -20 - depth; mist.material_override = mm; mist.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mist); far_.append([mist, Vector3(0, [-13.0, -25.0][depth], 0), l, 0.0, [20.0, 36.0][depth]])
 
 ## A tall cliff with something on top. s: how big.
 func _cliff(c: RefCounted, L: Dictionary, l: int, i: int, s: float) -> ArrayMesh:
 	if l == BELL: Belfry.far(c, L, i, s); return c.done()
+	if l == THRONE: Throne.far(c, L, i, s); return c.done()
 	var top: Color = L.snow if l == WHARF else (L.lid as Color).lerp(L.blade, .72); c.rough = true
 	for k in 6:
 		var a: float = TAU * k / 6.0 + c.r(-.3, .3); var d: float = c.r(1.2, 3.2) * s if k else 0.0
@@ -527,9 +539,10 @@ func _ring(c: RefCounted, p: Vector3, rad: float, col: Color) -> void: c.turned(
 ## Every frame: the sky goes over to the colours of the place you are in, far islands keep up, and grass knows where the twins are.
 func breathe(dt: float) -> void:
 	var L: Dictionary = LOOKS[look]; var k := 1.0 - exp(-dt * 2.2)
+	if look == THRONE and dawn: L = DAWN
 	for key: String in ["top", "bottom", "cloud", "shade", "sun", "sky"]: tint[key] = (tint[key] as Color).lerp(L[key], k)
 	for key: String in ["sun_k", "sky_k"]: tint[key] = lerpf(tint[key], L[key], k)
-	var s := A.sky.material_override as ShaderMaterial; s.set_shader_parameter("top", tint.top); s.set_shader_parameter("low", tint.bottom); s.set_shader_parameter("cloud", tint.cloud); s.set_shader_parameter("shade", tint.shade); storm = lerpf(storm, 1.0 if look == 2 or is_instance_valid(A.boss) and not A.boss.idle else 0.0, k); s.set_shader_parameter("swirl", storm); A.sun.light_color = tint.sun; A.env.ambient_light_color = tint.sky; var c: Vector3 = A.focus
+	var s := A.sky.material_override as ShaderMaterial; s.set_shader_parameter("top", tint.top); s.set_shader_parameter("low", tint.bottom); s.set_shader_parameter("cloud", tint.cloud); s.set_shader_parameter("shade", tint.shade); storm = lerpf(storm, 1.0 if look == 2 and not A.roost.won or look != THRONE and is_instance_valid(A.boss) and not A.boss.idle else 0.0, k); s.set_shader_parameter("swirl", storm); maw = lerpf(maw, 1.0 if look == THRONE and not dawn else 0.0, k * (.5 if dawn else 1.0)); s.set_shader_parameter("maw", maw); morning = lerpf(morning, 1.0 if look == THRONE and dawn else 0.0, k * (.6 if dawn else 1.0)); s.set_shader_parameter("sunup", morning); A.sun.light_color = tint.sun; A.env.ambient_light_color = tint.sky; var c: Vector3 = A.focus
 	for q: Array in distant: if q[1] == look: q[0].set_shader_parameter("sun", tint.sun); q[0].set_shader_parameter("sky", tint.sky); q[0].set_shader_parameter("much", Vector2(A.sun.light_energy, A.env.ambient_light_energy))
 	for q: Array in far_:
 		q[0].visible = q[2] == look and not (thin and q[3] == 0); if not q[0].visible: continue

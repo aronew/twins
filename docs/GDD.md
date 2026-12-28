@@ -287,7 +287,7 @@ Player shots can be any colour except pink or red.
 |---|---|---|---|
 | Act 1 | 1, 2, 3 | Tempest, the Skybreaker (section 10) | Learn to be on both sides at once |
 | Act 2 | 4, 5 | Vesper, the Stormbell (section 10) | Everything from act 1, mixed and faster |
-| Act 3 | 6 | The Sunkeeper | Everything at once |
+| Act 3 | 6 | Aurelion, the Prism Sovereign (section 10) | Everything at once |
 
 **Harder means different, not only tougher.** Later levels send bigger and meaner mixes, and enemies learn new tricks: beetles fire wider fans, mites bite twice, shells come back for a second charge. New kinds of enemies also join as you go: two in level 1, one each in levels 2, 3 and 4 (section 9). More health alone would only make fights longer.
 
@@ -518,7 +518,7 @@ The blade does about 145 up close. Mixing is best: against a beetle, guns alone 
 | Standard (beetle) | 180 | 1.8 s |
 | Heavy | 500 | 5 s |
 | Elite | 1,400 | 14 s |
-| Sunkeeper | 24,000 | 2 to 2.5 min with a normal build (about 170 damage per second) |
+| Aurelion, the final boss | 19,500 | About 2 minutes, with armour to break first (section 10) |
 
 ---
 
@@ -573,40 +573,46 @@ A giant sky-jellyfish carrying a living thundercloud inside its glass shell, bui
 
 **After it,** Echo learns another way to fight, as after Tempest.
 
-### Final boss: the Sunkeeper
+### Final boss: Aurelion, the Prism Sovereign *(your design, built, playable at the end of level 6)*
 
-The boss of the Sunforge, built directly from your mockup. It is a guardian that drank the sun and has been burning up ever since.
+![Aurelion over his throne](images/aurelion.jpg)
 
-**Five petals, five attacks.** Each solar petal powers one attack. You can shoot petals off or ignore them and go for the face.
+The ancient ruler who pulls the floating islands into the storm, built after [your mockup](images/aurelion_mockup.webp). White and gold armour floats round a body of dark crystal, a crown of seven coloured crystals hangs over his horned helmet, and a prism glows in his chest. He is so big that he does not stand on the platform at all: he pulls himself up over the far edge, one enormous hand at a time. Over him turns the storm that is eating the sky.
 
-| Petal | Attack it powers |
-|---|---|
-| Top | Spiral arms of bullets |
-| Upper left | Sunbeam circles on the floor |
-| Upper right | A sweeping beam |
-| Lower left | Leaping slam |
-| Lower right | Calls Solar Drones |
+**The one rule:** break the armour, then hit the core. Shots at his body do very little. Three things wear the armour down, and you can watch its six plates crack and fly off:
 
-- **Break a petal** and that attack stops, but the remaining ones speed up slightly.
-- **Leave it** and the fight stays slower but busier.
+- **his hands,** while they are stuck in the floor
+- **his crown:** break a crystal, and its shard flies into him and takes a whole plate off
+- anything else you hit him with, slowly
 
-So the player sets their own difficulty without opening a menu.
+| Attack | You see | You do | Then |
+|---|---|---|---|
+| **Sovereign's Grasp: slam** | A hand goes up and a circle fills where you stand | Get out of the circle | The hand is stuck, and soft |
+| **Sovereign's Grasp: sweep** | A long lane lights up right across the platform | Leave the lane, or dash through as the hand comes | It comes to rest at the edge, still in reach |
+| **Crown Barrage** | The seven crystals leave the crown, circle over the floor and fire turning patterns | Move with the pattern, and break crystals on the way | One plate off for every crystal broken |
+| **Palm beam** *(my addition, from the second phase)* | A strip on the floor lights up in front of his open palm | Step off the strip | |
+
+**Prism Break.** When the last plate goes, everything stops for a moment, his armour bursts, and he sinks onto the edge with his core wide open. The core takes about nine times what his body takes. Five Crossfire hits on it keep it open longer. Then the plates fly back, and it starts again.
 
 **Three phases**
 
-1. **Bloom (100 to 65%).** One attack at a time. The core on its back is open to Crossfire.
-2. **Noon (65 to 30%).** Two attacks overlap. The floor heats from the edge inwards, so the arena shrinks.
-3. **Eclipse (30 to 0%).** The light goes out. Only bullets, your guns, and Echo glow. Echo now stays out for as long as you keep hitting.
+1. **The Sovereign (100 to 66%).** One attack at a time.
+2. **The storm answers (66 to 33%).** Both hands sweep at once with one safe strip between them, slams come three in a row, the crystals fly in two rings, and the palm beam joins in.
+3. **The platform breaks (33 to 0%).** It splits into seven drifting sections, and you dash across the gaps. His core has become a miniature sun, and nothing covers it any more. Seven Crossfire hits put it out for a moment. Three things are new here, all my additions: rings of light with one way through, slow turning rays, and single sections that glow, get struck and fall out of the sky. A section comes back after a few seconds, never more than two are gone, and the one in the middle always holds.
 
-The final hit is a forced Crossfire: time stops, both twins fire, and the sun comes back on across the whole sky.
+**The ending.** He breaks apart into light, the storm lets go of the sky, a morning sun stands where it was, and the sections drift back together. Then there is a chest of Light, and the pad home.
 
-In the mockup, the pink floor circles are pale against the lilac stone. In the game they need the same dark rim as bullets, plus a ring that visibly fills up.
+**Colours:** the rule from your mockups holds even for him. Pink and red are only ever danger. His sun is golden light without any flames, and gold still means "hit me now".
+
+**Size:** 19,500 health, plus armour. The bot needs 110 to 145 seconds with the cards you usually have by level 6, and about 150 with none, which is roughly two Prism Breaks per phase. It is hit 3 to 11 times.
+
+He takes the place of the Sunkeeper, my earlier idea for the final boss.
 
 ---
 
 ## 11. World and story
 
-**Kit** is a fennec courier with too much luggage. **Echo**, Kit's twin, vanished when the Sunkeeper swallowed the sun. Now, when Kit moves fast enough, Echo flickers back for a moment and a half. *(Both names are placeholders.)*
+**Kit** is a fennec courier with too much luggage. **Echo**, Kit's twin, was lost when Aurelion, the Prism Sovereign, began to pull the islands into his storm. Now, when Kit moves fast enough, Echo flickers back for a moment and a half. *(Both names are placeholders.)*
 
 Story comes in small pieces: a line from Echo mid-fight, gossip at the noodle stall, a new face at home. Nothing stops the action.
 
@@ -655,8 +661,9 @@ Simple shapes, finished motion: [`prototypes/arena`](../prototypes/arena/README.
 - The levels got a second pass after you compared them with Windblown: a real carpet of grass, big shadows sweeping over it, light at the twins' feet, painted rock, and cliffs and trees in the haze below.
 - The first boss was going to be a stag with a shadow of its own. You wanted something large, so it became Tempest.
 - The second boss had no design at all until you sent Vesper, the Stormbell. It was built from your mockup, court and all.
+- The final boss was going to be the Sunkeeper, a guardian that drank the sun. You sent Aurelion, the Prism Sovereign, and he is much better: he is the reason for the storm, so beating him is the end of the story and not only of the run.
 
-**What stands in for something better:** two of the three bosses are real: Tempest at the end of level 3, and Vesper at the end of level 5. Huge versions of the first three enemies, called the Leaper, the Lantern and the Ram, guard the other levels with moves of their own, and three come at once where the final boss will be.
+**What stands in for something better:** all three bosses are real now, but levels 1, 2 and 4 still end with a huge version of one of the first three enemies: the Leaper, the Lantern and the Ram. They have moves of their own.
 
 **Still to decide by playing:** which styles to keep. Six was right for trying, and probably too many to finish.
 
@@ -682,7 +689,7 @@ All of Coral Canopy: 6 islands, 5 enemies, 4 guns, 27 cards, 3 fusions, a mini-b
 
 ### Milestone 4: The full night
 
-Neon Monsoon, Sunforge, the Sunkeeper, the remaining guns and cards, story, Storm Levels.
+Neon Monsoon, Sunforge, Aurelion at final quality, the remaining guns and cards, story, Storm Levels.
 
 ### Milestone 5: Finish
 

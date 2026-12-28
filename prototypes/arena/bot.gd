@@ -113,6 +113,46 @@ func _big(w: Dictionary, dt: float) -> Dictionary:
 	elif l < 3.6 and press <= 0: press = .15; w.blade_p = 1
 	return w
 
+## How bad it is to stand here. soon: only count what strikes within so many seconds.
+func _risk(p: Vector3, soon: float) -> float:
+	var b = A.boss; var bad := 0.0
+	for q: Array in b.circles(): if q[2] < soon and Vector2(p.x - q[0].x, p.z - q[0].z).length() < float(q[1]) + .5: bad += 1.0
+	for q: Array in b.lanes(): if q[3] < soon and A.off_line(p, q[0], q[1]) < float(q[2]) + .5: bad += 1.0
+	for q: Array in b.walls(): var o: float = A.off_line(p, q[0], q[1]); if o < 1.05: bad += 1.2 - o * .5
+	for e: Array in A.shots.theirs:
+		if e[0].y > 1.6 or Vector2(p.x - e[0].x, p.z - e[0].z).length() > 5.0: continue
+		if A.off_line(p, Vector3(e[0].x, 0, e[0].z), Vector3(e[0].x, 0, e[0].z) + (e[1] as Vector3) * Vector3(1, 0, 1) * minf(soon, .45)) < .62: bad += .8
+	return bad
+
+## Against Aurelion: look at a dozen spots around you, go to the best one, and dash when it is about to strike right here.
+func _king(w: Dictionary, dt: float) -> Dictionary:
+	var b = A.boss; var k = A.kit; var me := Vector3(k.pos.x, 0, k.pos.z); var open_: bool = b.core.on; var to: Vector3 = b.core.pos if open_ else b.pos; var soft: Array = b.palms.filter(func(p: Node3D) -> bool: return p.on); var stones: Array = b.alive_stones(); var by := func(p: Node3D, q: Node3D) -> bool: return p.pos.distance_to(me) < q.pos.distance_to(me)
+	if not open_ and stones.size(): stones.sort_custom(by); to = stones[0].pos
+	elif not open_ and soft.size(): soft.sort_custom(by); to = soft[0].pos
+	var d := to - me; d.y = 0; var l := d.length(); var near: float = 7.0 if not open_ and soft.is_empty() else 2.3 if b.act == "fallen" or soft.size() and not open_ or int(b.now / 9.0) % 2 else 6.0; w.at = to; w.fire = l > 2.6
+	if fmod(clock, 2.3) < dt: way = -way if randf() < .5 else way
+	var goal: Vector3 = A.back_on(to - d.normalized().rotated(Vector3.UP, .35 * way) * near, 1.2); var floor_ = b.floor_; var top := -INF; var go := Vector3.ZERO
+	for i in 13:
+		var e := Vector3.ZERO if i == 12 else Vector3(cos(TAU * i / 12), 0, sin(TAU * i / 12)); var p := me + e * 1.5; if i < 12 and A.ground(p) < 0: continue
+		var s := -_risk(p, 1.1) * 3.0 - _risk(p, .4) * 4.0 - p.distance_to(goal) * .5; if floor_ and floor_.at(p) >= 0 and floor_.list[floor_.at(p)].s == "warn": s -= 4.0
+		if s > top: top = s; go = e
+	w.move = go; var alarm := _risk(me, .22 - slip * .12) > .5
+	for v: Array in b.waves: var o := me.distance_to(v[0]) - float(v[1]); if not v[3] and o > -.3 and o < 1.5 + slip: alarm = true
+	var off: bool = floor_ and floor_.apart and (floor_.at(me) >= 0 and floor_.list[floor_.at(me)].s == "warn" and floor_.list[floor_.at(me)].t > .35 or A.ground(goal) != A.ground(me) and top > -3.0 and goal.distance_to(me) > 3.0 and randf() < .06)
+	if alarm and not on_it: slip = randf_range(-.9, .5)
+	on_it = alarm
+	if (alarm or off) and k.charges >= 1 and next <= 0 and k.state == k.FREE:   # where would a dash end up?
+		top = -INF
+		for i in 16:
+			var e := Vector3(cos(TAU * i / 16), 0, sin(TAU * i / 16)); var far: Dictionary = A.plan_dash(k.pos, e); if far.missed: continue
+			var on: int = floor_.at(far.to) if floor_ else -1; var s := -_risk(far.to, .8) * 4.0 - (far.to as Vector3).distance_to(goal) * .4 - (6.0 if on >= 0 and floor_.list[on].s == "warn" else 0.0); if s > top: top = s; go = e
+		if top > -INF: next = .32; w.dash_p = 1; w.move = go; return w
+	if A.twin_ready() and (open_ or stones.size() > 4): w.twin_p = 1; save = false
+	elif A.nova_ready() and open_ and not save and b.stage < 3: w.nova_p = 1; save = true
+	elif open_ and next <= 0 and not A.echo.on and k.charges >= 1.9 and top > -2.0: var side := d.normalized().cross(Vector3.UP) * way; if A.ground(me + side * 5.0) >= 0: next = 1.0; w.dash_p = 1; w.move = side
+	elif l < 3.8 and press <= 0: press = .15; w.blade_p = 1
+	return w
+
 func think(dt: float) -> Dictionary:
 	clock += dt; var f: Node3D = A.closest(A.kit.pos, 99); var w := {"fire": false}; next -= dt; press -= dt
 	if A.cards.open: if A.cards.t > .9: A.cards.sel = randi() % A.cards.ids.size(); w.fire_p = 1
@@ -124,7 +164,7 @@ func think(dt: float) -> Dictionary:
 	if A.kit.drink > 0: w.move = Vector3.ZERO if not f else (A.kit.pos - f.pos).normalized(); return w
 	var deep: Array = A.foes.filter(func(o: Node3D) -> bool: return o.kind == "mole" and o.under and not o.gone)
 	if not f and deep.size(): w.move = (A.home - A.kit.pos).normalized().rotated(Vector3.UP, 1.2 * way); w.move.y = 0; return w   # nobody to hit: keep moving
-	if is_instance_valid(A.boss) and not A.boss.gone: return _big(w, dt)
+	if is_instance_valid(A.boss) and not A.boss.gone: return _big(w, dt) if A.boss.kind != "aurelion" else _king(w, dt)
 	if not f or A.between and f.pos.distance_to(A.kit.pos) > 6.0: return _travel(w)
 	for o: Node3D in A.foes: if o.kind == "bell" and not o.gone and not o.waiting() and f.warded(): f = o; break   # the one who holds the thread first
 	var d: Vector3 = f.pos - A.kit.pos; d.y = 0; w.at = f.pos; var marks := 0

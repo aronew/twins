@@ -53,7 +53,7 @@ This is a proven method. [Disco Elysium](https://discoelysium.com/devblog/2016/0
 
 ## 2. The camera
 
-You were right that the mockups are isometric. I measured the four floor circles in the Sunkeeper image: their proportions give camera angles of 28° to 34°, averaging 31°. The classic "2:1" isometric angle is 30°.
+You were right that the mockups are isometric. I measured the four floor circles in the mockup with the sun-faced boss: their proportions give camera angles of 28° to 34°, averaging 31°. The classic "2:1" isometric angle is 30°.
 
 The far circles are also smaller than the near ones. A strict isometric camera has no perspective at all, so the mockups are really **isometric through a long lens**. That's the version we want, because it lets distant islands shrink into the clouds.
 

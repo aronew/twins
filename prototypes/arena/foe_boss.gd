@@ -13,6 +13,8 @@ var goal := Vector3.ZERO; var tick := 0.0; var quiet := 0.0; var lost := 0.0; va
 func alive_stones() -> Array: return stones.filter(func(c: Node3D) -> bool: return c.on)
 func pieces() -> Array: return stones + [core]
 ## What it can hide you behind: [middle, how wide]. And the circles on the floor: [middle, how wide, seconds left]
+## How the camera looks at it: how far back it goes, how much it tips up, how far it leans toward the boss, and how far beyond that.
+func view() -> Array: return [18.5, 0.0, Vector3(.5, .5, .5), Vector3(0, 0, -3.0)]
 func covers() -> Array: return []
 func circles() -> Array: return []
 func walls() -> Array: return []          # lightning between two mines: [from, to]

@@ -3,6 +3,7 @@ shader_type spatial;
 render_mode cull_disabled, specular_disabled;
 uniform vec3 color : source_color = vec3(0.5);
 uniform float glow = 0.0;                                   // lights itself
+uniform float painted = 0.0;                                // the colour is in the shape itself, and how much each spot glows
 uniform vec3 rim : source_color = vec3(0.55, 0.75, 1.0);
 uniform float rim_power = 0.55;
 uniform float flash = 0.0; uniform vec3 flash_color : source_color = vec3(1.0);
@@ -20,8 +21,9 @@ void fragment() {
 	if (burn > 0.0) { float n = noise(w * 3.6); if (n < burn) discard; hot += n < burn + 0.045 ? vec3(1.3) : n < burn + 0.10 ? burn_color * 1.2 : vec3(0.0); }
 	vec3 nv = FRONT_FACING ? NORMAL : -NORMAL; NORMAL = nv;
 	float edge = pow(1.0 - clamp(dot(nv, VIEW), 0.0, 1.0), 2.4) * smoothstep(-0.35, 0.6, nv.y + nv.x * 0.45);
-	ALBEDO = mix(color, vec3(0.0), max(flash, step(0.01, hot.r))); ROUGHNESS = 1.0;
-	EMISSION = color * glow + rim * edge * rim_power + pulse * (0.25 + edge * 1.4) + hot;
+	vec3 c = mix(color, COLOR.rgb, painted); float g = mix(glow, COLOR.a * 2.0, painted);
+	ALBEDO = mix(c, vec3(0.0), max(flash, step(0.01, hot.r))); ROUGHNESS = 1.0;
+	EMISSION = c * g + rim * edge * rim_power + pulse * (0.25 + edge * 1.4) + hot;
 	EMISSION = mix(EMISSION, flash_color, flash);
 }
 void light() {

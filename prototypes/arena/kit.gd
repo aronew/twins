@@ -373,8 +373,8 @@ func _spike(dt: float) -> void:
 func _fall(dt: float) -> void:
 	pos.y -= dt * (6 + st * 40); pos += vel * dt * .3
 	if st > .5:
-		state = FREE; pos = last_safe; pos.y = 0; vel = Vector3.ZERO; safe = 1.2; A.fx.ring(pos, 1.6, Fx.CYAN); A.fx.light(pos, Fx.CYAN, 4, .2); A.sfx.play("swap")
-		if A.mode == "fight" and A.fighting(): lose_heart()
+		state = FREE; pos = A.back_on(last_safe, .9); pos.y = 0; vel = Vector3.ZERO; safe = 1.2; A.fx.ring(pos, 1.6, Fx.CYAN); A.fx.light(pos, Fx.CYAN, 4, .2); A.sfx.play("swap")
+		if A.mode == "fight" and A.fighting() and not (is_instance_valid(A.boss) and A.boss.act == "dying"): lose_heart()
 		elif A.mode == "fight": A.fell()
 
 # --- guns

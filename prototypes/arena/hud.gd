@@ -102,7 +102,7 @@ func _styles(p: Vector2) -> void:
 func _say(z: Vector2) -> void:
 	if says.is_empty(): return
 	var long_: float = 1.8 if says[0][2] == "" else 3.6; var t: float = A.real - says[0][1]; if t > long_: says.clear(); return
-	var p := Vector2(z.x * .5, 132 if is_instance_valid(A.boss) else 84 if A.run_.guards.is_empty() or A.mode != "fight" else 122); var a := minf(1, t * 8) * (1 - smoothstep(long_ - .5, long_, t)); text(p, says[0][0], 36, Color(PAPER, a), slant, 6, 1)
+	var p := Vector2(z.x * .5, (132.0 if A.boss.view()[0] < 30 else z.y * .775) if is_instance_valid(A.boss) else 84 if A.run_.guards.is_empty() or A.mode != "fight" else 122); var a := minf(1, t * 8) * (1 - smoothstep(long_ - .5, long_, t)); text(p, says[0][0], 36, Color(PAPER, a), slant, 6, 1)
 	if says[0][2] != "": text(p + Vector2(0, 33), says[0][2], 24, Color(1, 1, 1, a), font, 8, 1)
 
 const SOFT := Color(.78, .85, .95); const LIGHT := Color(.62, .95, 1.0); const MINT := Color(.30, .95, .62)

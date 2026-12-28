@@ -37,7 +37,7 @@ func _warm_up() -> void:
 	if _warm == 2:
 		if foes.is_empty(): for k: String in Foe.KINDS.keys() + Foe.BOSSES: _show_off(k, at)
 		flight.warm(true)
-		fx.clear(); for m in range(1, 16): fx._shape(m, Transform3D(Basis(), at), 9, Color.WHITE)
+		fx.clear(); for m in range(1, 17): fx._shape(m, Transform3D(Basis(), at), 9, Color.WHITE)
 		for m in 10: power.put(m, Transform3D(Basis(), at), 9)
 		fx.slash(at, Vector3.RIGHT, "cut0", 2, Color.WHITE, 9); fx.ghost(kit.rig); fx.burst(at, 9, Color.WHITE); fx.puff(at, 3); fx.chips(at, 9, Color.WHITE); fx._draw_bits()
 		for f in foes: fx.wreck(f.rig, Vector3.RIGHT, Vector3.UP); fx.wreck(f.rig, Vector3.RIGHT)
@@ -281,24 +281,30 @@ func killed(f: Node3D) -> void:
 
 # --- practice and fights
 
-const KINDS_ := {"pop": preload("res://foe_pop.gd"), "mole": preload("res://foe_mole.gd"), "reed": preload("res://foe_reed.gd"), "bell": preload("res://foe_bell.gd"), "kite": preload("res://foe_kite.gd"), "tempest": preload("res://foe_tempest.gd"), "vesper": preload("res://foe_vesper.gd")}
+const KINDS_ := {"pop": preload("res://foe_pop.gd"), "mole": preload("res://foe_mole.gd"), "reed": preload("res://foe_reed.gd"), "bell": preload("res://foe_bell.gd"), "kite": preload("res://foe_kite.gd"), "tempest": preload("res://foe_tempest.gd"), "vesper": preload("res://foe_vesper.gd"), "aurelion": preload("res://foe_aurelion.gd")}
 var boss: Node3D   # the big one, while it is here
 func spawn(kind: String, at: Vector3, idle := false, turret := false, guard := 0.0) -> Node3D:
 	var f: Node3D = KINDS_.get(kind, Foe).new(); add_child(f); f.setup(self, kind, at, guard); f.idle = idle; f.turret = turret; foes.append(f)
 	if mode == "fight" and guard <= 0 and Foe.HINTS.has(kind) and not met.has(kind) and hud.quiet(): met[kind] = true; hud.say(Foe.NAMES[kind], Foe.HINTS[kind])   # the first time you see one
 	return f
 var met := {}; var rival := -1
-const RIVALS := ["pop", "mole", "reed", "bell", "kite", "mite", "beetle", "shell", "tempest", "vesper"]
+const RIVALS := ["pop", "mole", "reed", "bell", "kite", "mite", "beetle", "shell", "tempest", "vesper", "aurelion"]
 ## Practice: brings out one enemy that fights back, and each time a different kind.
 func next_foe() -> void:
-	if mode != "practice" or rides.busy(): return
+	if mode != "practice" or rides.busy() or flight.busy(): return
+	var there: bool = world.here.has("pieces"); var king: bool = RIVALS[(rival + 1) % RIVALS.size()] == "aurelion"
+	if king and not there: flight.title = "The Prism Throne"; flight.under = Foe.TITLES.aurelion; flight.wake(_to_throne, next_foe); return   # he needs his own floor: over there, through the clouds
+	if there and not king: flight.title = "Practice"; flight.under = ""; flight.wake(_from_throne, next_foe); return
 	var was_big: bool = is_instance_valid(boss) or rival >= 0 and RIVALS[rival] in Foe.BOSSES; for f in foes: if f.live: _bury(f)
 	comebacks = comebacks.filter(func(c: Array) -> bool: return not c[4]); rival = (rival + 1) % RIVALS.size(); var kind: String = RIVALS[rival]
 	if kind in Foe.BOSSES:   # it needs the whole island
 		for f in foes: if not f.gone: _bury(f)
-		foes.clear(); comebacks.clear(); shots.clear(); spawn(kind, home + Vector3(0, 0, -2.5)).live = true; hud.say(Foe.TITLES[kind]); return
+		foes.clear(); comebacks.clear(); shots.clear(); spawn(kind, home + Vector3(0, 0, -2.5 if kind != "aurelion" else -13.7)).live = true; hud.say(Foe.TITLES[kind]); return
 	if was_big: _dummies()
 	var at: Vector3 = home + Vector3(6.5, 0, -1.5) if kit.pos.distance_to(home + Vector3(6.5, 0, -1.5)) > 5 else home + Vector3(-6.5, 0, 1.5); spawn(kind, back_on(push_out(at, 1.2), 1.0)).live = true; hud.say(Foe.NAMES[kind], Foe.HINTS.get(kind, ""))
+
+func _to_throne() -> void: rides.clear(); world.throne(); kit.visible = true; kit.reset(home + Vector3(0, 0, 4))
+func _from_throne() -> void: world.home(); kit.visible = true; kit.reset(Vector3(-5, 0, 2.5)); _dummies()
 
 ## The dead stay on record for a few seconds, so a move that was already aimed at one can see it is gone and carry on.
 var graves: Array = []
@@ -307,7 +313,9 @@ func _bury(f: Node3D) -> void:
 	if f.has_meta("buried"): return
 	f.set_meta("buried", true); f.gone = true; f.visible = false; graves.append([f, real]); if f.has_method("leave"): f.leave()
 
+var sections: Node3D   # the floor of the last fight, which can come apart
 func _wipe() -> void:
+	if is_instance_valid(sections): sections.over(); sections.queue_free(); sections = null
 	for f in foes: _bury(f)
 	foes.clear(); comebacks.clear(); shots.clear(); fx.clear(); power.clear(); armory.clear(); deck.clear(); rides.clear(); path.clear(); loot.clear(); flight.clear(); echo.reset(); hold = false; twin_t = -1; slip_t = 0; slow_t = 0; frozen = 0; stain = 0
 
@@ -324,7 +332,7 @@ func _dummies() -> void:
 
 ## Practice: open two ways on straight away. Again for two others.
 func try_rides() -> void:
-	if mode != "practice" or rides.busy(): return
+	if mode != "practice" or rides.busy() or flight.busy() or world.here.has("pieces"): return
 	for f in foes: _bury(f)
 	foes.clear(); comebacks.clear(); shots.clear(); if rides.on.is_empty(): world.enter(world.here); world.only(world.here); rides.open()
 
@@ -414,7 +422,8 @@ func step(rt: float, it: Dictionary) -> void:
 	if slow_t > 0: slow_t -= rt; dt = rt * .25
 	if slip_t > 0: slip_t -= rt
 	var fdt := dt * foe_time()
-	clock += dt; stick = it.move; path.step(dt); kit.step(dt, it); echo.step(dt); rides.step(dt); flight.step(dt); loot.step(dt)
+	clock += dt; stick = it.move; path.step(dt); if is_instance_valid(sections): sections.step(dt)
+	kit.step(dt, it); echo.step(dt); rides.step(dt); flight.step(dt); loot.step(dt)
 	if fdt > 0:
 		for f: Node3D in foes.duplicate(): if not f.gone: f.step(fdt)
 	shots.step(dt, fdt); armory.step(dt); power.step(dt); deck.step(dt); fam.step(dt); fx.step(dt, kit.pos)
@@ -452,14 +461,15 @@ func _camera(d: float, now := false) -> void:
 	if mode == "home": want = want.lerp(home, .30) + Vector3(0, 0, -2.2)
 	_calm_ = lerpf(_calm_, 1.0 if mode == "home" else 0.0, 1.0 - exp(-d * 3.0)) if not now else 1.0 if mode == "home" else 0.0
 	if flight.busy(): want = Vector3(kit.pos.x, 0, kit.pos.z)
-	var big: bool = is_instance_valid(boss) and not boss.gone and not boss.idle; if big: _den = boss.seat
-	_far = lerpf(_far, 1.0 if big else 0.0, 1.0 - exp(-d * (2.2 if big else 1.0))) if not now else float(big); want = want.lerp(_den + Vector3(0, 0, -.6), .50 * _far) + Vector3(0, 0, -2.7 * _far)   # room for the big one
+	var big: bool = is_instance_valid(boss) and not boss.gone and not boss.idle; if big: _den = boss.seat; _view = boss.view()
+	big = big or is_instance_valid(sections) and (not sections.whole or sections.rest < 1.2)   # stay back while the floor finds itself again
+	_far = lerpf(_far, 1.0 if big else 0.0, 1.0 - exp(-d * (2.2 if big else 1.0))) if not now else float(big); want += ((_den - want) * (_view[2] as Vector3) + (_view[3] as Vector3)) * _far   # room for the big one
 	var riding: bool = rides.busy() or flight.busy(); _wide = lerpf(_wide, 1.0 if riding else 0.0, 1.0 - exp(-d * (2.6 if riding else 3.4))); _up = lerpf(_up, kit.pos.y * .72 if riding else 0.0, 1.0 - exp(-d * 7)); if riding and rides.busy(): want += rides.on.dir * 3.5
-	focus = want if now else focus.lerp(want, 1.0 - exp(-(7.5 + 6.0 * _wide) * d)); cam.rotation = Vector3(deg_to_rad(-30 - 40 * flight.tilt), 0, roll + kicked.x * .012)
+	focus = want if now else focus.lerp(want, 1.0 - exp(-(7.5 + 6.0 * _wide) * d)); cam.rotation = Vector3(deg_to_rad(-30 - 40 * flight.tilt + float(_view[1]) * _far), 0, roll + kicked.x * .012)
 	_rise = lerpf(_rise, 1.0 if kit.state == kit.NOVA and not kit.diving and (not kit.thrown or kit.st < .2) else 0.0, 1.0 - exp(-d * 11))   # makes room above while Kit is up there
-	var in_: float = punch * 1.7 - _rise * 5.0 - _wide * 25.0 - _far * 18.5 + (5.0 * smoothstep(0, .26, twin_t) if twin_t >= 0 and not twin_hit else 0.0) - flight.tilt * 6.0 - _calm_ * 21.0 + (2.5 if echo.dancing else 0.0); _in = lerpf(_in, in_, minf(1, d * 26)) if not now else -21.0 * _calm_
+	var in_: float = punch * 1.7 - _rise * 5.0 - _wide * 25.0 - _far * float(_view[0]) + (5.0 * smoothstep(0, .26, twin_t) if twin_t >= 0 and not twin_hit else 0.0) - flight.tilt * 6.0 - _calm_ * 21.0 + (2.5 if echo.dancing else 0.0); _in = lerpf(_in, in_, minf(1, d * 26)) if not now else -21.0 * _calm_
 	var back := cam.global_basis.z; cam.position = focus + Vector3(0, .5 + _rise * 2.3 + _up, 0) + back * (float(T.v.zoom) - _in) + cam.global_basis.x * kicked.x + cam.global_basis.y * -kicked.z; (sky.material_override as ShaderMaterial).set_shader_parameter("at", Vector2(cam.position.x, cam.position.z))
-var _far := 0.0; var _den := Vector3.ZERO; var _calm_ := 0.0; var _lag := .016; var _slow := 0.0; var simple := false; var _in := 0.0; var _rise := 0.0; var _wide := 0.0; var _up := 0.0; var outline: Array = []
+var _far := 0.0; var _den := Vector3.ZERO; var _view: Array = [18.5, 0.0, Vector3(.5, .5, .5), Vector3(0, 0, -3.0)]; var _calm_ := 0.0; var _lag := .016; var _slow := 0.0; var simple := false; var _in := 0.0; var _rise := 0.0; var _wide := 0.0; var _up := 0.0; var outline: Array = []
 
 # --- what the player wants
 
