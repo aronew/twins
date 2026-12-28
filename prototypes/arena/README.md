@@ -60,7 +60,7 @@ Press Tab. The game waits while you drag the sliders, and your numbers are kept.
 | `sounds/make/` | The raw takes, and the code that builds the sounds from them |
 | `hud.gd` | Screen text |
 | `music.gd`, `music/` | Which music plays when, and the music itself |
-| `music/make/` | The code that wrote and rendered the music |
+| `music/make/` | The tracks, and the code that cuts them into layers |
 | `floor.gdshaderinc`, `ground.gdshader`, `carpet.gdshader` | The floor: where it is grass, bare earth or stone, and the blades that grow on it |
 | `yard.gdshader` | The two floors somebody built: carved purple stone, and planks with snow on them |
 | `lamp.gdshader`, `drift.gdshader` | Lantern light, and falling snow or rising light |
@@ -72,7 +72,7 @@ If a computer can't keep up, the glow, the lens effects, the brush strokes on th
 
 ## Sound
 
-The first fight has real sounds: guns, bullet hits, the sword, dashes, steps, enemies and the super. Every place has its own wind, birds or water, and its own floor under Kit's feet. The special guns, the cards and the rides have real sounds too. The guards and bosses still have stand-ins made from maths.
+Every gun, every enemy, every guard and every boss has its own sounds. Every place has its own wind, birds or water, and its own floor under Kit's feet.
 
 - **Several takes of each.** The same one never comes twice in a row. A sound is built in layers: something sharp to start it, a body with weight, and a tail.
 - **Small sounds make room.** In a long burst the hits get softer. Shots and hits also step back for a moment after a warning, after you get hurt, and after a big blow. The music does the same.
@@ -93,7 +93,7 @@ Every piece has layers of exactly the same length that run side by side. `a` alw
 
 In a browser, the page plays the music itself (`web/shell.html`), because the game's own mixer would crackle there. `web/build.sh` turns the files into mp3 for that.
 
-Home and the four places have finished tracks, taken apart into layers. In a fight, `a` and `b` together are that track exactly. To cut it again, or to use another track, take it apart with Demucs and then name its speed and how many bars to loop:
+Each piece is a finished track, taken apart into layers. `a` and `b` together are that track exactly. To cut it again, or to use another track, take it apart with Demucs. Then name its speed, how many bars to loop, and `boss` for a guard or a boss, or `whole` for home:
 
 ```bash
 python music/make/layers.py track.wav separated/htdemucs/track meadow 170 64 music
@@ -105,13 +105,13 @@ The sound of the places themselves (`air0` to `air6`) is mixed from the longer t
 python music/make/air.py sounds/make/takes music 1 2 3
 ```
 
-The music for guards, bosses, winning and losing is written by code. To change it, edit `music/make/compose.py` and render one piece, or all of them:
+The short pieces for winning and losing are cut from longer takes:
 
 ```bash
-python music/make/compose.py tempest
+python music/make/ends.py music/make/takes music
 ```
 
-It needs numpy, scipy, pyfluidsynth, ffmpeg, FluidSynth, and two free sound libraries, named with their licences in [`music/make/CREDITS.md`](music/make/CREDITS.md). If a piece changes length, change its number in `LONG` in `music.gd` too. The checks tell you if you forget.
+These need numpy, scipy, soundfile and ffmpeg. [`music/make/CREDITS.md`](music/make/CREDITS.md) says where the tracks come from. If a piece changes length, change its number in `LONG` in `music.gd` too. The checks tell you if you forget.
 
 ## Check
 

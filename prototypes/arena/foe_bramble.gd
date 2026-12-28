@@ -83,7 +83,7 @@ func _crash(b: Array, rock: bool) -> void:
 	var at: Vector3 = b[0] + (pos - (b[0] as Vector3)).normalized() * float(b[1]); A.fx.star(at + Vector3(0, 1, 0), 2.4, Fx.WHITE, .14); A.fx.burst(at + Vector3(0, 1, 0), 30, Fx.GOLD, 18, -way, .08); A.fx.chips(at + Vector3(0, 1, 0), 16, Body.ROCK, 9, -way, .26); A.sfx.at(pos, "crack", 1.0, .9); A.freeze(.07, true); A.punch = 1.3; A.score(2); pos = _room(pos - way * .8, 1.7); _flip_over(4.0)
 
 func _flip_over(t: float) -> void:
-	_begin_("flipped"); var k := _kit() - pos; var a := clampf(atan2(k.x, k.z), -.75, .75); facing = Vector3(sin(a), 0, cos(a)); turned = 0; _open_up(t); A.fx.puff(pos, 18, Color(.80, .74, .60), 7); A.sfx.at(pos, "slam", .9, .8); A.sfx.at(pos, "growl", .7, 1.4); A.kick(Vector3(0, 0, .35)); _say("open", "Its belly is gold", "Hit it. From both sides at once is best", true)
+	_begin_("flipped"); var k := _kit() - pos; var a := clampf(atan2(k.x, k.z), -.75, .75); facing = Vector3(sin(a), 0, cos(a)); turned = 0; _open_up(t); A.fx.puff(pos, 18, Color(.80, .74, .60), 7); A.sfx.at(pos, "slam", .9, .8); A.sfx.at(pos, "bramble2", .7, 1.2); A.kick(Vector3(0, 0, .35)); _say("open", "Its belly is gold", "Hit it. From both sides at once is best", true)
 func _on_its_back(_dt: float) -> void: if open_t <= 0: _begin_("rise")
 
 # --- stomp and shake
@@ -91,7 +91,7 @@ func _on_its_back(_dt: float) -> void: if open_t <= 0: _begin_("rise")
 func _stomp(dt: float) -> void:
 	match leg:
 		0:
-			tick += 1; leg = 1; st = 0; wait_for = (.95 if tick <= 1 else .60) * T.v.warn; goal = pos; goal.y = 0; warned = A.fx.warn_circle(goal, 3.4, wait_for); A.sfx.at(pos, "warn", .9, .55); A.sfx.at(pos, "growl", .8, .8)
+			tick += 1; leg = 1; st = 0; wait_for = (.95 if tick <= 1 else .60) * T.v.warn; goal = pos; goal.y = 0; warned = A.fx.warn_circle(goal, 3.4, wait_for); A.sfx.at(pos, "warn", .9, .55); A.sfx.at(pos, "bramble2", .8, .85)
 		1:
 			_look(_kit(), dt, .8)
 			if st >= wait_for:
@@ -118,12 +118,12 @@ func _shake(dt: float) -> void:
 # --- coming, getting up, and losing its leaves
 
 func _get_up(_dt: float) -> void:
-	if leg == 0: leg = 1; A.sfx.at(pos, "growl", .8, 1.1)
+	if leg == 0: leg = 1; A.sfx.at(pos, "bramble2", .8, 1.0)
 	if leg == 1 and st > .35: leg = 2; _blow_back(8); A.fx.ring(pos, 4.5, Fx.WHITE, .35); A.sfx.at(pos, "land", 1.0, .6); A.fx.puff(pos, 14, Color(.80, .74, .60), 6)
 	if st > .6: _over(.45)
 func _burst(_dt: float) -> void:
 	rig.sway = 1.0; shake = .08
-	if leg == 0: leg = 1; A.sfx.at(pos, "roar", .9, 1.2)
+	if leg == 0: leg = 1; A.sfx.at(pos, "bramble", .9, 1.0)
 	if leg == 1 and st > .55: leg = 2; rig.bare(true); _blow_back(11); A.fx.chips(center() + Vector3(0, 3, 0), 46, Body.LEAF, 11, Vector3.ZERO, .24); A.fx.chips(center() + Vector3(0, 3, 0), 26, Body.LEAF2, 9, Vector3.ZERO, .18); A.fx.ring(pos, 7, Body.LEAF2, .5); _petals(18, .75); A.punch = 1.2; A.kick(Vector3(.2, 0, .3)); A.rumble(.8, .3)
 	if st > 1.2: rig.sway = 0; order = 0; _over(.35)
 ## It comes spinning out of the sky, and looks up.
@@ -134,7 +134,7 @@ func _arrive(dt: float) -> void:
 		var k := clampf(st / .80, 0, 1); turned += dt * 26; pos = home - way * 26.0 * (1 - k) + Vector3(0, 13.0 * (1 - k * k), 0)
 		if k >= 1: leg = 2; pos = home; turned = 0; rig.squash(1.0); A.kit.safe = maxf(A.kit.safe, .4); _thump(home, 3.0, 1.2, false); _blow_back(9)
 	_look(_kit(), dt, 3.0)
-	if leg == 2 and st > 1.30: leg = 3; A.sfx.at(pos, "roar", 1.0, 1.25); A.rumble(.6, .5)
+	if leg == 2 and st > 1.30: leg = 3; A.sfx.at(pos, "bramble", 1.0, 1.05); A.rumble(.6, .5)
 	if leg == 3: A.lines = maxf(A.lines, .4); A.line_at = pos + Vector3(0, 2, 0)
 	if st > 2.2: cool = .5; _begin_("walk")
 func _foot(_i: int, p: Vector3) -> void: A.fx.puff(p, 3, Color(.80, .74, .60), 3); A.sfx.at(pos, "land", .5, .5, .08, .05); A.kick(Vector3(0, 0, .04))

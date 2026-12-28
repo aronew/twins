@@ -88,7 +88,7 @@ func _swoop(dt: float) -> void:
 				var k := _kit(); var a := atan2(at.z - k.z, at.x - k.x); if absf(sin(a)) > .82: a += .5   # mostly from the side, where there is the most to see
 				var d := Vector3(cos(a), 0, sin(a)); goal = _over_edge(k, d) + d * 4.0; A.sfx.at(pos, "dash", .6, .7)
 			_fly_to(goal + Vector3(0, 2.6, 0), 19.0 if not angry else 22.0, 7.5, dt)
-			if (at - goal).length() < 5.0 or st > 1.9: leg = 1; st = 0; wait_for = (.95 if tick == 1 else .7) * T.v.warn; _stripe(); warned = A.fx.warn_lane(from_, (end_ - from_).normalized(), from_.distance_to(end_), 2.5, wait_for + .1); A.sfx.at(pos, "warn", .9, .9); A.sfx.at(pos, "growl", .7, 1.5); _say("swoop", "It comes through the stripe", "Get off it. The whole body follows")
+			if (at - goal).length() < 5.0 or st > 1.9: leg = 1; st = 0; wait_for = (.95 if tick == 1 else .7) * T.v.warn; _stripe(); warned = A.fx.warn_lane(from_, (end_ - from_).normalized(), from_.distance_to(end_), 2.5, wait_for + .1); A.sfx.at(pos, "warn", .9, .9); A.sfx.at(pos, "tatsu2", .7, 1.1); _say("swoop", "It comes through the stripe", "Get off it. The whole body follows")
 		1:
 			var back := (from_ - end_).normalized(); _fly_to(from_ + back * (5.0 - 3.0 * st / wait_for) + Vector3(0, 2.2, 0), 7.0, 9.0, dt); var d := (end_ - from_).normalized(); if st > wait_for * .5: way = way.slerp(d, 1 - exp(-dt * 14)).normalized()
 			if st >= wait_for: leg = 2; st = 0; warned = []; way = d; at = Vector3(at.x, 1.1, at.z); var o := Geometry2D.get_closest_point_to_segment(Vector2(at.x, at.z), Vector2(from_.x, from_.z) - Vector2(d.x, d.z) * 8, Vector2(from_.x, from_.z)); at = Vector3(o.x, 1.1, o.y); fast = 24.0; A.sfx.at(pos, "dash", 1.1, .6); A.sfx.at(pos, "fall", .8, 1.4); A.kick(d * .25)
@@ -108,7 +108,7 @@ func _over_edge(p: Vector3, d: Vector3) -> Vector3:
 
 func _coil(dt: float) -> void:
 	match leg:
-		0: mid_ = _room(_kit(), 3.0); wide = 4.9; ang = atan2(at.z - mid_.z, at.x - mid_.x); var d := way * Vector3(1, 0, 1); turnd = 1.0 if Vector3(-sin(ang), 0, cos(ang)).dot(d) > 0 else -1.0; leg = 1; st = 0; A.sfx.at(pos, "growl", .9, 1.3); A.sfx.at(pos, "warn", .7, 1.1); _say("coil", "It coils around you", "Dash out, right through it")
+		0: mid_ = _room(_kit(), 3.0); wide = 4.9; ang = atan2(at.z - mid_.z, at.x - mid_.x); var d := way * Vector3(1, 0, 1); turnd = 1.0 if Vector3(-sin(ang), 0, cos(ang)).dot(d) > 0 else -1.0; leg = 1; st = 0; A.sfx.at(pos, "tatsu2", .9, .95); A.sfx.at(pos, "warn", .7, 1.1); _say("coil", "It coils around you", "Dash out, right through it")
 		1:   # up there it only shows what is coming
 			_round(mid_, wide, 2.5, 14.0, dt); if st < .7: mid_ = mid_.lerp(_room(_kit(), 3.0), 1 - exp(-dt * 5))
 			if st > 1.15 * T.v.warn: leg = 2; st = 0; A.sfx.at(pos, "dash", .9, .8)
@@ -166,11 +166,11 @@ func _down(dt: float) -> void:
 # --- coming, getting up, losing its tail
 
 func _get_up(dt: float) -> void:
-	if leg == 0: leg = 1; A.sfx.at(pos, "roar", .6, 1.6); A.sfx.at(pos, "dash", .7, .7); _blow_back(8); way = (way * Vector3(1, 0, 1) + Vector3(0, .9, 0)).normalized()
+	if leg == 0: leg = 1; A.sfx.at(pos, "tatsu", .6, 1.15); A.sfx.at(pos, "dash", .7, .7); _blow_back(8); way = (way * Vector3(1, 0, 1) + Vector3(0, .9, 0)).normalized()
 	_fly_to(foot + Vector3(cos(now), 0, sin(now)) * 5 + Vector3(0, 4, 0), 11.0, 5.0, dt); if st > .9: ang = atan2(at.z - foot.z, at.x - foot.x); A.sfx.at(pos, "zip", .6, 1.2); _over(.5)
 func _burst(dt: float) -> void:
 	_round(foot, 5.0, 3.0, 15.0, dt)
-	if leg == 0: leg = 1; A.sfx.at(pos, "roar", .9, 1.5); shake = .5
+	if leg == 0: leg = 1; A.sfx.at(pos, "tatsu", .9, 1.0); shake = .5
 	if leg == 1 and st > .6:
 		leg = 2; var n: int = Body.MANY; for i in range(n - 5, n): var p: Vector3 = rig.spine[i]; A.fx.chips(p, 9, Body.PAPER, 9, Vector3.ZERO, .2); A.fx.burst(p, 8, Body.CORAL, 12); A.fx.star(p, 1.2, Fx.WHITE, .12)
 		rig.short = 5; A.sfx.at(pos, "crack", 1.0, 1.2); A.sfx.at(pos, "snap", 1.0, .8); A.kick(Vector3(.2, 0, .3)); A.punch = 1.1; A.rumble(.7, .3)
@@ -184,7 +184,7 @@ func _arrive(dt: float) -> void:
 	if st < .9: _fly_to(foot + Vector3(-9, 5.5, -3), 24.0, 3.2, dt)
 	elif leg == 1: leg = 2; ang = atan2(at.z - foot.z, at.x - foot.x)
 	if leg >= 2: _round(foot, 5.6, 3.2, 14.0, dt)
-	if leg == 2 and st > 1.5: leg = 3; A.sfx.at(pos, "roar", 1.0, 1.55); A.rumble(.6, .5); A.kick(Vector3(.1, 0, .2))
+	if leg == 2 and st > 1.5: leg = 3; A.sfx.at(pos, "tatsu", 1.0, 1.0); A.rumble(.6, .5); A.kick(Vector3(.1, 0, .2))
 	if leg == 3: A.lines = maxf(A.lines, .4); A.line_at = at
 	if st > 2.5: cool = .5; _begin_("walk")
 ## One lantern after the other goes, from the tail to the head.

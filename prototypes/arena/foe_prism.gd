@@ -29,7 +29,7 @@ func _think(dt: float) -> void:
 		WARN:
 			if st < wait_for * .6: _turn(to.rotated(Vector3.UP, SIDE * way), dt, 7)   # it starts beside you, never on you
 			aim = facing; end = _far(facing)
-			if st >= wait_for: state = STRIKE; st = 0; A.sfx.at(pos, "ray", .7, 1.6); A.kick(-facing * .12)
+			if st >= wait_for: state = STRIKE; st = 0; A.sfx.at(pos, "laser", .5, 1.6); A.kick(-facing * .12)
 		STRIKE:
 			_turn(to, dt, RATE * clampf(st * 3.0, 0, 1)); aim = facing; end = _far(facing); hiss -= dt; if hiss <= 0: hiss = .13; A.sfx.at(pos, "beam", .7, .8, .03); A.fx.burst(end + Vector3(0, .3, 0), 5, Fx.PINK, 9, -facing, .06)
 			if A.kit.can_be_hit() and A.kit.pos.y < 1.2 and A.off_line(A.kit.pos, pos + facing * r, end) < .38: A.kit.hurt(A.kit.pos - facing)

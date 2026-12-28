@@ -1,15 +1,15 @@
 extends Node
 ## Which music plays when. Every piece has layers of the same length that run side by side: a always, b in a fight or once a boss is
-## angry, and e, Echo's own voice, only while Echo is out. The meadow is a finished track, cut into layers by
-## music/make/layers.py. music/make/compose.py wrote the others.
+## angry, and e, Echo's own voice, only while Echo is out. All of them are finished tracks, cut into layers by
+## music/make/layers.py.
 ## In a browser the game's own mixer would crackle, so there the page plays the music (web/shell.html) and this only says what and how loud.
 
 const PLACES := {0: "meadow", 1: "ruins", 2: "home", 3: "court", 4: "wharf"}      # by the look of the level
 const FIGHTS := {"bramble": "guard", "kasa": "guard", "tatsu": "guard", "tempest": "tempest", "vesper": "vesper", "aurelion": "aurelion"}
 const AIR := {0: "air0", 1: "air1", 2: "air2", 3: "air3", 4: "air4", 5: "air5", 6: "air6"}       # the place itself: wind, birds, water, rain. Under the music, also by the look of the level
 const LAYERS := {"home": "ae", "won": "a", "lost": "a", "air0": "a", "air1": "a", "air2": "a", "air3": "a", "air4": "a", "air5": "a", "air6": "a"}                             # all the others have a, b and e
-const LONG := {"home": 3763200, "meadow": 3984565, "ruins": 3892966, "court": 3386880, "wharf": 3938233, "air0": 1146600, "air1": 1146600, "air2": 1146600, "air3": 1146600, "air4": 1146600, "air5": 1146600, "air6": 1146600, "guard": 2116800, "tempest": 2016000, "vesper": 2195200, "aurelion": 2173248}   # samples, 44100 a second
-const LOUD := {"a": 1.0, "b": 1.0, "e": .95}; const UNDER := 0.70; const BREEZE := .5                      # so that in a fight the hits are louder than the music
+const LONG := {"home": 3763200, "meadow": 3984565, "ruins": 3892966, "court": 3386880, "wharf": 3938233, "air0": 1146600, "air1": 1146600, "air2": 1146600, "air3": 1146600, "air4": 1146600, "air5": 1146600, "air6": 1146600, "guard": 3870720, "tempest": 3892966, "vesper": 3628800, "aurelion": 3848727}   # samples, 44100 a second
+const LOUD := {"a": 1.0, "b": 1.0, "e": .95}; const UNDER := 0.70; const BOSS := 1.25; const BREEZE := .5                      # so that in a fight the hits are louder than the music
 var A; var web: JavaScriptObject; var bus := -1; var cur := ""; var on := {}; var wait := 0.0; var was_down := false; var said := {}; var soft: AudioEffectLowPassFilter; var hush := 0.0; var under := 0.0; var air := ""
 
 func setup(arena) -> void:
@@ -50,7 +50,7 @@ func tick(dt: float) -> void:
 			var want := 1.0
 			if k == "b": want = 1.0 if fight and id == cur else 0.0
 			elif k == "e": want = 1.0 if A.echo.on and id == cur else 0.0
-			p.vol[k] = move_toward(p.vol[k], want, dt / ((.07 if k == "e" else .30) if want > p.vol[k] else (.55 if k == "e" else 1.8))); _level(id, k, p.vol[k] * p.gain * LOUD[k])
+			p.vol[k] = move_toward(p.vol[k], want, dt / ((.07 if k == "e" else .30) if want > p.vol[k] else (.55 if k == "e" else 1.8))); _level(id, k, p.vol[k] * p.gain * LOUD[k] * (BOSS if id in FIGHTS.values() else 1.0))
 		if p.gain <= 0 and p.to <= 0: _stop(id)
 	# a card to choose, or a pause: as if from under water. And everything makes room for Twin Strike
 	hush = move_toward(hush, 1.0 if A.paused or A.cards.open else 0.0, dt * 5)

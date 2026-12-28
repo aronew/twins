@@ -594,14 +594,17 @@ func _sound() -> void:
 	var code := ""; for f in DirAccess.get_files_at("res://"): if f.ends_with(".gd") and f != "tests.gd": code += FileAccess.get_file_as_string("res://" + f)
 	var find := RegEx.create_from_string('sfx\\.(?:play\\(|at\\([^"]*?)"([a-z0-9]+)"(?: if [^,]*? else "([a-z0-9]+)")?'); var lost := {}; var n := 0
 	for m in find.search_all(code):
-		for w in [m.get_string(1), m.get_string(2)]: if w != "": n += 1; if not X.takes.has(w) and not X.bank.has(w) and not X.todo.has(w): lost[w] = true
+		for w in [m.get_string(1), m.get_string(2)]: if w != "": n += 1; if not X.takes.has(w): lost[w] = true
 	check("every sound the game asks for exists", n > 200 and lost.is_empty(), "%d asked, missing: %s" % [n, lost.keys()])
+	var own: Array = A.music.FIGHTS.keys(); check("every guard and boss has a voice of its own", own.size() == 6 and own.all(func(k: String) -> bool: return X.takes.get(k, []).size() >= 3 and k in X.FIRST and X.DIP.has(k) and FileAccess.get_file_as_string("res://foe_%s.gd" % k).contains('"%s", ' % k)), own)
 	var twice := false; for i in 40: var a = X.before.get("hit", -1); X._take("hit"); twice = twice or X.before.hit == a
 	check("the same take never comes twice in a row", not twice)
 	var tick_ := func(t: float) -> void: for i in roundi(t * 60): X._process(1.0 / 60)
 	X.note = true; var f: Node3D = foe("mite", 5.0); tick_.call(1.0); X.said.clear()
 	for i in 30: X.hit(f, false, false, "kit"); tick_.call(1.0 / 17)
 	check("the first hit of a burst is the loudest", X.said.size() > 15 and X.said[0][2] > X.said[-1][2] * 1.4, [X.said.size(), X.said[0][2], X.said[-1][2]]); check("  and a burst is never quicker than an ear can follow", X.said.size() <= 30 and X.clock > 1.0)
+	tick_.call(1.0); X.said.clear(); for i in 5: X.play("hitbig"); tick_.call(.2)
+	check("one heavy blow after another gets softer", X.said.size() == 5 and X.said[0][2] > X.said[-1][2] * 1.15, X.said.map(func(q: Array) -> float: return q[2])); tick_.call(2.0); X.said.clear(); X.play("hitbig"); check("  and after a rest it has its full weight again", X.said.size() == 1 and X.said[0][2] > .4, X.said); tick_.call(1.0)
 	X.said.clear(); for i in 3: X.hit(f, false, false, "kit")
 	check("  three at once are one", X.said.size() <= 1, X.said.size())
 	tick_.call(3.0); X.said.clear(); X.at(A.focus, "warn"); X.hit(f, false, false, "kit"); tick_.call(2.0); X.hit(f, false, false, "kit"); check("a warning makes the small sounds step back", X.said[1][2] < X.said[2][2] * .75, [X.said[1][2], X.said[2][2]])

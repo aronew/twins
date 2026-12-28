@@ -645,9 +645,9 @@ Story comes in small pieces: a line from Echo mid-fight, gossip at the noodle st
 
 **A twist worth keeping in reserve:** your first win swaps them. Echo comes back, Kit is the one who fades, and you play on as Echo with a different dash and the night running backwards. It pays off the title and gives people a reason to keep going.
 
-### The music *(built: finished tracks for home and every place, a first pass for guards and bosses)*
+### The music *(built: a finished track for every place, guard and boss)*
 
-One tune runs through the whole game. It is Kit's, and it has only five notes, so it can be sung against itself. **When Echo appears, Echo's voice joins in with the same tune, two or three beats behind.** When Echo fades, so does the voice. You hear the hook of the game, not only see it.
+**When Echo appears, the music gets an echo too:** its melody plays again a moment later, left and right in turn. When Echo fades, so does the echo. You hear the hook of the game, not only see it.
 
 | Where | How it sounds |
 |---|---|
@@ -656,19 +656,19 @@ One tune runs through the whole game. It is Kit's, and it has only five notes, s
 | Crimson Ruins | Fast, with big Japanese drums, plucked strings and a bold flute melody |
 | Runestone Court | A bit slower: a bouncing bass, crystal bells and a mysterious melody |
 | Lantern Wharf | Fast but gentle: a winter night with a music box and warm chords |
-| The three guards | One piece they share |
-| Tempest, Vesper, Aurelion | One piece each. A second layer comes in when they get angry |
+| The three guards | One piece they share: fast, with heavy drums and a driving bass |
+| Tempest, Vesper, Aurelion | One piece each, as big as the fight. The melody opens up when they get angry |
 | Winning and losing | A short ending for each |
 
 It sounds far away while the game is paused or you pick a card, sinks when you dodge at the last moment or get hurt, and makes room for the biggest blows. Music has its own volume.
 
-In the finished tracks, Echo does not sing the tune yet. While Echo is out, you hear the track's own melody again, a moment later, left and right in turn.
+**An idea for later:** one tune of Kit's own that runs through every piece, with only five notes, so that Echo can sing it two or three beats behind. The finished tracks each have a melody of their own.
 
 **Every place also sounds like itself under the music:** wind and birds, water, rain, distant bells. It is loudest when nothing else is going on.
 
-**The music for guards, bosses, winning and losing was written with code.** Real tracks replace it next. A composer can replace it piece by piece and keep the layers.
+A composer can replace any piece and keep the layers.
 
-### The sounds *(built for the first fight)*
+### The sounds *(built)*
 
 The first version had one burst of static for every bullet that hit. You hated it, and it could play thirty times a second. The rules now:
 
@@ -679,7 +679,11 @@ The first version had one burst of static for every bullet that hit. You hated i
 - **You always hear danger.** Warnings and your own pain push the rest aside.
 - **You can hear where things are:** left, right, near and far.
 
-The first fight came first, and it sounds right, so the rest follows in three steps: the places, then the special guns, cards and rides, then the guards and bosses. The places are done, and you hear grass, stone or planks under Kit's feet. The seven special guns, the cards and the rides are done too. Every gun has a voice of its own: the shotgun booms, the rifle cracks, the beam hums for as long as you hold it.
+The first fight came first, and the rest follows its rules:
+
+- **Places:** you hear grass, stone or planks under Kit's feet.
+- **Guns:** every gun has a voice of its own. The shotgun booms, the rifle cracks, the beam hums for as long as you hold it.
+- **Guards and bosses:** each has a voice nobody else has. You hear it when they arrive, when they get angry and when they fall. The great bells belong to Vesper and Aurelion, the thunder to Vesper alone.
 
 ### The islands are alive
 
@@ -728,9 +732,9 @@ Simple shapes, finished motion: [`prototypes/arena`](../prototypes/arena/README.
 - The game was silent apart from its sound effects. Now it has music that knows where you are, whether you fight, and whether Echo is there.
 - The final boss was going to be the Sunkeeper, a guardian that drank the sun. You sent Aurelion, the Prism Sovereign, and he is much better: he is the reason for the storm, so beating him is the end of the story and not only of the run.
 
-- The sounds of the first fight were made from simple tones. Now they are real sounds with several takes each, and home and every place have finished tracks.
+- The sounds of the first fight were made from simple tones. Now every sound in the game is a real one with several takes, and every place, guard and boss has a finished track.
 
-**What stands in for something better:** the sounds and the music of guards and bosses, and all the art.
+**What stands in for something better:** all the art.
 
 **Still to decide by playing:** which styles to keep. Six was right for trying, and probably too many to finish.
 

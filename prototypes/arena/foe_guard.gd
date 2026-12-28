@@ -42,7 +42,7 @@ func _topple() -> void:
 
 func _die_now() -> void:
 	if act == "dying": return
-	open_t = 0; A.fx.drop(warned); warned = []; _begin_("dying"); A.shots.theirs.clear(); A.slow_t = .4; A.freeze(.1, true); A.sfx.at(pos, "roar", .9, 1.1); A.sfx.at(pos, "finish", 1.0, 1.0); A.impact(rig.core_at(), Fx.GOLD); A.kit.safe = maxf(A.kit.safe, 3.0)
+	open_t = 0; A.fx.drop(warned); warned = []; _begin_("dying"); A.shots.theirs.clear(); A.slow_t = .4; A.freeze(.1, true); A.sfx.at(pos, kind, 1.0, .85); A.sfx.at(pos, "finish", 1.0, 1.0); A.impact(rig.core_at(), Fx.GOLD); A.kit.safe = maxf(A.kit.safe, 3.0)
 ## Small bursts all over it, then one big one.
 func _dying(long_: float, bits: Color) -> void:
 	shake = .2; if st > leg * .15 and st < long_ - .1: leg += 1; var p := center() + Vector3(randf_range(-1, 1), randf_range(-.6, 1.0), randf_range(-1, 1)) * r; A.power.boom(p, randf_range(.7, 1.2), 3.0, .5); A.fx.chips(p, 6, bits, 8, Vector3.ZERO, .22); A.fx.burst(p, 10, Fx.GOLD, 15); A.kick(Vector3(randf() - .5, 0, randf() - .5) * .22); A.sfx.at(pos, "pop", .85, .8 + leg * .06, .05, .02)

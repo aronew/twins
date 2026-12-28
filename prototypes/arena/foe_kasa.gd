@@ -150,7 +150,7 @@ func _get_up(_dt: float) -> void:
 	if leg == 0 and st > .18: leg = 1; _blow_back(8); A.fx.ring(pos, 4.0, Fx.WHITE, .3); A.fx.ghost(rig, Color(.55, .95, .85), .3); A.sfx.at(pos, "draw", .8, 1.3)
 	if st > .38: watch = facing; _over(.45)
 func _burst(_dt: float) -> void:
-	if leg == 0: leg = 1; A.sfx.at(pos, "roar", .7, 1.9); A.sfx.at(pos, "draw", 1.0, .6)
+	if leg == 0: leg = 1; A.sfx.at(pos, "kasa", .8, 1.0); A.sfx.at(pos, "draw", 1.0, .6)
 	if leg == 1 and st > .5: leg = 2; _blow_back(13); A.fx.ring(pos, 9, Body.JADE.lightened(.4), .5); A.fx.ring(pos, 5, Fx.WHITE, .35); A.fx.chips(center(), 34, Body.JADE.lightened(.2), 12, Vector3.ZERO, .16); A.punch = 1.2; A.kick(Vector3(.2, 0, .3)); A.rumble(.8, .3); A.shots.theirs.clear(); A.sfx.at(pos, "swing3", 1.0, .6)
 	if st > 1.05: order = 0; _over(.3)
 ## He sinks down out of the wind like a leaf, and lifts his head.

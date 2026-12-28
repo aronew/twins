@@ -187,12 +187,12 @@ func _fall_over() -> void:
 	beaten = false; both = 0; took = 0; _shut(); for i in 2: rig.aims[i] = null; rig.hot[i] = 0.0
 	A.fx.drop(warned); warned = []; rig.whip = 0; _begin_("fallen"); quiet = 5.2; A.shots.theirs.clear(); A.sfx.at(pos, "crack", 1.1, .6); A.sfx.at(pos, "finish", .9, .8); A.slow_t = .30; A.punch = 1.8; A.kick(Vector3(.2, 0, .4)); A.rumble(1, .4); A.impact(rig.core_at(), Fx.GOLD); A.fx.ring(pos, 7.0, Fx.GOLD, .5); A.fx.burst(rig.core_at(), 40, Fx.GOLD, 20, facing, .09); A.fx.puff(pos, 24, Color(.80, .72, .92), 9); A.score(4); A.did("topple", pos); if A.mode != "test": A.hud.say("It is down", "All of it is soft now" if not A.met.has("tempest_down") else ""); A.met["tempest_down"] = true
 func _get_up(_dt: float) -> void:
-	if leg == 0: leg = 1; A.sfx.at(pos, "roar", .7, 1.25)
+	if leg == 0: leg = 1; A.sfx.at(pos, "tempest", .7, 1.15)
 	if leg == 1 and st > .5: leg = 2; _blow_back(9); A.fx.ring(pos, 7.0, Fx.WHITE, .4)
 	if st > .9: _over(.5)
 
 func _burst(_dt: float) -> void:
-	if leg == 0 and st > .30: leg = 1; A.sfx.at(pos, "roar", 1.1)
+	if leg == 0 and st > .30: leg = 1; A.sfx.at(pos, "tempest", 1.1)
 	if leg <= 1: shake = .1
 	if leg == 1 and st > 1.0:
 		leg = 2; rig.bare(true); _throw_plates(); _blow_back(14); _raise_stones(); A.slow_t = .30; A.impact(center(), ICY); A.punch = 2.0; A.kick(Vector3(.3, 0, .5)); A.rumble(1, .5); A.roll = .04; A.shots.theirs.clear(); A.sfx.at(pos, "nova", 1.0, .9); A.sfx.at(pos, "crack", 1.2, .7)
@@ -200,7 +200,7 @@ func _burst(_dt: float) -> void:
 	if st > 2.3: _say("stones", "Dash through the gaps", "Or smash a crystal: the pieces hit the beast"); order = 0; _over(.5)
 func _gather(_dt: float) -> void:
 	if leg == 0: leg = 1; _open_up(1.6)
-	if leg == 1 and st > 1.4: leg = 2; _raise_stones(); A.sfx.at(pos, "roar", .8, 1.2); A.fx.ring(pos, 9, ICY, .5); A.punch = 1.0
+	if leg == 1 and st > 1.4: leg = 2; _raise_stones(); A.sfx.at(pos, "tempest", .8, 1.1); A.fx.ring(pos, 9, ICY, .5); A.punch = 1.0
 	if st > 2.0: _over(.6)
 func _raise_stones() -> void: wide = 1.5; quiet = 1.6; lost = 0; for c: Node3D in stones: c.on = true; c.hp = c.full; c.visible = true; c.age = 0
 
@@ -224,14 +224,14 @@ func _arrive(dt: float) -> void:
 		pos.y = 30.0 * (1 - pow(clampf((st - .35) / .40, 0, 1), 1.4)); var d := _kit() - seat; if st > .5 and d.length() < 5.0 and A.kit.state == A.kit.FREE: A.kit.vel = d.normalized() * 10 if d.length() > .1 else Vector3.BACK * 10; A.kit.slid = .1
 		if st > .75: leg = 2; pos.y = 0; rig.plant(); rig.squash(.9); if not idle: A.kit.safe = maxf(A.kit.safe, .4); _thump(seat, 4.6, 1.6, false); A.impact(seat + Vector3(0, 1, 0), Color(.60, .12, .50))
 	_look(_kit(), dt, 1.0)
-	if leg == 2 and st > 1.35: leg = 3; A.sfx.at(pos, "roar", 1.2); A.rumble(.8, .9)
+	if leg == 2 and st > 1.35: leg = 3; A.sfx.at(pos, "tempest", 1.2); A.rumble(.8, .9)
 	if leg == 3: A.lines = maxf(A.lines, .5); A.line_at = pos + Vector3(0, 3.2, 0); if fmod(st, .14) < dt: A.kick(Vector3(randf() - .5, 0, randf() - .5) * .22)
 	if st > 2.9: cool = .5; _begin_("walk")
 
 func _die_now() -> void:
 	if act == "dying": return
 	_shut(); A.fx.drop(warned); warned = []; for i in 2: rig.aims[i] = null; rig.hot[i] = 0.0
-	_begin_("dying"); A.shots.theirs.clear(); A.slow_t = .5; A.freeze(.1, true); A.sfx.at(pos, "roar", 1.1, .8); A.sfx.at(pos, "finish", 1.0, .9); A.impact(rig.core_at(), Fx.GOLD); A.kit.safe = maxf(A.kit.safe, 4.0)
+	_begin_("dying"); A.shots.theirs.clear(); A.slow_t = .5; A.freeze(.1, true); A.sfx.at(pos, "tempest", 1.1, .8); A.sfx.at(pos, "finish", 1.0, .9); A.impact(rig.core_at(), Fx.GOLD); A.kit.safe = maxf(A.kit.safe, 4.0)
 	for c: Node3D in stones: if c.on: _smash(c, c.pos - pos, false)
 func _dying(_dt: float) -> void:
 	shake = .2; if st > leg * .17 and st < 1.9: leg += 1; var p := center() + Vector3(randf_range(-2.6, 2.6), randf_range(-1.4, 2.0), randf_range(-1.6, 2.6)); A.power.boom(p, randf_range(1.0, 1.6), 3.0, .5); A.fx.chips(p, 8, Body.TEAL if not angry else Body.PLUM2, 9, Vector3.ZERO, .26); A.fx.burst(p, 12, Fx.GOLD, 16); A.kick(Vector3(randf() - .5, 0, randf() - .5) * .3); A.sfx.at(pos, "pop", .9, .7 + leg * .05, .05, .02)

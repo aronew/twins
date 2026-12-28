@@ -19,7 +19,8 @@ LOUD = dict(shot=.30, shot2=.22, loaded=.40, hit=.24, hitbig=.36, hard=.27, cros
             step=.09, land=.20, leap=.20, warn=.50, foe=.21, pop=.42, popbig=.62, splat=.17, daze=.20, crack=.62, clang=.44, hurt=.80, near=.22, slam=.72, boom=.44,
             kick=.44, gem=.13, draw=.24, finish=.92, charge=.42, hurl=.55, nova=1.05, meteor=.90, wave=.62, full=.26, fall=.24, slice=.34, mark=.15, twin=1.05,
             slip=.42, dig=.24, tick=.16, snap=.50, stepstone=.10, stepwood=.10,
-            clap=.42, long=.46, hum=.21, stone=.25, tock=.20, lob=.28, beam=.16, disc=.25, catch=.22, zap=.24, splash=.30, bloom=.20, ray=.30, zip=.26, bounce=.26, bolt=.32)
+            clap=.42, long=.46, hum=.21, stone=.25, tock=.20, lob=.28, beam=.16, disc=.25, catch=.22, zap=.24, splash=.30, bloom=.20, ray=.30, zip=.26, bounce=.26, bolt=.32,
+            bramble=.60, bramble2=.36, kasa=.46, tatsu=.56, tatsu2=.32, tempest=.56, vesper=.46, aurelion=.60, growl=.28, bell=.32, toll=.46, strike=.60, laser=.56, sweep=.50)
 
 
 def raw(name):
@@ -215,11 +216,29 @@ S["bounce"] = [low(mix((F(T(a, p), 24, 110), .60), (F(T(b, 2), 26, 50), .55), (F
 # --- a reed lets an arrow go: a string, and air
 S["bolt"] = [low(mix((T(a, before=6, long=130), .90), (high(F(T("swingb0", p), 80, 170), 260), .40), (thump(220, 90, 60), .11)), 6200) for a, p in (("bolt0", 2), ("bolt1", 0), ("bolt2", 3), ("bolt3", 1))]
 
+# --- voices. Every guard and every boss has its own: you know who it is with your eyes shut
+S["bramble"] = [crisp(low(mix((F(T(a, p), 1150, 800), .90), (F(T(b, -4), 200, 500), .28), (thump(120, 44, 220, 2.2), .20)), 6500), .5, 1200) for a, p, b in (("bramble1", 0, "slam2"), ("bramble3", 0, "slam1"), ("bramble2", -2, "slam3"))]
+S["bramble2"] = [crisp(low(F(T(a, p), 330, 330), 5500), .5, 1200) for a, p in (("bramblegrunt0", -2), ("bramblegrunt1", -1), ("bramblegrunt3", -1), ("bramblegrunt2", -5))]
+S["kasa"] = [low(mix((F(T(a, 0, before=760), 720, 420), .75), (F(T(a, -12, before=1200), 1080, 420), .38), (F(T("hurl0", 2, before=200), 260, 500), .32, 420)), 5200) for a in ("kasa0", "kasa1", "kasa2", "kasa3")]
+S["tatsu"] = [crisp(low(mix((F(T(a, p), 950, 750), .90), (F(T("hurl2", -3), 260, 420), .20)), 6500), .6, 1400) for a, p in (("tatsu0", 0), ("tatsu1", -1), ("tatsu2", 0), ("tatsu3", 1))]
+S["tatsu2"] = [low(F(T(a, p), 260, 340), 3600) for a, p in (("tatsusnarl0", -4), ("tatsusnarl1", -2), ("tatsusnarl2", -3), ("tatsusnarl3", -3))]
+S["tempest"] = [low(mix((F(T(a, p), 1250, 800), .90), (F(T(b, -5), 300, 800), .30), (thump(110, 40, 260, 2.4), .20)), 6500) for a, p, b in (("tempest0", -1, "strike0"), ("tempest1", 0, "strike2"), ("tempest3", 0, "strike3"), ("tempest2", -2, "strike0"))]
+S["vesper"] = [low(mix((F(T(a, p), 1050, 800), .85), (F(T(a, p + 12), 900, 600), .42, 60), (F(T(b, 0, before=8), 300, 1400), .42)), 6000) for a, p, b in (("vesper0", 0, "toll2"), ("vesper1", -2, "toll3"), ("vesper2", 2, "toll1"), ("vesper3", 3, "toll2"))]
+S["aurelion"] = [crisp(low(mix((F(T(a, p), 900, 800), .90), (F(T(b, -7, before=8), 400, 1500), .30), (thump(105, 38, 300, 2.6), .20)), 6500), .5, 1200) for a, p, b in (("aurelion0", 0, "toll2"), ("aurelion2", 0, "toll3"), ("aurelion3", 0, "toll1"), ("aurelion1", 2, "toll2"))]
+S["growl"] = [low(F(T(a, p), 380, 320), 4500) for a, p in (("growl0", -1), ("growl1", -2), ("growl2", -1), ("growl3", 0))]
+
+# --- bells, lightning and light
+S["bell"] = [low(mix((F(T(a, p, before=4), 90, 1000), .85), (F(T(b, -9), 20, 260), .16)), 7000) for a, p, b in (("toll1", 8, "bell0"), ("toll3", 8, "bell2"), ("toll2", 6, "bell0"))]
+S["toll"] = [low(mix((F(T(a, p, before=6), 260, 2100), .85), (F(T(a, p - 12, before=12), 200, 1500), .30), (thump(150, 70, 80), .12)), 5500) for a, p in (("toll2", -5), ("toll3", -3), ("toll1", -3))]
+S["strike"] = [low(mix((F(T(a), 230, 700), .85), (T(b, before=4, long=120), .40), (thump(170, 44, 160, 2.4), .30)), 8000) for a, b in (("strike0", "crack1"), ("strike2", "crack2"), ("strike3", "crack3"), ("strike1", "crack1"))]
+S["laser"] = [low(mix((F(T(a), 1000, 620), .85), (thump(140, 40, 260, 2.4), .26)), 6500) for a in ("laser0", "laser1", "laser3")]
+S["sweep"] = [low(mix((T(a, before=b, long=760), .85), (F(T("hurl0", -5, before=120), 260, 420), .45)), 6500) for a, b in (("sweep1", 260), ("sweep2", 220), ("sweep3", 300), ("sweep0", 220))]
+
 # what is heard all the time leaves the deepest notes to the big moments
 for k in ("shot", "hard", "cross", "step", "splat", "near", "stone", "tock", "beam", "disc", "zap", "bounce", "catch"): S[k] = [high(x, 115) for x in S[k]]
 S["hit"] = [high(x, 150) for x in S["hit"]]
 for k in ("cut", "launch", "slice"): S[k] = [low(x, 6000, 1) for x in S[k]]   # a blade has an edge, but it does not hiss
-for k in ("pop", "boom", "kick", "hurt", "snap", "cut", "clang", "land", "daze", "hitbig", "loaded", "slam", "popbig", "clap", "long", "lob", "bolt", "splash"): S[k] = [lean(x, .62) for x in S[k]]
+for k in ("pop", "boom", "kick", "hurt", "snap", "cut", "clang", "land", "daze", "hitbig", "loaded", "slam", "popbig", "sweep", "strike", "clap", "long", "lob", "bolt", "splash"): S[k] = [lean(x, .62) for x in S[k]]
 
 
 def one(job):
