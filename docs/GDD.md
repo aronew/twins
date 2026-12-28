@@ -645,24 +645,28 @@ Story comes in small pieces: a line from Echo mid-fight, gossip at the noodle st
 
 **A twist worth keeping in reserve:** your first win swaps them. Echo comes back, Kit is the one who fades, and you play on as Echo with a different dash and the night running backwards. It pays off the title and gives people a reason to keep going.
 
-### The music *(built: a finished track for Amber Meadow, a first pass for the rest)*
+### The music *(built: finished tracks for home and every place, a first pass for guards and bosses)*
 
 One tune runs through the whole game. It is Kit's, and it has only five notes, so it can be sung against itself. **When Echo appears, Echo's voice joins in with the same tune, two or three beats behind.** When Echo fades, so does the voice. You hear the hook of the game, not only see it.
 
 | Where | How it sounds |
 |---|---|
-| Home | Slow and warm: a Japanese harp, soft chords and a flute |
+| Home | Slow and warm: plucked strings, soft chords, a light beat and a flute |
 | Amber Meadow | Fast, bright electronic music. Between fights you hear its chords and melody over wind and birds. The drums and the bass come in when a fight starts |
-| Crimson Ruins, Runestone Court, Lantern Wharf | One piece each. Light while you explore. The full band comes in when a fight starts |
+| Crimson Ruins | Fast, with big Japanese drums, plucked strings and a bold flute melody |
+| Runestone Court | A bit slower: a bouncing bass, crystal bells and a mysterious melody |
+| Lantern Wharf | Fast but gentle: a winter night with a music box and warm chords |
 | The three guards | One piece they share |
 | Tempest, Vesper, Aurelion | One piece each. A second layer comes in when they get angry |
 | Winning and losing | A short ending for each |
 
 It sounds far away while the game is paused or you pick a card, sinks when you dodge at the last moment or get hurt, and makes room for the biggest blows. Music has its own volume.
 
-In Amber Meadow, Echo does not sing the tune yet. While Echo is out, you hear the track's own melody again, a moment later, left and right in turn.
+In the finished tracks, Echo does not sing the tune yet. While Echo is out, you hear the track's own melody again, a moment later, left and right in turn.
 
-**All but Amber Meadow was written with code and checked by measuring:** loudness, balance, clashing notes, and loops without a seam. Nobody has judged it by ear yet, so that comes next. A composer can replace it piece by piece and keep the layers.
+**Every place also sounds like itself under the music:** wind and birds, water, rain, distant bells. It is loudest when nothing else is going on.
+
+**The music for guards, bosses, winning and losing was written with code.** Real tracks replace it next. A composer can replace it piece by piece and keep the layers.
 
 ### The sounds *(built for the first fight)*
 
@@ -675,7 +679,7 @@ The first version had one burst of static for every bullet that hit. You hated i
 - **You always hear danger.** Warnings and your own pain push the rest aside.
 - **You can hear where things are:** left, right, near and far.
 
-The first fight comes first. The guns, enemies, bosses and islands of later levels get the same treatment once this one sounds right.
+The first fight came first, and it sounds right, so the rest follows in three steps: the places, then the special guns, cards and rides, then the guards and bosses. The places are done. You hear grass, stone or planks under Kit's feet.
 
 ### The islands are alive
 
@@ -724,9 +728,9 @@ Simple shapes, finished motion: [`prototypes/arena`](../prototypes/arena/README.
 - The game was silent apart from its sound effects. Now it has music that knows where you are, whether you fight, and whether Echo is there.
 - The final boss was going to be the Sunkeeper, a guardian that drank the sun. You sent Aurelion, the Prism Sovereign, and he is much better: he is the reason for the storm, so beating him is the end of the story and not only of the run.
 
-- The sounds of the first fight were made from simple tones. Now they are real sounds with several takes each, and the first level has a finished track.
+- The sounds of the first fight were made from simple tones. Now they are real sounds with several takes each, and home and every place have finished tracks.
 
-**What stands in for something better:** the sounds and the music after the first level, and all the art.
+**What stands in for something better:** the sounds of special guns, guards and bosses, the music of guards and bosses, and all the art.
 
 **Still to decide by playing:** which styles to keep. Six was right for trying, and probably too many to finish.
 

@@ -6,9 +6,9 @@ extends Node
 
 const PLACES := {0: "meadow", 1: "ruins", 2: "home", 3: "court", 4: "wharf"}      # by the look of the level
 const FIGHTS := {"bramble": "guard", "kasa": "guard", "tatsu": "guard", "tempest": "tempest", "vesper": "vesper", "aurelion": "aurelion"}
-const AIR := {0: "air0"}                                                                      # wind and birds, under the music, also by the look of the level
-const LAYERS := {"home": "ae", "won": "a", "lost": "a", "air0": "a"}                             # all the others have a, b and e
-const LONG := {"home": 1971200, "meadow": 3984565, "air0": 1146600, "ruins": 2457600, "court": 2016000, "wharf": 1971200, "guard": 2116800, "tempest": 2016000, "vesper": 2195200, "aurelion": 2173248}   # samples, 44100 a second
+const AIR := {0: "air0", 1: "air1", 2: "air2", 3: "air3", 4: "air4", 5: "air5", 6: "air6"}       # the place itself: wind, birds, water, rain. Under the music, also by the look of the level
+const LAYERS := {"home": "ae", "won": "a", "lost": "a", "air0": "a", "air1": "a", "air2": "a", "air3": "a", "air4": "a", "air5": "a", "air6": "a"}                             # all the others have a, b and e
+const LONG := {"home": 3763200, "meadow": 3984565, "ruins": 3892966, "court": 3386880, "wharf": 3938233, "air0": 1146600, "air1": 1146600, "air2": 1146600, "air3": 1146600, "air4": 1146600, "air5": 1146600, "air6": 1146600, "guard": 2116800, "tempest": 2016000, "vesper": 2195200, "aurelion": 2173248}   # samples, 44100 a second
 const LOUD := {"a": 1.0, "b": 1.0, "e": .95}; const UNDER := 0.70; const BREEZE := .5                      # so that in a fight the hits are louder than the music
 var A; var web: JavaScriptObject; var bus := -1; var cur := ""; var on := {}; var wait := 0.0; var was_down := false; var said := {}; var soft: AudioEffectLowPassFilter; var hush := 0.0; var under := 0.0; var air := ""
 

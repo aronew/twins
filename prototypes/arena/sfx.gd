@@ -4,12 +4,12 @@ extends Node
 ## What has no file yet, the guns, bosses and islands of later levels, is still made from maths when the game starts.
 
 const RATE := 22050; const T := preload("res://tune.gd")
-const REAL := ["boom", "charge", "clang", "crack", "cross", "cut", "dash", "daze", "dig", "draw", "echo", "fall", "finish", "foe", "full", "gem", "hard", "hit", "hitbig", "hurl", "hurt", "kick", "land", "launch", "leap", "loaded", "mark", "meteor", "near", "nova", "pop", "popbig", "shot", "shot2", "slam", "slice", "slip", "snap", "splat", "step", "swap", "swing", "swing3", "tick", "twin", "warn", "wave"]
+const REAL := ["boom", "charge", "clang", "crack", "cross", "cut", "dash", "daze", "dig", "draw", "echo", "fall", "finish", "foe", "full", "gem", "hard", "hit", "hitbig", "hurl", "hurt", "kick", "land", "launch", "leap", "loaded", "mark", "meteor", "near", "nova", "pop", "popbig", "shot", "shot2", "slam", "slice", "slip", "snap", "splat", "step", "stepstone", "stepwood", "swap", "swing", "swing3", "tick", "twin", "warn", "wave"]
 static var takes := {}; static var bank := {}; static var todo := {}; static var fetch: Array = []   # fetched and made one per frame behind the start screen, or the moment one is needed
 
-const SMALL := ["shot", "shot2", "hit", "hard", "foe", "splat", "pop", "boom", "cross", "tick", "gem", "near", "step", "hum", "stone", "tock", "beam"]   # heard all the time: these step back for anything that matters
+const SMALL := ["shot", "shot2", "hit", "hard", "foe", "splat", "pop", "boom", "cross", "tick", "gem", "near", "step", "stepstone", "stepwood", "hum", "stone", "tock", "beam"]   # heard all the time: these step back for anything that matters
 const FIRST := ["warn", "hurt", "nova", "twin", "finish", "slip", "snap", "crack", "roar", "charge", "hurl", "meteor", "full"]                            # these always get a voice
-const MOST := {"shot": 4, "shot2": 3, "hit": 4, "pop": 4, "splat": 2, "gem": 3, "step": 2, "boom": 3}                                                      # how many of one kind at once; 3 for the others
+const MOST := {"shot": 4, "shot2": 3, "hit": 4, "pop": 4, "splat": 2, "gem": 3, "step": 2, "stepstone": 2, "stepwood": 2, "boom": 3}                                                      # how many of one kind at once; 3 for the others
 const TUNED := ["gem", "mark", "tick", "full"]                                                                                                          # these play tunes, so their pitch is kept exactly
 # how far the music steps back for a big moment, for how long, and how slowly it returns. The ball in the air is the quiet before the blow
 const DIP := {"hurt": [.55, .10, .50], "charge": [.45, .55, .5], "hurl": [.88, .40, .30], "nova": [.60, .45, 1.3], "twin": [.65, .45, 1.2], "finish": [.35, .15, .60], "meteor": [.35, .12, .60], "slam": [.18, .05, .30], "crack": [.22, .06, .35], "snap": [.35, .12, .50], "popbig": [.28, .08, .40], "launch": [.15, .04, .25], "warn": [.14, .12, .30]}

@@ -72,7 +72,7 @@ If a computer can't keep up, the glow, the lens effects, the brush strokes on th
 
 ## Sound
 
-The first fight has real sounds: guns, bullet hits, the sword, dashes, steps on grass, enemies, the super, and the wind and birds of the meadow. The guns, enemies and bosses of later levels still have stand-ins made from maths.
+The first fight has real sounds: guns, bullet hits, the sword, dashes, steps, enemies and the super. Every place has its own wind, birds or water, and its own floor under Kit's feet. The special guns, guards and bosses still have stand-ins made from maths.
 
 - **Several takes of each.** The same one never comes twice in a row. A sound is built in layers: something sharp to start it, a body with weight, and a tail.
 - **Small sounds make room.** In a long burst the hits get softer. Shots and hits also step back for a moment after a warning, after you get hurt, and after a big blow. The music does the same.
@@ -93,13 +93,19 @@ Every piece has layers of exactly the same length that run side by side. `a` alw
 
 In a browser, the page plays the music itself (`web/shell.html`), because the game's own mixer would crackle there. `web/build.sh` turns the files into mp3 for that.
 
-Amber Meadow is a finished track, taken apart into layers. In a fight, `a` and `b` together are that track exactly. To cut it again, or to use another track, take it apart with Demucs and then name its speed and how many bars to loop:
+Home and the four places have finished tracks, taken apart into layers. In a fight, `a` and `b` together are that track exactly. To cut it again, or to use another track, take it apart with Demucs and then name its speed and how many bars to loop:
 
 ```bash
 python music/make/layers.py track.wav separated/htdemucs/track meadow 170 64 music
 ```
 
-All the other music is written by code. To change it, edit `music/make/compose.py` and render one piece, or all of them:
+The sound of the places themselves (`air0` to `air6`) is mixed from the longer takes in `sounds/make/takes`:
+
+```bash
+python music/make/air.py sounds/make/takes music 1 2 3
+```
+
+The music for guards, bosses, winning and losing is written by code. To change it, edit `music/make/compose.py` and render one piece, or all of them:
 
 ```bash
 python music/make/compose.py tempest

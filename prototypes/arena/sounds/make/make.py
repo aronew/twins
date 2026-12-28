@@ -18,7 +18,7 @@ _got = {}; used = set()
 LOUD = dict(shot=.30, shot2=.22, loaded=.40, hit=.24, hitbig=.36, hard=.27, cross=.21, swing=.24, swing3=.34, cut=.44, launch=.62, dash=.28, echo=.22, swap=.28,
             step=.09, land=.20, leap=.20, warn=.50, foe=.21, pop=.42, popbig=.62, splat=.17, daze=.20, crack=.62, clang=.44, hurt=.80, near=.22, slam=.72, boom=.44,
             kick=.44, gem=.13, draw=.24, finish=.92, charge=.42, hurl=.55, nova=1.05, meteor=.90, wave=.62, full=.26, fall=.24, slice=.34, mark=.15, twin=1.05,
-            slip=.42, dig=.24, tick=.16, snap=.50)
+            slip=.42, dig=.24, tick=.16, snap=.50, stepstone=.10, stepwood=.10)
 
 
 def raw(name):
@@ -129,6 +129,8 @@ S["clang"] = [low(mix((F(T(a), 50, 190), .7), (F(T(b, 3), 40, 80), .6), (thump(2
 # --- moving
 S["dash"] = [low(mix((F(T(a), 110, 210), .8), (T(b, before=16, long=130), .45), (F(T("leap2", -4), 60, 90), .30)), 9000) for a, b in (("dash0", "dashb1"), ("dash2", "dashb0"), ("dash3", "dashb2"), ("dash1", "dashb1"))]
 S["step"] = [low(F(T(a, p, before=14), 40, 90), 5000) for a, p in (("step3", 0), ("step0", 0), ("step1", 0), ("stepb1", 0), ("stepb0", 0), ("step3", -2), ("step0", 2))]
+S["stepstone"] = [low(F(T(a, p, before=6), 45, 80), 4200) for a, p in (("stepstone1", 0), ("stepstone2", 0), ("stepstone3", 0), ("stepstone0", 0), ("stepstone2", 2), ("stepstone1", -2))]
+S["stepwood"] = [low(F(T(a, p, before=8), 60, 90), 4200) for a, p in (("stepwood0", 0), ("stepwood1", 0), ("stepwood2", 0), ("stepwood3", 0), ("stepwood1", 2), ("stepwood3", -2))]
 S["land"] = [low(mix((T(a, before=12, long=170), .8), (thump(150, 55, 80), .25), (T("step0", before=6, long=160), .25)), 6000) for a in ("land1", "land2", "land0")]
 S["leap"] = [low(mix((T(a, before=30, long=230), .8), (thump(170, 80, 50), .16)), 8000) for a in ("leap0", "leap2", "leap3")]
 S["fall"] = [low(F(T(a, before=110), 260, 380), 6000) for a in ("falling1", "falling2")]

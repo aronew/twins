@@ -571,12 +571,12 @@ func _tatsu() -> void:
 
 ## The music: every piece is there, its layers fit together, and the right one plays.
 func _music() -> void:
-	print("Music"); fresh(); var M = A.music; var want: Array = M.PLACES.values() + M.FIGHTS.values(); var there := true; var same := true
+	print("Music"); fresh(); var M = A.music; var want: Array = M.PLACES.values() + M.FIGHTS.values() + M.AIR.values(); var there := true; var same := true
 	for id: String in want + ["won", "lost"]:
 		for k in M.layers(id):
 			if not ResourceLoader.exists("res://music/%s_%s.ogg" % [id, k]): there = false; continue
 			if M.LONG.has(id) and absf(M._stream(id, k).get_length() - M.LONG[id] / 44100.0) > .0006: same = false; print("     ", id, k, " ", M._stream(id, k).get_length(), " ", M.LONG[id] / 44100.0)
-	check("every piece is there", there); check("  and its layers have exactly the same length", same)
+	check("every piece is there", there); check("  and its layers have exactly the same length", same); check("every place has wind, water or birds of its own", range(7).all(func(i: int) -> bool: return M.AIR.has(i)))
 	var listen := func(sec: float) -> void: for i in roundi(sec * 60): M.tick(1.0 / 60)
 	listen.call(.5); check("silence while testing moves", M.cur == "" and M.on.is_empty(), M.cur)
 	run_(); A.run_.jump(1); listen = func(sec: float) -> void: for i in roundi(sec * 60): A.music.tick(1.0 / 60)
@@ -584,7 +584,7 @@ func _music() -> void:
 	check("  Echo's voice waits for Echo", M.on[here].vol.e == 0.0); A.kit.charges = 3; go(.05, {"dash_p": 1, "move": Vector3.RIGHT}); listen.call(.15); check("  and is there at once", A.echo.on and M.on[here].vol.e == 1.0, M.on[here].vol)
 	await until(func() -> bool: return mow(), 30); listen.call(3.0); check("  after the fight it is calm again", M.on[here].vol.b == 0.0 and M.on[here].vol.a == 1.0, M.on[here].vol)
 	A.cards.close(); listen.call(.5); var loud_: float = AudioServer.get_bus_volume_linear(M.bus); A.paused = true; listen.call(.5); check("a pause sounds far away", M.soft.cutoff_hz < 2000 and AudioServer.get_bus_volume_linear(M.bus) < loud_, M.soft.cutoff_hz); A.paused = false; T.v.music = 0.0; listen.call(.5); check("the slider can turn it off", AudioServer.get_bus_volume_linear(M.bus) < .001 and M.soft.cutoff_hz > 19000); T.v.music = .7
-	var b := await keeper_(1); M = A.music; listen.call(.2); check("a guard has its own music, at once", M.cur == "guard" and M.on.guard.gain == 1.0, M.cur); check("  calm at first", M.on.guard.vol.b == 0.0); b.angry = true; listen.call(.6); check("  and more of it when it is angry", M.on.guard.vol.b == 1.0); b.hurt(99999, "nova", b.pos, "bowl"); listen.call(.5); check("  it stops when the guard falls", M.cur == "" and M.on.is_empty(), M.on.keys()); await until(func() -> bool: return b.gone, 4); listen.call(1.0); check("  a short song for winning", M.on.is_empty() and M.get_children().size() >= 1, M.get_children().size()); listen.call(6.0); check("  and the place goes on", M.cur == M.PLACES[A.world.look], M.cur)
+	var b := await keeper_(1); M = A.music; listen.call(.2); check("a guard has its own music, at once", M.cur == "guard" and M.on.guard.gain == 1.0, M.cur); check("  calm at first", M.on.guard.vol.b == 0.0); b.angry = true; listen.call(.6); check("  and more of it when it is angry", M.on.guard.vol.b == 1.0); b.hurt(99999, "nova", b.pos, "bowl"); listen.call(.5); check("  it stops when the guard falls", M.cur == "" and M.on.keys() == [M.air], M.on.keys()); await until(func() -> bool: return b.gone, 4); listen.call(1.0); check("  a short song for winning", M.on.keys() == [M.air] and M.get_children().size() >= 2, M.get_children().size()); listen.call(6.0); check("  and the place goes on", M.cur == M.PLACES[A.world.look], M.cur)
 	for q: Array in [[3, "tempest"], [5, "vesper"], [6, "aurelion"]]: run_(21, q[0]); A.run_.jump(A.run_.plan.nodes.size() - 1); await until(func() -> bool: A.kit.safe = 1; return is_instance_valid(A.boss), 9); A.music.tick(.1); check("%s has a piece of its own" % q[1], A.music.cur == q[1], A.music.cur)
 
 ## What you hear: real sounds, never twice the same, from where they happen, and never too much at once.
@@ -612,7 +612,11 @@ func _sound() -> void:
 	for i in 60: X.play("swing", .5, 1.0, .0, .0)
 	X.play("hurt"); check("being hurt is heard, however busy it is", X.talk.values().any(func(t: Array) -> bool: return t[0] == "hurt")); X.volume = 0.0; X.said.clear(); X.play("hurt"); check("the slider turns it off", X.said.is_empty())
 	fresh(); X = A.sfx; X.volume = .8; X.note = true; for i in 60: go(1.0 / 60, {"move": Vector3.RIGHT if i < 30 else Vector3.LEFT}); X._process(1.0 / 60)
-	var steps: int = X.said.filter(func(q: Array) -> bool: return q[0] == "step").size(); check("Kit's feet are heard", steps >= 3 and steps <= 8, steps); X.volume = 0.0
+	var steps: int = X.said.filter(func(q: Array) -> bool: return q[0] == "step").size(); check("Kit's feet are heard", steps >= 3 and steps <= 8, steps)
+	for q: Array in [[3, "stepstone"], [4, "stepwood"]]:
+		A.world.look = q[0]; X.said.clear(); for i in 60: go(1.0 / 60, {"move": Vector3.RIGHT if i < 30 else Vector3.LEFT}); X._process(1.0 / 60)
+		check("  on %s too" % ("stone" if q[0] == 3 else "planks"), X.said.any(func(w: Array) -> bool: return w[0] == q[1]) and not X.said.any(func(w: Array) -> bool: return w[0] == "step"))
+	A.world.look = 0; X.volume = 0.0
 
 ## Kit is fast, so there has to be room.
 func _room() -> void:

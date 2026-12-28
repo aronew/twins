@@ -1,6 +1,6 @@
 # Credits
 
-**Amber Meadow** (`takes/meadow.mp3`) was generated with ElevenLabs Music from a written description, through the account of the owner of this project. Demucs (MIT, © Meta Platforms) took it apart into drums, bass and the rest, and `layers.py` made the game's layers from those parts. The wind and birds (`air0_a.ogg`) are also from ElevenLabs. Before the game is sold, check that the plan allows commercial use, and tell the store that the game contains AI-generated music. Steam asks for this.
+**The tracks in `takes/`** were generated with ElevenLabs Music from written descriptions, through the account of the owner of this project. Demucs (MIT, © Meta Platforms) took them apart into drums, bass and the rest, and `layers.py` made the game's layers from those parts. The sound of the places (`air0_a.ogg` to `air6_a.ogg`) is also from ElevenLabs, mixed by `air.py`. Before the game is sold, check that the plan allows commercial use, and tell the store that the game contains AI-generated music. Steam asks for this.
 
 All the other music was written for Twins. Its drums, basses, leads and pads are made from maths. The acoustic instruments come from two free sound libraries. The libraries themselves are not in this folder, only music played with them.
 

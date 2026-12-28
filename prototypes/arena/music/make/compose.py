@@ -196,8 +196,8 @@ def lost():
     s = Song("lost", 72, 2); t = mel("A5:.5 E5:1 D5:.5 C5:.5 A4:1.5 | r:4"); x = s.play(t, SHAKU, "fr") * 1.0 + s.play([(0, 4, n, .6) for n in (45, 52, 57, 60)], STR) * .7 + s.play([(0, 1, 45, .8), (.25, 1, 52, .6), (.5, 1, 57, .6), (3, 2, 45, .7), (3, 2, 57, .5)], KOTO) * .8 + s.pad([(0, 4, n, .6) for n in (45, 52, 57)], 700, .3, 1.5) * .6
     d = s.beat_("deep", {"taiko": "X..........x...." + Z}, {"taiko": 1.0}); s.add("a", fade(s, finish(mix((s.room(x, 2.8, .45), -16), (s.room(d, 2.2, .35), -21)), -17), 2.0)); return s
 
-ALL = [home, ruins, court, wharf, guard, tempest, vesper, aurelion, won, lost]
-OLD = [meadow]   # the meadow has a finished track now, cut into layers by layers.py. This was its first piece
+ALL = [guard, tempest, vesper, aurelion, won, lost]
+OLD = [meadow, home, ruins, court, wharf]   # these have finished tracks now, cut into layers by layers.py
 if __name__ == "__main__":
     want = sys.argv[1:] or [f.__name__ for f in ALL]
     for f in ALL + OLD:

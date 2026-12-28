@@ -6,6 +6,7 @@ const T := preload("res://tune.gd"); const Hero := preload("res://hero.gd"); con
 enum {FREE, DASH, LEAP, SLAM, SPIKE, FALL, DOWN, AIR, NOVA, RIDE}
 const RISE := .17; const HURL := .50; const TOP := 3.2   # the super: seconds up, seconds until the throw, metres high
 const CUTS := ["cut0", "cut1", "cut2"]
+const UNDERFOOT := {3: "stepstone", 4: "stepwood", 5: "stepstone", 6: "stepstone"}   # by the look of the level; everywhere else there is grass
 var A   # the arena
 var rig: Node3D
 var pos := Vector3.ZERO; var vel := Vector3.ZERO; var aim := Vector3.RIGHT; var aim_at := Vector3(5, .6, 0)
@@ -437,4 +438,4 @@ func show_body(dt: float) -> void:
 	if land_t > 0 and state == FREE and not (on and rig.swing_t < .05): rig.mood = "land"
 	if A.twin_t >= 0: rig.mood = "draw"; rig.swing = ""
 	rig.animate(dt if A.twin_t < 0 else A.frame, vel if state == FREE else Vector3.ZERO, spin)
-	var foot := int(rig._walk / PI); if foot != step_n: step_n = foot; if state == FREE and pos.y < .1 and vel.length() > 2.5 and land_t <= 0 and A.world.look == 0: A.sfx.play("step", clampf(vel.length() / 8.0, .5, 1.1), 1.0, .10, .08)   # a foot comes down
+	var foot := int(rig._walk / PI); if foot != step_n: step_n = foot; if state == FREE and pos.y < .1 and vel.length() > 2.5 and land_t <= 0: A.sfx.play(UNDERFOOT.get(A.world.look, "step"), clampf(vel.length() / 8.0, .5, 1.1), 1.0, .10, .08)   # a foot comes down
