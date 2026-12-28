@@ -1,11 +1,11 @@
 extends Node3D
 ## The feel test. Plain shapes, real timing. Holds the world, the camera, time itself, the waves, and the rules everyone shares.
 
-const T := preload("res://tune.gd"); const Rig := preload("res://rig.gd"); const Fx := preload("res://fx.gd"); const Sfx := preload("res://sfx.gd")
+const T := preload("res://tune.gd"); const Rig := preload("res://rig.gd"); const Fx := preload("res://fx.gd"); const Sfx := preload("res://sfx.gd"); const Music := preload("res://music.gd")
 const Kit := preload("res://kit.gd"); const Echo := preload("res://echo.gd"); const Foe := preload("res://foe.gd"); const Shots := preload("res://shots.gd"); const Hud := preload("res://hud.gd"); const Power := preload("res://power.gd"); const Deck := preload("res://deck.gd"); const Cards := preload("res://cards.gd"); const World := preload("res://world.gd"); const Rides := preload("res://rides.gd"); const Path := preload("res://path.gd"); const Loot := preload("res://loot.gd"); const Run := preload("res://run.gd"); const Flight := preload("res://flight.gd"); const Purse := preload("res://purse.gd"); const Roost := preload("res://roost.gd"); const Armory := preload("res://armory.gd"); const Family := preload("res://family.gd")
 
 var islands: Array[PackedVector2Array] = []; var boxes: Array[Rect2] = []; var blocks: Array = []; var home := Vector3.ZERO; var world: Node3D; var rides: Node3D; var path: Node3D; var loot: Node3D; var run_: Node3D; var flight: Node3D; var roost: Node3D; var purse: RefCounted; var between := false; var promise := ""; var stick := Vector3.ZERO
-var kit: Node3D; var echo: Node3D; var shots: Node3D; var fx: Node3D; var power: Node3D; var deck: Node3D; var cards: Control; var sfx: Node; var hud: Control; var cam: Camera3D; var sun: DirectionalLight3D; var env: Environment;
+var kit: Node3D; var echo: Node3D; var shots: Node3D; var fx: Node3D; var power: Node3D; var deck: Node3D; var cards: Control; var sfx: Node; var music: Node; var hud: Control; var cam: Camera3D; var sun: DirectionalLight3D; var env: Environment;
 var foes: Array[Node3D] = []; var comebacks: Array = []
 var mode := "practice"; var style := "cross"; var styles: Array = []; var guns: Array = ["spark", "spark"]; var armory: Node3D; var fam: Node3D   # guns: Kit's, and Echo's
 var auto := true; var paused := true; var pad := false
@@ -20,7 +20,7 @@ var tapped := {}; var trig := [false, false]
 func _ready() -> void:
 	T.load_saved(); process_priority = -1; purse = Purse.new(); purse.keep = auto; purse.load_saved(); run_ = Run.new(); add_child(run_); run_.setup(self)
 	cam = Camera3D.new(); cam.fov = 15; cam.near = 5; cam.far = 180; cam.rotation_degrees.x = -30; add_child(cam); cam.current = true; _light(); world = World.new(); add_child(world); world.setup(self)
-	sfx = Sfx.new(); add_child(sfx); fx = Fx.new(); fx.cam = cam; fx.isles = outline; add_child(fx); fx.gem_got.connect(_picked)
+	sfx = Sfx.new(); add_child(sfx); music = Music.new(); add_child(music); music.setup(self); fx = Fx.new(); fx.cam = cam; fx.isles = outline; add_child(fx); fx.gem_got.connect(_picked)
 	fam = Family.new(); add_child(fam); deck = Deck.new(); deck.A = self; add_child(deck); fam.setup(self); shots = Shots.new(); shots.A = self; add_child(shots); armory = Armory.new(); armory.A = self; add_child(armory); kit = Kit.new(); add_child(kit); kit.setup(self); echo = Echo.new(); add_child(echo); echo.setup(self); power = Power.new(); add_child(power); power.setup(self); rides = Rides.new(); add_child(rides); rides.setup(self); path = Path.new(); add_child(path); path.setup(self); loot = Loot.new(); add_child(loot); loot.setup(self); flight = Flight.new(); add_child(flight); flight.setup(self); roost = Roost.new(); add_child(roost); roost.setup(self)
 	var under := CanvasLayer.new(); add_child(under); post = ColorRect.new(); post.set_anchors_preset(Control.PRESET_FULL_RECT); post.mouse_filter = Control.MOUSE_FILTER_IGNORE; var pm := ShaderMaterial.new(); pm.shader = preload("res://post.gdshader"); post.material = pm; under.add_child(post)
 	var layer := CanvasLayer.new(); layer.layer = 2; add_child(layer); hud = Hud.new(); hud.A = self; layer.add_child(hud); cards = Cards.new(); cards.A = self; layer.add_child(cards)
@@ -275,7 +275,7 @@ func may_attack(f: Node3D) -> bool:
 	return n < 3 + run_.hard() / 2 and on_screen(f.pos)
 
 func killed(f: Node3D) -> void:
-	kills += 1
+	kills += 1; if mode != "test" and f.kind in Foe.BOSSES: music.beaten()
 	if mode == "practice" and f != boss and not f.kind in Foe.BOSSES: comebacks.append([f.kind, f.home, f.turret, 1.8, f.live])
 	elif mode == "fight" and f.guard <= 0 and run_.last_one(): slow_t = .35; punch = 1.2
 
@@ -397,7 +397,7 @@ func _process(d: float) -> void:
 	sfx.volume = T.v.sound
 	purse.tick(d)
 	if _warm < 14: _warm_up(); hud.queue_redraw(); return
-	if paused: tapped.clear(); hud.queue_redraw(); return
+	if paused: tapped.clear(); hud.queue_redraw(); music.tick(d); return
 	run(minf(d, .05), read_input())
 	_ease(d)
 
@@ -411,7 +411,7 @@ func run(d: float, it: Dictionary) -> void:
 	var n := maxi(1, ceili(d * 120.0 - .01))
 	for i in n:
 		step(d / n, it); it.fire_p = false; it.blade_p = false; it.dash_p = false; it.swap_p = false; it.twin_p = false; it.nova_p = false; it.flask_p = false; it.use_p = false
-	show_all(d)
+	show_all(d); music.tick(d)
 
 func step(rt: float, it: Dictionary) -> void:
 	real += rt

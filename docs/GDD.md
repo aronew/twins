@@ -295,7 +295,7 @@ Player shots can be any colour except pink or red.
 
 ![Stepping stones over the clouds](images/stepping_stones.jpg)
 
-About four fights, then a guard. **The loop: fight, open the chest, pick a card, choose a way on.**
+About four fights, then a guard or a boss (section 10). **The loop: fight, open the chest, pick a card, choose a way on.**
 
 Levels are drawn new every time, by rules that keep the look of the mockups:
 
@@ -532,7 +532,23 @@ The blade does about 145 up close. Mixing is best: against a beetle, guns alone 
 
 ---
 
-## 10. Bosses
+## 10. Guards and bosses
+
+### The guards *(built, at the end of levels 1, 2 and 4)*
+
+![Bramble twice, Kasa and Tatsu](images/guards.jpg)
+
+Each level ends with somebody worth remembering. Guards are smaller than bosses and over in 25 to 55 seconds. Each belongs to its place, and each teaches the rule every boss keeps: **gold means hit me now.**
+
+| Guard | Who | Attacks | How you beat it |
+|---|---|---|---|
+| **Bramble, the Walking Island**, level 1 | A giant tortoise with grass and a red tree on its back | A stomp with a ring you dash over, rings of petals from its tree, and a spin that bounces off the edges of the island | Get a rock between you. It hits the rock, lands on its back, and shows a golden belly |
+| **Kasa, the Wandering Blade**, level 2 | A tall swordsman under a huge lacquer hat | A dash along a marked line, flying crescents led by diamonds you can cut, and a cut from above | He turns shots away, but can only look one way, so Echo gets him from behind. When his blade glints gold, strike back: the blades clash and his guard breaks |
+| **Tatsu, the Dragon Kite**, level 4 | A long paper dragon on a string | It swoops down a marked stripe, coils round you in a shrinking ring, and rains spirals of paper from high up | When the string glows gold, dash or cut through it. The dragon falls out of the sky |
+
+Below half health each one gets angry. Bramble does everything twice, Kasa cuts three times in a row, and the last lanterns of Tatsu break off and fly on as Paper Kites. More of the band joins in too.
+
+Beating one gives you more Light than a chest on the way, though less than a boss does.
 
 ### First boss: Tempest, the Skybreaker *(built, playable at the end of level 3)*
 
@@ -628,6 +644,22 @@ Story comes in small pieces: a line from Echo mid-fight, gossip at the noodle st
 
 **A twist worth keeping in reserve:** your first win swaps them. Echo comes back, Kit is the one who fades, and you play on as Echo with a different dash and the night running backwards. It pays off the title and gives people a reason to keep going.
 
+### The music *(built, first pass)*
+
+One tune runs through the whole game. It is Kit's, and it has only five notes, so it can be sung against itself. **When Echo appears, Echo's voice joins in with the same tune, two or three beats behind.** When Echo fades, so does the voice. You hear the hook of the game, not only see it.
+
+| Where | How it sounds |
+|---|---|
+| Home | Slow and warm: a Japanese harp, soft chords and a flute |
+| Amber Meadow, Crimson Ruins, Runestone Court, Lantern Wharf | One piece each. Light while you explore. The full band comes in when a fight starts |
+| The three guards | One piece they share |
+| Tempest, Vesper, Aurelion | One piece each. A second layer comes in when they get angry |
+| Winning and losing | A short ending for each |
+
+It sounds far away while the game is paused or you pick a card, and steps back for Twin Strike. Music has its own volume.
+
+**It was written with code and checked by measuring:** loudness, balance, clashing notes, and loops without a seam. Nobody has judged it by ear yet, so that comes next. A composer can replace it piece by piece and keep the layers.
+
 ### The islands are alive
 
 Wind crosses every island in gusts you can follow with your eyes. Plants lean away as you run past, and hardest when you dash. Birds scatter, fallen leaves whirl up, and a kill sends a ring through the grass. When a big hit freezes time, the wind freezes with it.
@@ -646,7 +678,7 @@ Two Coral Canopy scenes in Godot: one all 3D, one painted. The painted one match
 
 ### Milestone 1: Prove the feel. *Built, waiting for players*
 
-Simple shapes, finished motion: [`prototypes/arena`](../prototypes/arena/README.md). It has running, dashing, leaping, Echo, eight guns, the blade, every combo in section 5, all six fighting styles, three supers, 45 cards with six fusions, Twin Strike, twelve kinds of enemies, three bosses, a practice ground, and live sliders for the numbers in sections 4 and 5. **It now has a whole run too:** levels drawn new each time in four looks, stepping stones and three rides, chests, the giant pad, the home island with its shops, healing flasks, both kinds of money, and saving.
+Simple shapes, finished motion: [`prototypes/arena`](../prototypes/arena/README.md). It has running, dashing, leaping, Echo, eight guns, the blade, every combo in section 5, all six fighting styles, three supers, 45 cards with six fusions, Twin Strike, twelve kinds of enemies, three guards, three bosses, music for every place and boss, a practice ground, and live sliders for the numbers in sections 4 and 5. **It now has a whole run too:** levels drawn new each time in four looks, stepping stones and three rides, chests, the giant pad, the home island with its shops, healing flasks, both kinds of money, and saving.
 
 [Watch the clip](images/arena_clip.mp4), with sound. A bot plays it. It shows the pace, not how it feels in your hands.
 
@@ -671,9 +703,11 @@ Simple shapes, finished motion: [`prototypes/arena`](../prototypes/arena/README.
 - The levels got a second pass after you compared them with Windblown: a real carpet of grass, big shadows sweeping over it, light at the twins' feet, painted rock, and cliffs and trees in the haze below.
 - The first boss was going to be a stag with a shadow of its own. You wanted something large, so it became Tempest.
 - The second boss had no design at all until you sent Vesper, the Stormbell. It was built from your mockup, court and all.
+- Levels 1, 2 and 4 used to end with a huge version of a normal enemy. They got guards of their own: Bramble, Kasa and Tatsu.
+- The game was silent apart from its sound effects. Now it has music that knows where you are, whether you fight, and whether Echo is there.
 - The final boss was going to be the Sunkeeper, a guardian that drank the sun. You sent Aurelion, the Prism Sovereign, and he is much better: he is the reason for the storm, so beating him is the end of the story and not only of the run.
 
-**What stands in for something better:** all three bosses are real now, but levels 1, 2 and 4 still end with a huge version of one of the first three enemies: the Leaper, the Lantern and the Ram. They have moves of their own.
+**What stands in for something better:** the sound effects are made from simple tones and noise, and the music is a first pass that nobody has judged by ear yet.
 
 **Still to decide by playing:** which styles to keep. Six was right for trying, and probably too many to finish.
 

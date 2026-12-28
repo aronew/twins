@@ -8,7 +8,7 @@ Open this folder in Godot 4.7 and press F5. You start at home. **Stand on the co
 
 - **F** drinks your healing flask. You have one, and it fills up at home.
 - **E** buys things at home. Gems are for this run. Light is for good, and you can pay in a bit at a time.
-- **T**, or the balloon, takes you to the practice ground, where nothing can hurt you. It has one island in each of the four places. There, **B brings out the next enemy**, and that one fights back. First come twelve kinds of enemies, then the three bosses: Tempest from level 3, Vesper from level 5, and Aurelion from level 6. For him you fly to his throne, and the next B brings you back. C tries the rides, V changes the super, G changes your gun, H changes Echo's, and 1 to 6 change how Echo fights. On a run you find all of these instead.
+- **T**, or the balloon, takes you to the practice ground, where nothing can hurt you. It has one island in each of the four places. There, **B brings out the next enemy**, and that one fights back. First come twelve kinds of enemies, then the three guards (Bramble from level 1, Kasa from level 2, Tatsu from level 4), then the three bosses: Tempest from level 3, Vesper from level 5, and Aurelion from level 6. For him you fly to his throne, and the next B brings you back. C tries the rides, V changes the super, G changes your gun, H changes Echo's, and 1 to 6 change how Echo fights. On a run you find all of these instead.
 - **Esc** shows all the controls and moves.
 
 What you own is saved, both here and in the browser version.
@@ -46,6 +46,8 @@ Press Tab. The game waits while you drag the sliders, and your numbers are kept.
 | `foe_pop.gd`, `foe_mole.gd`, `foe_reed.gd`, `foe_bell.gd`, `foe_kite.gd` | The five you meet in levels 1 to 4: Pop Spore, Burrower, Reed Sniper, Bell Monk, Paper Kite |
 | `foe_jelly.gd`, `foe_hound.gd`, `foe_fist.gd`, `foe_prism.gd` | The four you meet in levels 5 and 6: Lantern Jelly, Cog Hound, Gauntlet, Prism Eye |
 | `foe_boss.gd`, `foe_part.gd` | What every boss shares: the soft core, being hit from both sides, falling over, and the pieces you can hit |
+| `foe_guard.gd` | What the three guards share: how they arrive, stagger, get angry and fall |
+| `foe_bramble.gd`, `foe_kasa.gd`, `foe_tatsu.gd`, and `bramble_body.gd`, `kasa_body.gd`, `tatsu_body.gd` | The guards of levels 1, 2 and 4: how each one fights, and its body |
 | `foe_tempest.gd`, `tempest_body.gd` | The first boss: how it fights, and its body |
 | `foe_vesper.gd`, `vesper_body.gd`, `belfry.gd` | The second boss: how it fights, its body, and what stands round its court |
 | `foe_aurelion.gd`, `aurelion_body.gd` | The final boss: how he fights, and his body |
@@ -55,6 +57,8 @@ Press Tab. The game waits while you drag the sliders, and your numbers are kept.
 | `rig.gd` | Shared body parts, and the enemies' bodies |
 | `fx.gd` | Slashes, shockwaves, sparks, blood, scars on the floor, enemies coming apart |
 | `sfx.gd`, `hud.gd` | Sounds, and screen text |
+| `music.gd`, `music/` | Which music plays when, and the music itself |
+| `music/make/` | The code that wrote and rendered the music |
 | `floor.gdshaderinc`, `ground.gdshader`, `carpet.gdshader` | The floor: where it is grass, bare earth or stone, and the blades that grow on it |
 | `yard.gdshader` | The two floors somebody built: carved purple stone, and planks with snow on them |
 | `lamp.gdshader`, `drift.gdshader` | Lantern light, and falling snow or rising light |
@@ -63,6 +67,20 @@ Press Tab. The game waits while you drag the sliders, and your numbers are kept.
 | other `*.gdshader` | The rest of the look: toon light, outlines, slashes, energy, blood, sky, clouds, glass, impact frames |
 
 The sounds are made by code as stand-ins. If a computer can't keep up, the glow, the lens effects, the brush strokes on the rock, the mist, the snow and over half of the grass switch themselves off. If that is not enough, the 3D is drawn a little coarser while text stays sharp. A slider can force the glow and lens effects on or off.
+
+## Music
+
+Every piece has layers of exactly the same length that run side by side. `a` always plays. `b` joins in a fight, or when a guard or boss is angry. `e` is Echo's voice, and you only hear it while Echo is out. `music.gd` decides what plays and how loud.
+
+In a browser, the page plays the music itself (`web/shell.html`), because the game's own mixer would crackle there. `web/build.sh` turns the files into mp3 for that.
+
+To change the music, edit `music/make/compose.py` and render one piece, or all of them:
+
+```bash
+python music/make/compose.py tempest
+```
+
+It needs numpy, scipy, pyfluidsynth, ffmpeg, FluidSynth, and two free sound libraries, named with their licences in [`music/make/CREDITS.md`](music/make/CREDITS.md). If a piece changes length, change its number in `LONG` in `music.gd` too. The checks tell you if you forget.
 
 ## Check
 

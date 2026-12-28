@@ -42,7 +42,7 @@ func _ready() -> void:
 	var t0 := Time.get_ticks_msec()
 	# parts can run side by side: -- moves, -- moves _air_and_slams _shared, or -- play dance
 	var a := OS.get_cmdline_user_args()
-	if a.is_empty() or a[0] == "moves": for part: String in a.slice(1) if a.size() > 1 else ["_moving", "_volt", "_tide", "_bloom", "_burst", "_swift", "_twin", "_fused", "_guns", "_armory", "_hands", "_hands2", "_finds", "_blade", "_combos", "_flow", "_air_and_slams", "_styles", "_echo", "_nova", "_shared", "_foes", "_cards", "_rides", "_levels", "_stones", "_purse", "_home", "_run", "_guards", "_bramble", "_kasa", "_tatsu", "_flask", "_slow", "_fields", "_room", "_flights", "_pop", "_mole", "_reed", "_bell", "_kite", "_five", "_jelly", "_hound", "_fist", "_prism", "_late", "_who", "_tempest", "_enraged", "_vesper", "_mines", "_storm", "_king", "_crown", "_apart"]: await call(part)
+	if a.is_empty() or a[0] == "moves": for part: String in a.slice(1) if a.size() > 1 else ["_moving", "_volt", "_tide", "_bloom", "_burst", "_swift", "_twin", "_fused", "_guns", "_armory", "_hands", "_hands2", "_finds", "_blade", "_combos", "_flow", "_air_and_slams", "_styles", "_echo", "_nova", "_shared", "_foes", "_cards", "_rides", "_levels", "_stones", "_purse", "_home", "_run", "_music", "_guards", "_bramble", "_kasa", "_tatsu", "_flask", "_slow", "_fields", "_room", "_flights", "_pop", "_mole", "_reed", "_bell", "_kite", "_five", "_jelly", "_hound", "_fist", "_prism", "_late", "_who", "_tempest", "_enraged", "_vesper", "_mines", "_storm", "_king", "_crown", "_apart"]: await call(part)
 	if a.is_empty() or a[0] == "play": await _soak([a[1]] if a.size() > 1 else ["cross", "dance", "bounce", "thread", "encore", "tag"])
 	if a.is_empty() or a[0] == "journey": await _journey(int(a[1]) if a.size() > 1 else 1)
 	OS.remove_logger(errors); check("no script errors", errors.n == 0, "%d, first: %s" % [errors.n, errors.first])
@@ -568,6 +568,24 @@ func _tatsu() -> void:
 	b = await keeper_(4, "storm"); await at_(b, "storm"); t0 = await until(func() -> bool: A.kit.safe = 1; return A.shots.theirs.size() > 0, 3); check("the paper storm warms up first", t0 > .6, "%.2f s" % t0); go(1.2); check("  and fills the air", A.shots.theirs.size() > 12, A.shots.theirs.size())
 	# half
 	b = await keeper_(4, "storm"); b.cool = 1; b.hp = b.full * .45; await at_(b, "burst", 2, 5); go(.2); check("below half its tail breaks off", b.rig.short == 5, b.rig.short); check("  and two kites fly on", A.foes.filter(func(f: Node3D) -> bool: return f.kind == "kite" and not f.gone).size() == 2)
+
+## The music: every piece is there, its layers fit together, and the right one plays.
+func _music() -> void:
+	print("Music"); fresh(); var M = A.music; var want: Array = M.PLACES.values() + M.FIGHTS.values(); var there := true; var same := true
+	for id: String in want + ["won", "lost"]:
+		for k in M.layers(id):
+			if not ResourceLoader.exists("res://music/%s_%s.ogg" % [id, k]): there = false; continue
+			if M.LONG.has(id) and absf(M._stream(id, k).get_length() - M.LONG[id] / 44100.0) > .0006: same = false; print("     ", id, k, " ", M._stream(id, k).get_length(), " ", M.LONG[id] / 44100.0)
+	check("every piece is there", there); check("  and its layers have exactly the same length", same)
+	var listen := func(sec: float) -> void: for i in roundi(sec * 60): M.tick(1.0 / 60)
+	listen.call(.5); check("silence while testing moves", M.cur == "" and M.on.is_empty(), M.cur)
+	run_(); A.run_.jump(1); listen = func(sec: float) -> void: for i in roundi(sec * 60): A.music.tick(1.0 / 60)
+	M = A.music; listen.call(2.0); var here: String = M.PLACES[A.world.look]; check("a level plays its own music", M.cur == here and M.on[here].vol.a == 1.0 and M.on[here].player.playing, M.cur); check("  a fight brings the drums in", A.run_.phase == "fight" and M.on[here].vol.b == 1.0, M.on[here].vol)
+	check("  Echo's voice waits for Echo", M.on[here].vol.e == 0.0); A.kit.charges = 3; go(.05, {"dash_p": 1, "move": Vector3.RIGHT}); listen.call(.15); check("  and is there at once", A.echo.on and M.on[here].vol.e == 1.0, M.on[here].vol)
+	await until(func() -> bool: return mow(), 30); listen.call(3.0); check("  after the fight it is calm again", M.on[here].vol.b == 0.0 and M.on[here].vol.a == 1.0, M.on[here].vol)
+	A.cards.close(); listen.call(.5); var loud_: float = AudioServer.get_bus_volume_linear(M.bus); A.paused = true; listen.call(.5); check("a pause sounds far away", M.soft.cutoff_hz < 2000 and AudioServer.get_bus_volume_linear(M.bus) < loud_, M.soft.cutoff_hz); A.paused = false; T.v.music = 0.0; listen.call(.5); check("the slider can turn it off", AudioServer.get_bus_volume_linear(M.bus) < .001 and M.soft.cutoff_hz > 19000); T.v.music = .7
+	var b := await keeper_(1); M = A.music; listen.call(.2); check("a guard has its own music, at once", M.cur == "guard" and M.on.guard.gain == 1.0, M.cur); check("  calm at first", M.on.guard.vol.b == 0.0); b.angry = true; listen.call(.6); check("  and more of it when it is angry", M.on.guard.vol.b == 1.0); b.hurt(99999, "nova", b.pos, "bowl"); listen.call(.5); check("  it stops when the guard falls", M.cur == "" and M.on.is_empty(), M.on.keys()); await until(func() -> bool: return b.gone, 4); listen.call(1.0); check("  a short song for winning", M.on.is_empty() and M.get_children().size() >= 1, M.get_children().size()); listen.call(6.0); check("  and the place goes on", M.cur == M.PLACES[A.world.look], M.cur)
+	for q: Array in [[3, "tempest"], [5, "vesper"], [6, "aurelion"]]: run_(21, q[0]); A.run_.jump(A.run_.plan.nodes.size() - 1); await until(func() -> bool: A.kit.safe = 1; return is_instance_valid(A.boss), 9); A.music.tick(.1); check("%s has a piece of its own" % q[1], A.music.cur == q[1], A.music.cur)
 
 ## Kit is fast, so there has to be room.
 func _room() -> void:
