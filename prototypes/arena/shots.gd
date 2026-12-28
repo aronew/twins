@@ -38,6 +38,11 @@ func strike(f: Node3D, p: Vector3, d: Vector3, dmg: float, from: Vector3, who: S
 func foe_fire(p: Vector3, d: Vector3, diamond: bool, fast := 1.0, who: Node3D = null) -> void:
 	if theirs.size() < 600: theirs.append([Vector3(p.x, .6, p.z), d * T.v.bullet * (1.2 if diamond else 1.0) * fast, 7.0, 1 if diamond else 0, 2, false, who, fast > 1.5])
 
+## One link of a Lantern Jelly's chain. They all fly the same bent path, and they know their chain, so the one in front can turn it round.
+func link(c: Dictionary, head: bool, fast: float, who: Node3D) -> void:
+	if theirs.size() < 600: theirs.append([Vector3(c.at.x, .6, c.at.z), c.dir * T.v.bullet * fast, LIFE, 1 if head else 0, 2, false, who, false, 1.30 if head else 1.0, c])
+const LIFE := 7.0
+
 ## From high up: it comes down as it flies, and only hits you once it is low.
 func rain(p: Vector3, d: Vector3, fast := 1.0, who: Node3D = null) -> void:
 	if theirs.size() < 600: theirs.append([p, d * T.v.bullet * fast, 7.0, 0, 2, false, who, false, 1.22])
@@ -80,7 +85,8 @@ func step(dt: float, foe_dt: float) -> void:
 		i -= 1
 	i = theirs.size() - 1
 	while i >= 0:
-		var e: Array = theirs[i]; e[0] += e[1] * foe_dt; e[2] -= foe_dt; var dead: bool = e[2] <= 0 or e[4] <= 0
+		var e: Array = theirs[i]; if e.size() > 9 and e[3] != 4 and LIFE - e[2] < e[9].time: e[1] = (e[1] as Vector3).rotated(Vector3.UP, e[9].bend * foe_dt)
+		e[0] += e[1] * foe_dt; e[2] -= foe_dt; var dead: bool = e[2] <= 0 or e[4] <= 0
 		if e[4] <= 0: A.fx.burst(e[0], 6, Fx.WHITE, 5)
 		if e[0].y > .6: e[0].y = maxf(.6, e[0].y - foe_dt * 9.5)
 		for w: Array in A.blocks:
@@ -108,6 +114,11 @@ func _hop(b: Array, out: Vector3) -> bool:
 func _send_back(e: Array, from: Vector3) -> void:
 	var f: Node3D = A.closest(from, 20.0); if e[7] and is_instance_valid(e[6]) and not e[6].gone: f = e[6]   # a bolt goes back to the one who fired it
 	var d: Vector3 = f.pos - e[0] if f else -e[1]; d.y = 0; e[1] = d.normalized() * (20.0 if not e[7] else 34.0); e[3] = 4; e[2] = 1.4
+	if e.size() > 9 and not e[9].cut:   # it led a chain: all of them turn round, one after the other
+		e[9].cut = true; var home: Node3D = e[6] if is_instance_valid(e[6]) and not e[6].gone else f; A.did("chain", from); A.score(2); A.sfx.play("bounce", .9, .8); A.fx.ring(e[0], 2.2, Fx.CYAN, .25)
+		for o: Array in theirs:
+			if o.size() < 10 or not is_same(o[9], e[9]) or o[3] == 4 and not is_same(o, e): continue
+			var back: Vector3 = home.pos - o[0] if home else -o[1]; back.y = 0; o[1] = back.normalized() * 19.0; o[3] = 4; o[2] = 1.4; A.fx.burst(o[0], 4, Fx.CYAN, 9, o[1].normalized(), .05)
 
 ## A blade meets a diamond: back it goes. Round ones ignore the blade.
 func cut_back(p: Vector3, dir: Vector3, reach: float) -> bool:

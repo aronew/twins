@@ -229,6 +229,7 @@ func _dash(dt: float) -> void:
 		pos = A.keep_on(was, pos, .38, false)
 
 func _slash_path() -> void:
+	A.shots.cut_line(from, pos + dir * 1.4)   # diamonds too, the moment the blade gets there
 	for f: Node3D in A.foes:
 		if f.gone or slash_hit.has(f) or f.ball.size() or f.up() and not f.light(): continue
 		if A.off_line(f.pos, from, pos) < f.r + .75:
@@ -242,7 +243,7 @@ func _slash_now() -> void:
 
 func _slash_show() -> void:
 	A.fx.line(from - dir * .8 + Vector3(0, .9, 0), pos + dir * 1.8 + Vector3(0, .9, 0), .85, Fx.CYAN, .30, 1, 1.2); A.fx.slash(pos - dir * .3, dir, "dash", 2.5, Fx.CYAN, .24); events.append(["slash", 0, dir, from, pos])
-	A.fx.scar(from + dir * .6, pos + dir * 1.4, .26, Fx.CYAN); A.shots.cut_line(from, pos)
+	A.fx.scar(from + dir * .6, pos + dir * 1.4, .26, Fx.CYAN)
 	for f: Node3D in slash_hit:   # the cuts you did not see open a moment later
 		for i in 3: A.fx.later(.05 + i * .035, func() -> void: if is_instance_valid(f) and not f.gone: var a := randf() * PI; A.fx.slit(f.center(), Vector3(cos(a), sin(a) * .8, -sin(a) * .5), 1.0 + f.r, Fx.CYAN, .12); if not f.dry: A.fx.bleed(f.center(), 2, Vector3(cos(a), 0, -sin(a)), 8))
 	if slash_hit.size(): load_up(1); A.kick(dir * .28); A.freeze(.045); A.rumble(.5, .08); A.did("slash", pos)
@@ -351,7 +352,7 @@ func _slam(dt: float) -> void:
 func _try_spike() -> bool:
 	var best: Node3D; var score := 5.5
 	for f: Node3D in A.foes:
-		if f.gone or f.pos.y < .55 or f.ball.size(): continue
+		if f.gone or f.pos.y < .55 or f.ball.size() or not f.ripe(): continue
 		var d: Vector3 = f.pos - pos; d.y = 0
 		if d.length() < score: score = d.length(); best = f
 	if not best: return false

@@ -13,8 +13,8 @@ func _ready() -> void:
 		if a[i] == "--of": part2 = a[i + 1]
 		if a[i] == "--only": first = int(a[i + 1]); last = int(a[i + 2])   # stills from this frame to that one
 	T.v = T.fresh(); A = Arena.new(); A.auto = false; add_child(A); T.v = T.fresh(); A.paused = false; A.hud.menu = false; A.hud.plain = true; A.sfx.volume = .8
-	for p: String in ["echo", "nova", "star", "wind", "ice", "combos", "slam", "meteor", "dance", "bounce", "thread", "tag", "twin", "cards", "pad", "zip", "ray", "pics", "places", "ruins", "danger", "home", "look", "launch", "stones", "chests", "guards", "row", "pop", "mole", "reed", "bell", "kite", "tempest", "enraged", "fight", "guns", "family"]:
-		if only == "" and not p in ["pics", "places", "danger", "look", "chests", "row", "guns", "family"] or only == p: seed(5); A.hud.caption = {"echo": "Echo fights", "nova": "Super", "star": "Twinstar", "wind": "Cyclone", "ice": "Crystalfall", "combos": "Gun and blade", "slam": "Slam and gun-cut", "meteor": "Meteor", "dance": "Blade Dance", "bounce": "Ricochet", "thread": "Thread", "tag": "Relay", "twin": "Twin Strike", "cards": "Pick a card", "pad": "Jump pad", "zip": "Zipline", "ruins": "Crimson Ruins", "danger": "Danger", "ray": "Sky ray", "pics": "", "places": "", "row": "", "pop": "Pop Spore", "mole": "Burrower", "reed": "Reed Sniper", "bell": "Bell Monk", "kite": "Paper Kite", "tempest": "Tempest, the Skybreaker", "enraged": "Tempest, enraged", "fight": "A real fight, played by a bot"}.get(p, ""); await call("_" + p)
+	for p: String in ["echo", "nova", "star", "wind", "ice", "combos", "slam", "meteor", "dance", "bounce", "thread", "tag", "twin", "cards", "pad", "zip", "ray", "pics", "places", "ruins", "danger", "home", "look", "launch", "stones", "chests", "guards", "row", "pop", "mole", "reed", "bell", "kite", "jelly", "hound", "fist", "prism", "tempest", "enraged", "fight", "guns", "family"]:
+		if only == "" and not p in ["pics", "places", "danger", "look", "chests", "row", "guns", "family"] or only == p: seed(5); A.hud.caption = {"echo": "Echo fights", "nova": "Super", "star": "Twinstar", "wind": "Cyclone", "ice": "Crystalfall", "combos": "Gun and blade", "slam": "Slam and gun-cut", "meteor": "Meteor", "dance": "Blade Dance", "bounce": "Ricochet", "thread": "Thread", "tag": "Relay", "twin": "Twin Strike", "cards": "Pick a card", "pad": "Jump pad", "zip": "Zipline", "ruins": "Crimson Ruins", "danger": "Danger", "ray": "Sky ray", "pics": "", "places": "", "row": "", "pop": "Pop Spore", "mole": "Burrower", "reed": "Reed Sniper", "bell": "Bell Monk", "kite": "Paper Kite", "jelly": "Lantern Jelly", "hound": "Cog Hounds", "fist": "Gauntlet", "prism": "Prism Eye", "tempest": "Tempest, the Skybreaker", "enraged": "Tempest, enraged", "fight": "A real fight, played by a bot"}.get(p, ""); await call("_" + p)
 	get_tree().quit()
 
 var look := 0
@@ -186,7 +186,7 @@ func wild(kind: String, x: float, z := 0.0, wait := 0.0) -> Node3D: var f := foe
 ## All of them side by side, from two sides.
 func _row() -> void:
 	stage("dance", Vector3(0, 0, 3.4)); T.v.zoom = 26.0; var i := 0; var list: Array = []
-	for k: String in ["pop", "reed", "bell", "mole", "kite", "beetle", "mite"]: list.append(foe(k, -5.0 + i * 2.2, -1.0 + .8 * (i % 2))); i += 1
+	for k: String in ["pop", "reed", "bell", "mole", "kite", "beetle", "mite"] if part2 != "late" else ["jelly", "hound", "hound", "fist", "prism"]: list.append(foe(k, -5.0 + i * 2.2, -1.0 + .8 * (i % 2))); i += 1
 	A._camera(0, true); await go(.8); A.kit.pos = Vector3(0, 0, -3.6); A._camera(0, true); await go(1.0); T.v.zoom = 39.0
 
 func _pop() -> void:
@@ -211,6 +211,23 @@ func _bell() -> void:
 func _kite() -> void:
 	stage("cross", Vector3(-4, 0, 1)); var f := wild("kite", 3.0, -2.0, .4); await till(4, func() -> bool: return f.state == f.WARN, {"at": f}); await go(.5, {"at": f}); await go(.3, {"dash_p": 1, "move": f.facing.cross(Vector3.UP), "at": f}); await go(.35, {"at": f}); await go(1.8, {"fire": true, "at": f, "move": Vector3(.2, 0, .3)}); await go(.12, {"dash_p": 1, "blade_p": 1, "at": f, "move": (f.pos - A.kit.pos).normalized()}); await cut(f, 3); await go(.3)
 	stage("cross", Vector3(-3, 0, 1)); f = wild("kite", 2.2, -.6, 9); foe("mite", 4.4, .2); foe("mite", 4.8, -1.4); foe("beetle", 5.6, -.4); await go(.7, {"at": f}); await go(.6, {"dash_p": 1, "blade_p": 1, "move": Vector3(f.pos.x - A.kit.pos.x, 0, f.pos.z - A.kit.pos.z).normalized(), "at": f}); await go(.6)
+
+func _jelly() -> void:
+	stage("cross", Vector3(-5, 0, 1.6)); var f := wild("jelly", 4.0, -1.4, .2); foe("mite", 5.6, -.2); foe("beetle", 5.9, -2.4); foe("mite", 3.6, -3.4); await till(4, func() -> bool: return A.shots.theirs.size() >= 15, {"at": f, "move": Vector3(.1, 0, .3)}); if A.shots.theirs.is_empty(): return
+	var e: Array = A.shots.theirs.filter(func(o: Array) -> bool: return o[3] == 1)[0]; var d: Vector3 = e[0] + e[1] * .1 - A.kit.pos; d.y = 0; await go(.25, {"dash_p": 1, "blade_p": 1, "move": d.normalized(), "at": e[0]}); await go(1.1, {"at": f}); await go(.13, {"dash_p": 1, "blade_p": 1, "move": (f.pos - A.kit.pos).normalized(), "at": f}); await cut(f, 3); await go(.8)
+
+func _hound() -> void:
+	stage("cross", Vector3(0, 0, 1)); var f := wild("hound", 5.6, -.8, .6); var g := wild("hound", -4.6, -1.6, .6); await till(5, func() -> bool: return f.state == f.WARN or g.state == g.WARN, {"at": f}); await go(.76, {"at": f}); await go(.30, {"dash_p": 1, "move": f.facing.cross(Vector3.UP), "at": f}); await go(.30, {"at": f})
+	await go(.13, {"dash_p": 1, "blade_p": 1, "move": (f.pos - A.kit.pos).normalized(), "at": f}); await cut(f, 4); await cut(g, 3); await go(.5)
+
+func _fist() -> void:
+	stage("cross", Vector3(-3, 0, 1)); var f := wild("fist", 2.4, -1.4, .4); foe("mite", -.4, .1); foe("beetle", 1.0, 1.4); foe("mite", .6, -.8); await till(5, func() -> bool: return f.state == f.WARN, {"at": f, "move": Vector3(.25, 0, 0)}); await go(.46, {"move": Vector3(.9, 0, 0), "at": f}); await go(.55, {"dash_p": 1, "move": Vector3(-.2, 0, 1), "at": f})
+	await go(.13, {"dash_p": 1, "blade_p": 1, "move": (f.pos - A.kit.pos).normalized(), "at": f}); await cut(f, 7); await go(.5)
+	stage("cross", Vector3(-3, 0, 1)); f = wild("fist", 1.6, -.6, .1); await till(5, func() -> bool: return f.state == f.WARN and f.ripe(), {"at": f}); await go(.06, {"at": f}); await go(.55, {"dash_p": 1, "blade_p": 1, "move": Vector3(f.pos.x - A.kit.pos.x + .01, 0, f.pos.z - A.kit.pos.z).normalized(), "at": f}); await cut(f, 7); await go(.6)
+
+func _prism() -> void:
+	stage("cross", Vector3(-4.5, 0, 1)); var f := wild("prism", 4.0, -1.5, .4); foe("mite", -1.2, -2.6); foe("beetle", .4, 2.0); foe("mite", -1.4, 3.0); foe("mite", .2, -.4); await till(5, func() -> bool: return f.state == f.WARN, {"at": f}); var s := 1.0 if f.way < 0 else -1.0
+	await go(1.1, {"at": f}); await go(1.4, {"at": f, "move": Vector3(0, 0, s)}); await go(.25, {"dash_p": 1, "move": Vector3(.5, 0, -s), "at": f}); await go(.9, {"at": f, "move": Vector3(1, 0, -.2)}); await go(.13, {"dash_p": 1, "blade_p": 1, "move": (f.pos - A.kit.pos).normalized(), "at": f}); await cut(f, 4); await go(.5)
 
 func _guards() -> void:
 	for kind: String in ["mite", "beetle", "shell"]:

@@ -42,7 +42,7 @@ func _ready() -> void:
 	var t0 := Time.get_ticks_msec()
 	# parts can run side by side: -- moves, -- moves _air_and_slams _shared, or -- play dance
 	var a := OS.get_cmdline_user_args()
-	if a.is_empty() or a[0] == "moves": for part: String in a.slice(1) if a.size() > 1 else ["_moving", "_volt", "_tide", "_bloom", "_burst", "_swift", "_twin", "_fused", "_guns", "_armory", "_hands", "_hands2", "_finds", "_blade", "_combos", "_flow", "_air_and_slams", "_styles", "_echo", "_nova", "_shared", "_foes", "_cards", "_rides", "_levels", "_stones", "_purse", "_home", "_run", "_guards", "_flask", "_slow", "_fields", "_room", "_flights", "_pop", "_mole", "_reed", "_bell", "_kite", "_five", "_who", "_tempest", "_enraged", "_vesper", "_mines", "_storm", "_king", "_crown", "_apart"]: await call(part)
+	if a.is_empty() or a[0] == "moves": for part: String in a.slice(1) if a.size() > 1 else ["_moving", "_volt", "_tide", "_bloom", "_burst", "_swift", "_twin", "_fused", "_guns", "_armory", "_hands", "_hands2", "_finds", "_blade", "_combos", "_flow", "_air_and_slams", "_styles", "_echo", "_nova", "_shared", "_foes", "_cards", "_rides", "_levels", "_stones", "_purse", "_home", "_run", "_guards", "_flask", "_slow", "_fields", "_room", "_flights", "_pop", "_mole", "_reed", "_bell", "_kite", "_five", "_jelly", "_hound", "_fist", "_prism", "_late", "_who", "_tempest", "_enraged", "_vesper", "_mines", "_storm", "_king", "_crown", "_apart"]: await call(part)
 	if a.is_empty() or a[0] == "play": await _soak([a[1]] if a.size() > 1 else ["cross", "dance", "bounce", "thread", "encore", "tag"])
 	if a.is_empty() or a[0] == "journey": await _journey(int(a[1]) if a.size() > 1 else 1)
 	OS.remove_logger(errors); check("no script errors", errors.n == 0, "%d, first: %s" % [errors.n, errors.first])
@@ -625,11 +625,73 @@ func _kite() -> void:
 	fresh(); f = foe("kite", 4.5); a = foe("beetle", 8.0); go(.6); n = a.hp; go(.6, {"dash_p": 1, "blade_p": 1, "move": Vector3.RIGHT, "at": f.pos}); check("dash and blade smash it into its friends", (f.gone or f.hp < f.full) and a.hp < n, [f.hp, a.hp])
 	fresh(); f = foe("kite", 5); f.pos = Vector3(0, 1.7, -40); f.daze(2); go(1.5); check("  over the edge, down is down", f.gone)
 
+## No rocks in the way, and you can be hurt.
+func open_ground() -> void: fresh(); A.blocks = []; A.mode = "fight"; A.wave = 1
+
+func _jelly() -> void:
+	print("Lantern Jelly"); open_ground(); var f := foe("jelly", 7, 0, false); f.wait = 0; var h := 0; var t := await until(func() -> bool: return A.shots.theirs.size() > 0, 5); check("it warns you before it sends its chains", f.wait_for >= .7, f.wait_for); A.kit.safe = 99; go(.76); var all: Array = A.shots.theirs; var heads: Array = all.filter(func(e: Array) -> bool: return e[3] == 1)
+	check("  two chains, each led by one diamond", all.size() == 16 and heads.size() == 2, [all.size(), heads.size(), t]); var side: Array = heads.map(func(e: Array) -> float: return signf(e[0].z)); check("  one comes round from each side", side.size() == 2 and side[0] * side[1] < 0, side)
+	A.kit.safe = 99; var near_ := [99.0, 99.0]; for i in 150: go(H); for j in 2: near_[j] = minf(near_[j], Vector2(heads[j][0].x, heads[j][0].z).length()); if near_.max() < .7: break
+	check("  and both bend in to where you stood", near_.max() < .7, near_)
+	open_ground(); f = foe("jelly", 7, 0, false); f.wait = 0; A.kit.safe = 99; await until(func() -> bool: return A.shots.theirs.size() >= 16, 5); heads = A.shots.theirs.filter(func(e: Array) -> bool: return e[3] == 1); A.shots.cut_back(heads[0][0], Vector3.RIGHT, 1.0); check("cut the diamond, and its whole chain turns round", A.shots.theirs.filter(func(e: Array) -> bool: return e[3] == 4).size() == 8, A.shots.theirs.map(func(e: Array) -> int: return e[3])); check("  the other chain does not", A.shots.theirs.filter(func(e: Array) -> bool: return e[3] < 2).size() == 8)
+	f.wait = 99; f.hp = 10000; f.full = 10000; go(1.2); check("  and it flies home and hits hard", f.hp < 9700, 10000 - f.hp)
+	open_ground(); f = foe("jelly", 7, 0, false); f.wait = 0; f.hp = 9000; A.kit.safe = 99; await until(func() -> bool: return A.shots.theirs.size() == 6, 5); heads = A.shots.theirs.filter(func(e: Array) -> bool: return e[3] == 1); A.shots.cut_back(heads[0][0], Vector3.RIGHT, 1.0); go(.8); check("  a chain that is cut early gets no more links", A.shots.theirs.filter(func(e: Array) -> bool: return e[3] < 2).size() == 8, A.shots.theirs.size())
+	open_ground(); f = foe("jelly", 6); var a := foe("beetle", 8.5); var b := foe("mite", 6, 3.5); var c := foe("beetle", 13.5); go(.1); var n: Array = [a.hp, b.hp, c.hp]; f.hurt(9999, "cut", Vector3.ZERO, "kit"); go(.7); check("when it goes down, its lightning jumps to whoever is near", f.gone and a.hp < n[0] and (b.gone or b.hp < n[1]), [a.hp, b.hp]); check("  but not to those far off", c.hp == n[2]); go(.6); check("  and the lightning fades", A.fam.bolts.is_empty(), A.fam.bolts.size())
+	open_ground(); for i in 5: foe("jelly", 4 + i * 2.5).hp = 40; go(.1); A.foes[0].hurt(9999, "cut", Vector3.ZERO, "kit"); go(1.6); check("  a whole row goes off, one after the other", A.foes.all(func(o: Node3D) -> bool: return o.gone))
+	open_ground(); f = foe("jelly", 7, 0, false); A.run_.on = true; A.run_.n = 6; f.wait = 0; await until(func() -> bool: return A.shots.theirs.size() > 0, 5); go(.1); check("later on it sends three", f.chains.size() == 3, f.chains.size())
+
+	var seen_ := []; for i in 14:   # a diamond coming straight at you, near the end of the dash: what the slash covers, it cuts
+		open_ground(); A.kit.safe = 0; h = A.kit.hearts; A.shots.theirs.append([Vector3(5.8 + i * .12, .6, .1), Vector3(-6.5, 0, 0), 7.0, 1, 2, false, null, false]); go(.3, {"dash_p": 1, "blade_p": 1, "move": Vector3.RIGHT, "at": Vector3(9, 0, 0)}); seen_.append("hit" if A.kit.hearts < h else "cut" if A.shots.theirs.any(func(e: Array) -> bool: return e[3] == 4) else "miss")
+	check("dash at a diamond with the blade, and you never lose to it", seen_.count("cut") == 14, seen_)
+
+func _hound() -> void:
+	print("Cog Hound"); open_ground(); var f := foe("hound", 6, 0, false); var g := foe("hound", 5, 2, false); f.wait = 1.2; g.wait = 1.2; A.kit.safe = 99; go(.05); check("two of them pair up", f.paired() and g.paired() and f.lead != g.lead)
+	var t := await until(func() -> bool: return f.state == f.WARN or g.state == g.WARN, 8); var a := Vector2(f.pos.x, f.pos.z); var b := Vector2(g.pos.x, g.pos.z); check("  they go to opposite sides of you", rad_to_deg(absf(a.angle_to(b))) > 105, rad_to_deg(absf(a.angle_to(b)))); check("  and take aim at the same moment, with fair warning", f.state == f.WARN and g.state == g.WARN and minf(f.wait_for, g.wait_for) >= .7, [f.wait_for, g.wait_for, t])
+	A.kit.safe = 0; A.kit.pos = Vector3(0, 0, 0); var h: int = A.kit.hearts; await until(func() -> bool: return A.kit.hearts < h, 2.5); check("stand still and they get you", A.kit.hearts == h - 1, A.kit.hearts); go(.6); check("  then nobody crashes", f.dazed <= 0 and g.dazed <= 0)
+	open_ground(); f = foe("hound", 6, 0, false); g = foe("hound", -6, 0, false); f.wait = .3; g.wait = .3; A.kit.safe = 99; await until(func() -> bool: return f.state == f.WARN and g.state == g.WARN, 8); go(.5); A.kit.pos = Vector3(0, 0, 5); A.kit.safe = 0; h = A.kit.hearts; var was: Array = [f.hp, g.hp]; await until(func() -> bool: return f.dazed > 0 or g.dazed > 0, 2)
+	check("get out, and they crash into each other", f.dazed > 1 and g.dazed > 1 and f.hp < was[0] and g.hp < was[1] and A.kit.hearts == h, [f.dazed, g.dazed]); go(.5); check("  and lie apart", f.pos.distance_to(g.pos) > 1.6, f.pos.distance_to(g.pos))
+	open_ground(); f = foe("hound", 5, 0, false); g = foe("hound", -5, 0, false); f.wait = .3; g.wait = .3; A.kit.safe = 99; await until(func() -> bool: return f.state == f.WARN and g.state == g.WARN, 8); f.stun(.1); check("  a blow while it takes aim stops it", f.state != f.WARN)
+	open_ground(); f = foe("hound", 5, 0, false); f.wait = .2; h = A.kit.hearts; A.kit.safe = 0; await until(func() -> bool: return A.kit.hearts < h, 6); check("one on its own still bites", A.kit.hearts < h and not f.paired())
+	open_ground(); f = foe("hound", 5, 0, false); g = foe("hound", -5, 0, false); go(.1); g.hurt(9999, "cut", Vector3.ZERO, "kit"); g = foe("hound", 7, 2, false); go(.2); check("  and pairs up again when another comes", f.paired() and f.mate == g)
+	open_ground(); A.run_.on = true; A.run_.n = 5; for i in 4: foe("hound", 6 - i * 3.6, 3 * (i % 2), false).wait = .2
+	A.kit.safe = 99; var most := 0; for i in 900: go(H); most = maxi(most, A.foes.filter(func(o: Node3D) -> bool: return not o.gone and o.attacking()).size())
+	check("  two pairs never leap at once with others", most <= 3 + A.run_.hard() / 2, most)
+	var slow := 0.0; for turn in 8:   # wherever they start, they come: nobody waits outside the picture for ever
+		open_ground(); f = foe("hound", 5.6 * cos(turn * PI / 4), 5.6 * sin(turn * PI / 4), false); g = foe("hound", -f.pos.x, -f.pos.z, false); f.wait = .1; g.wait = .1; A.kit.safe = 99; slow = maxf(slow, await until(func() -> bool: return f.state == f.WARN and g.state == g.WARN, 8))
+	check("  from any side they leap before long", slow < 3.5, slow)
+
+func _fist() -> void:
+	print("Gauntlet"); open_ground(); var f := foe("fist", 6, 0, false); f.wait = 9; A.kit.safe = 99; go(1.2); check("it hangs in the air and follows you", f.pos.y > 2 and Vector2(f.pos.x, f.pos.z).length() < 5.4, f.pos); f.pos = Vector3(0, 2.5, -60); go(.2); check("  over the edge too", f.state != f.FALLING and not f.gone)
+	open_ground(); f = foe("fist", 3); go(1.2); var n: float = f.hp; f.hurt(50, "shot", Vector3.ZERO, "kit"); check("up there shots hardly hurt it", f.hp > n - 14, n - f.hp); n = f.hp; f.hurt(50, "slam", Vector3.ZERO, "kit"); check("  a slam does", f.hp <= n - 40, n - f.hp)
+	open_ground(); f = foe("fist", 3, 0, false); f.wait = 0; A.kit.safe = 99; var a := foe("beetle", 1.4); var b := foe("mite", -.6, 1.0); var c := foe("mite", 0, 6); await until(func() -> bool: return f.state == f.WARN, 6); check("it marks where it comes down", f.warned.size() > 0 and f.wait_for >= .7, f.wait_for); var h: int = A.kit.hearts; var hp: float = a.hp; go(.5); A.kit.pos = Vector3(-5, 0, 0); A.kit.safe = 0
+	await until(func() -> bool: return f.dazed > 0, 2); check("  step out from under it, and it is stuck in the floor", f.dazed > 1.5 and f.pos.y < .2 and A.kit.hearts == h, [f.dazed, f.pos.y]); check("  it flattens its own friends", a.hp < hp - 100 and b.gone, [a.hp, b.hp]); check("  not those further off", c.hp == c.full)
+	n = f.hp; f.hurt(50, "cut", Vector3(-3, 0, 0), "kit"); check("  now it takes full blows", f.hp <= n - 50, n - f.hp); go(2.6); check("  then it goes up again", f.gone or f.pos.y > 1.4, f.pos.y)
+	open_ground(); f = foe("fist", 2, 0, false); f.wait = 0; h = A.kit.hearts; await until(func() -> bool: return A.kit.hearts < h, 6); check("stay, and it hits you", A.kit.hearts == h - 1)
+	open_ground(); f = foe("fist", 3); go(1.2); go(.8, {"dash_p": 1, "blade_p": 1, "move": Vector3.RIGHT, "at": f.pos}); check("dash and blade do nothing to it while it only hovers", f.pos.y > 1.8 and f.dazed <= 0, [f.pos.y, f.dazed]); f.daze(1.0); check("  nor does anything small", f.pos.y > 1.8 and f.dazed <= 0)
+	open_ground(); f = foe("fist", 2.0, 0, false); f.wait = 0; A.kit.safe = 99; await until(func() -> bool: return f.state == f.WARN, 6); await until(func() -> bool: return f.ripe(), 2); n = f.hp; go(.5, {"dash_p": 1, "blade_p": 1, "move": Vector3(f.pos.x - A.kit.pos.x + .01, 0, 0).normalized(), "at": f.pos}); check("but once it clenches, they smash it out of the air", f.gone or f.pos.y < 1 and f.dazed > .8 and f.hp <= n - 100, [f.pos.y, f.dazed, n - f.hp])
+	open_ground(); f = foe("fist", 3); go(1.2); check("nothing throws it about", not f.launch(9) and not f.light())
+
+func _prism() -> void:
+	print("Prism Eye"); open_ground(); var f := foe("prism", 8, 0, false); f.wait = 0; A.kit.safe = 99; await until(func() -> bool: return f.state == f.WARN, 5); go(.85); check("it shows a line first, beside you and not on you", f.wait_for >= .8 and A.off_line(A.kit.pos, f.pos, f.end) > 2.0, [f.wait_for, A.off_line(A.kit.pos, f.pos, f.end)])
+	await until(func() -> bool: return f.beam(), 2); var a0: Vector3 = f.facing; go(.8); check("the beam turns after you", f.facing.angle_to(a0) > .3 and f.facing.dot(-f.pos.normalized()) > a0.dot(-f.pos.normalized()), rad_to_deg(f.facing.angle_to(a0))); A.kit.safe = 0; var h: int = A.kit.hearts; await until(func() -> bool: return A.kit.hearts < h, 3); check("  stand still and it reaches you", A.kit.hearts == h - 1)
+	open_ground(); f = foe("prism", 3, 0, false); A.kit.pos = Vector3(-3.5, 0, 0); f.wait = 0; A.kit.safe = 0; h = A.kit.hearts; await until(func() -> bool: return f.beam(), 6); var s := 1.0; for i in 330: var o: Vector3 = A.kit.pos - f.pos; o.y = 0; go(H, {"move": Vector3.UP.cross(o.normalized()) * -f.way if f.beam() else Vector3.ZERO})
+	check("  run ahead of it and it never does", A.kit.hearts == h, [A.kit.hearts, A.kit.pos])
+	open_ground(); f = foe("prism", 7, 0, false); f.wait = 0; A.kit.safe = 0; await until(func() -> bool: return f.beam(), 6); await until(func() -> bool: return A.off_line(A.kit.pos, f.pos, f.end) < 1.1, 4); s = signf(f.pos.direction_to(f.end).cross(-f.pos).y); go(.35, {"dash_p": 1, "move": Vector3(0, 0, -s)}); check("  or dash through it", A.kit.hearts == h and A.off_line(A.kit.pos, f.pos, f.end) > .5, [A.kit.hearts, A.kit.pos])
+	open_ground(); f = foe("prism", 8, 0, false); f.wait = 0; A.kit.safe = 99; var list: Array = []; for i in 7: list.append(foe("mite", 3.0, -4.5 + i * 1.5))
+	await until(func() -> bool: return f.beam(), 6); go(2.3); check("it cuts its own friends", list.filter(func(o: Node3D) -> bool: return not is_instance_valid(o) or o.gone).size() >= 2, A.foes.size())
+	open_ground(); f = foe("prism", 8, 0, false); A.blocks = [[Vector3(5, 0, 0), .85]]; f.pos = Vector3(8, 0, 0); f.wait = 0; A.kit.safe = 0; h = A.kit.hearts; check("a rock stops it", f._far(Vector3.LEFT).x > 5.5, f._far(Vector3.LEFT))
+	open_ground(); f = foe("prism", 6, 0, false); f.wait = 0; A.kit.safe = 99; await until(func() -> bool: return f.beam(), 6); f.daze(1.5); go(.1); check("dazing it puts the beam out", not f.beam() and not f.ray.visible); f.hurt(9999, "cut", Vector3.ZERO, "kit"); go(.5); check("  and so does beating it", f.gone and not f.ray.is_visible_in_tree())
+
 func _five() -> void:
 	print("All of them"); fresh(); var f := foe("beetle", 3.0); f.launch(9); go(.25); f.spike(Vector3(4, 0, 0)); f.hang(.2); go(.5); check("nothing holds up one that is being smashed down", f.pos.y <= .01 and f.pos.x < 6, f.pos)
-	for k: String in ["pop", "mole", "reed", "bell", "kite"]:
+	_all_of(["pop", "mole", "reed", "bell", "kite"])
+
+func _late() -> void: print("The late ones, everywhere"); await _all_of(["jelly", "hound", "fist", "prism"])
+func _all_of(kinds: Array) -> void:
+	var f: Node3D
+	for k: String in kinds:
 		fresh(); A.mode = "practice"
-		for i in 9: if A.foes.filter(func(o: Node3D) -> bool: return o.live and o.kind == k).is_empty(): A.next_foe(); go(.02)
+		for i in 13: if A.foes.filter(func(o: Node3D) -> bool: return o.live and o.kind == k).is_empty(): A.next_foe(); go(.02)
 		f = A.foes.filter(func(o: Node3D) -> bool: return o.live)[0]; var acts := {}; for i in 3: foe("mite", 3 + i, 3)
 		for i in 60: go(.1); acts[f.state] = true
 		check("%s in practice fights back" % f.NAMES[k], f.kind == k and (acts.has(f.STRIKE) or acts.has(f.WARN)) and A.kit.hearts == A.hearts_max(), acts.keys()); f.waiting_no_more(); f.hurt(9999, "nova", f.pos, "kit"); go(.1); await until(func() -> bool: return A.foes.any(func(o: Node3D) -> bool: return o.live and o.kind == k and not o.gone and o != f), 5); check("  and comes back", A.foes.any(func(o: Node3D) -> bool: return o.live and o.kind == k and not o.gone and o != f))
@@ -637,7 +699,7 @@ func _five() -> void:
 		for s: String in ["nova", "twin", "slam", "after", "thread", "bowl", "kick", "loaded"]: f = foe(k, 4); go(.1); f.waiting_no_more(); f.hurt(9999, s, Vector3.ZERO, "kit"); go(1.0); if not f.gone: check("  %s beats a %s" % [s, k], false, [f.state, f.hp])
 
 func _who() -> void:
-	print("Who turns up when"); var first := {}; var many := {}; var over := 0
+	print("Who turns up when"); var first := {}; var many := {}; var over := 0; var lone := 0; var rows5 := 0; var new5 := 0; var rows6 := 0; var new6 := 0
 	for s in 40:
 		for l in range(1, 7):
 			var p: Dictionary = Level.make(s, l, 0)
@@ -645,10 +707,13 @@ func _who() -> void:
 				for w: Array in q.waves:
 					for k: String in w: many[k] = many.get(k, 0) + 1; var key := l * 10 + int(q.row); first[k] = mini(first.get(k, 999), key); if w.count(k) > Level.most(k, l): over += 1
 					if w.has("bell") and w.size() < 4: over += 1
-	check("each new one waits for its level", first.pop == 11 and first.mole == 12 and first.reed == 21 and first.bell == 31 and first.kite == 41, first); check("  never too many at once", over == 0, over); check("  and all of them turn up often", many.values().min() > 100, many)
+					if w.count("hound") % 2: lone += 1
+					if l == 5: rows5 += 1; new5 += 1 if w.has("jelly") or w.has("hound") else 0
+					if l == 6: rows6 += 1; new6 += 1 if w.has("fist") or w.has("prism") else 0
+	check("each new one waits for its level", first.pop == 11 and first.mole == 12 and first.reed == 21 and first.bell == 31 and first.kite == 41 and first.jelly == 51 and first.hound == 52 and first.fist == 61 and first.prism == 62, first); check("  never too many at once", over == 0, over); check("  and all of them turn up often", many.values().min() > 100, many)
 	var sure := true
-	for s in 30: for q: Array in [["pop", 1, 1], ["mole", 1, 2], ["reed", 2, 1], ["bell", 3, 1], ["kite", 4, 1]]: for o: Dictionary in Level.make(s, q[1], 0).nodes: if o.row == q[2]: sure = sure and o.waves.any(func(w: Array) -> bool: return w.has(q[0]))
-	check("  whichever way you go, you meet the new one", sure)
+	for s in 30: for q: Array in [["pop", 1, 1], ["mole", 1, 2], ["reed", 2, 1], ["bell", 3, 1], ["kite", 4, 1], ["jelly", 5, 1], ["hound", 5, 2], ["fist", 6, 1], ["prism", 6, 2]]: for o: Dictionary in Level.make(s, q[1], 0).nodes: if o.row == q[2]: sure = sure and o.waves.any(func(w: Array) -> bool: return w.has(q[0]))
+	check("  whichever way you go, you meet the new one", sure); check("  hounds always come in twos", lone == 0, lone); check("  level 5 and level 6 feel new", float(new5) / rows5 > .45 and float(new6) / rows6 > .45, [float(new5) / rows5, float(new6) / rows6])
 
 ## The first boss, at the end of level 3. only: the one attack it uses.
 func boss_(only := "", level := 3) -> Node3D:
@@ -781,7 +846,7 @@ func _enraged() -> void:
 	go(.3); check("all of them gone, and it falls over", b.act == "fallen", b.act); await at_(b, "walk"); b.lost = 10; b.cool = 0; await at_(b, "gather"); check("later it calls new ones", b.act == "gather"); await until(func() -> bool: return b.alive_stones().size() == 6, 4); check("  six again", b.alive_stones().size() == 6)
 	var walls: int = A.blocks.size(); var light: int = A.loot.waiting().size(); b.hp = 1; b.hips.hurt(500, "loaded", b.pos + Vector3(0, 0, -9), "kit"); check("it can be beaten", b.act == "dying", b.act); await until(func() -> bool: return A.boss == null, 5); check("  and leaves nothing behind", A.boss == null and A.blocks.size() == walls - 1 and A.shots.theirs.is_empty(), [A.blocks.size(), walls]); await until(func() -> bool: return A.cards.open, 8); use_card(); go(.6); check("  a card, and then a chest", A.run_.phase != "fight" and A.loot.waiting().size() > light and A.foes.all(func(o: Node3D) -> bool: return o.gone), [A.run_.phase, A.foes.size()])
 	b = await boss_("cannons"); await at_(b, "cannons", 1); A.kit.hearts = 1; A.kit.safe = 0; A.kit.hurt(b.pos); go(1.6); go(.1, {"fire_p": 1, "fire": true}); await until(func() -> bool: return A.mode == "home" and not A.flight.busy(), 8); check("if it beats you, you wake up at home without it", A.mode == "home" and A.boss == null and A.shots.theirs.is_empty(), A.mode)
-	fresh(); A.mode = "practice"; for i in 9: if A.boss == null: A.next_foe(); go(.02)
+	fresh(); A.mode = "practice"; for i in 13: if A.boss == null: A.next_foe(); go(.02)
 	var twice := 0; for i in A.graves.size(): for j in i: if A.graves[i][0] == A.graves[j][0]: twice += 1
 	check("nothing is ever deleted twice", twice == 0 and A.graves.size() > 8, [twice, A.graves.size()])
 	check("you can practise against it", A.boss != null and A.boss.kind == "tempest"); A.next_foe(); go(.1); check("  and against Vesper", A.boss != null and A.boss.kind == "vesper"); A.boss.set_meta("only", "mines"); await until(func() -> bool: return A.boss.alive_stones().size() == 4, 9); A.boss.set_meta("only", "none"); go(3.0); check("  whose mines stay on the smaller island", A.boss.alive_stones().size() > 2 and A.boss.alive_stones().all(func(c: Node3D) -> bool: return A.ground(c.pos) >= 0), A.boss.alive_stones().size()); A.next_foe(); check("  and then the clouds take you to Aurelion", A.flight.busy()); await until(func() -> bool: A.world.work(9.0); return is_instance_valid(A.boss) and A.boss.kind == "aurelion", 9); check("  who has his own throne", A.world.here.has("pieces") and A.boss != null and A.mode == "practice", A.world.look); go(.5); A.next_foe(); await until(func() -> bool: return A.world.look == 0 and not A.flight.busy(), 9); go(.1); check("  and move on to the next one", A.boss == null and A.foes.any(func(o: Node3D) -> bool: return o.live and not o.gone), A.foes.size())

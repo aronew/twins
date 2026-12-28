@@ -289,7 +289,7 @@ Player shots can be any colour except pink or red.
 | Act 2 | 4, 5 | Vesper, the Stormbell (section 10) | Everything from act 1, mixed and faster |
 | Act 3 | 6 | Aurelion, the Prism Sovereign (section 10) | Everything at once |
 
-**Harder means different, not only tougher.** Later levels send bigger and meaner mixes, and enemies learn new tricks: beetles fire wider fans, mites bite twice, shells come back for a second charge. New kinds of enemies also join as you go: two in level 1, one each in levels 2, 3 and 4 (section 9). More health alone would only make fights longer.
+**Harder means different, not only tougher.** Later levels send bigger and meaner mixes, and enemies learn new tricks: beetles fire wider fans, mites bite twice, shells come back for a second charge. New kinds of enemies also join as you go: two in level 1, one each in levels 2, 3 and 4, and two each in levels 5 and 6 (section 9). More health alone would only make fights longer.
 
 ### A level
 
@@ -452,7 +452,7 @@ Hold a card of two neighbouring families, and a **fusion** of the two can turn u
 
 Each enemy teaches one thing. A fight becomes interesting when two lessons conflict.
 
-**In the arena now: eight kinds.** Mites, Bristle Beetles and Shellbacks from the start, and five that join later:
+**In the arena now: twelve kinds.** Mites, Bristle Beetles and Shellbacks from the start, and nine that join later:
 
 | Enemy | You meet it in | What it does | How you turn it around |
 |---|---|---|---|
@@ -461,8 +461,16 @@ Each enemy teaches one thing. A fight becomes interesting when two lessons confl
 | **Reed Sniper** | Level 2 | A long line that follows you, then one fast shot | Cut the shot back at it |
 | **Bell Monk** | Level 3 | Ties a thread to a friend, who can't be hurt | Dash through the thread. Slams, supers and a Crossfire break it too |
 | **Paper Kite** | Level 4 | Circles above, then swoops along a marked lane | Shoot it down, or spike it into its friends |
+| **Lantern Jelly** | Level 5 | Two chains of bullets curve round and meet where you stand. Each is led by a diamond | Cut the diamond, and the whole chain turns round and flies home |
+| **Cog Hound** | Level 5 | Always two. They circle to opposite sides of you and leap together | Dash out late, and they crash into each other |
+| **Gauntlet** | Level 6 | A giant hand. It floats after you and slams down, and shots hardly hurt it up there | Step out from under it. Then it is stuck in the floor. It flattens its friends too. Or be bold: when it clenches, it glints gold, and dash and blade smash it out of the air |
+| **Prism Eye** | Level 6 | Holds a beam that turns after you | Run ahead of it, so it cuts through its friends, or dash through. Rocks stop it |
 
-![The five new enemies, and a fight in level 4 with several at once](images/new_enemies.jpg)
+![The first five, and a fight in level 4 with several at once](images/new_enemies.jpg)
+
+![Lantern Jelly, Cog Hounds, Gauntlet and Prism Eye](images/late_enemies.jpg)
+
+**The last four are rehearsals.** Vesper sends curved streams of bullets, and the Lantern Jelly teaches you to read a curve. Aurelion slams with giant hands and sweeps the floor with light, and the Gauntlet and the Prism Eye teach you both, one at a time. When you reach the boss, you already know what to do.
 
 The first time you meet one, its name and a short hint appear at the top. It always comes in the second wave, so there is room to look at it. From then on it can turn up anywhere.
 
@@ -484,7 +492,7 @@ The tables below are the full plan for each world.
 
 | Enemy | Attack | What it teaches |
 |---|---|---|
-| **Lantern Jelly** (in your mockup) | Curving chains of bullets | Read the curve, not the bullet |
+| **Lantern Jelly** (in your mockup, built) | Curving chains of bullets | Read the curve, not the bullet |
 | **Puddle Eel** | Electrifies wet ground | Watch the floor |
 | **Paper Kite** | Swoops across the arena | Lead your shots |
 | **Bell Monk** | Shields allies until its bell breaks | Choose targets |
@@ -494,7 +502,9 @@ The tables below are the full plan for each world.
 
 | Enemy | Attack | What it teaches |
 |---|---|---|
-| **Cog Hound** | Bites in pairs from both sides | They crossfire *you* |
+| **Cog Hound** (built) | Bites in pairs from both sides | They crossfire *you* |
+| **Gauntlet** (built) | Floats after you, then slams | Wait for it to miss |
+| **Prism Eye** (built) | A beam that turns after you | Lead it across its friends |
 | **Mirror Post** | Bends beams around the arena | Turn it and use it yourself |
 | **Solar Drone** | Slow, dense rings | Find the gap early |
 | **Foundry Golem** | Heavy armour, floor slams | Crossfire cracks armour |
@@ -636,7 +646,7 @@ Two Coral Canopy scenes in Godot: one all 3D, one painted. The painted one match
 
 ### Milestone 1: Prove the feel. *Built, waiting for players*
 
-Simple shapes, finished motion: [`prototypes/arena`](../prototypes/arena/README.md). It has running, dashing, leaping, Echo, eight guns, the blade, every combo in section 5, all six fighting styles, three supers, 45 cards with six fusions, Twin Strike, eight kinds of enemies, a practice ground, and live sliders for the numbers in sections 4 and 5. **It now has a whole run too:** levels drawn new each time in two looks, stepping stones and three rides, chests, the giant pad, the home island with its shops, healing flasks, both kinds of money, and saving.
+Simple shapes, finished motion: [`prototypes/arena`](../prototypes/arena/README.md). It has running, dashing, leaping, Echo, eight guns, the blade, every combo in section 5, all six fighting styles, three supers, 45 cards with six fusions, Twin Strike, twelve kinds of enemies, three bosses, a practice ground, and live sliders for the numbers in sections 4 and 5. **It now has a whole run too:** levels drawn new each time in four looks, stepping stones and three rides, chests, the giant pad, the home island with its shops, healing flasks, both kinds of money, and saving.
 
 [Watch the clip](images/arena_clip.mp4), with sound. A bot plays it. It shows the pace, not how it feels in your hands.
 
@@ -657,7 +667,7 @@ Simple shapes, finished motion: [`prototypes/arena`](../prototypes/arena/README.
 - The endless string of islands became a run with levels and a home to come back to.
 - Fighting styles moved from the number keys into the run: you choose one, and earn more.
 - 15 cards became 45, in families that build on each other.
-- Three kinds of enemies became eight. Each new one is beaten by a move you already have.
+- Three kinds of enemies became eight, and then twelve. Each new one is beaten by a move you already have, and the last four get you ready for the last two bosses.
 - The levels got a second pass after you compared them with Windblown: a real carpet of grass, big shadows sweeping over it, light at the twins' feet, painted rock, and cliffs and trees in the haze below.
 - The first boss was going to be a stag with a shadow of its own. You wanted something large, so it became Tempest.
 - The second boss had no design at all until you sent Vesper, the Stormbell. It was built from your mockup, court and all.

@@ -77,7 +77,7 @@ func _beam(m: Vector3, d: Vector3, who: String, hot: bool, hand: int, dmg: float
 	var id := who + str(hand); if not beams.has(id): A.sfx.play("beam", .5, .8, .02); beams[id] = {"seed": randf()}
 	beams[id].merge({"a": m, "b": b, "left": .15, "who": who, "hot": hot, "linked": linked, "dir": d}, true); var way := b - m; way.y = 0; way = way.normalized(); var n := 0
 	for f: Node3D in A.foes.duplicate():
-		if f.gone or f.waiting() or A.off_line(f.pos, m, b) > f.r + .20 or f.pos.y > 2.6 and f.kind != "kite": continue
+		if f.gone or f.waiting() or A.off_line(f.pos, m, b) > f.r + .20 or f.pos.y > 2.6 and not f.kind in f.FLIERS: continue
 		var p := Geometry3D.get_closest_point_to_segment(f.center(), m, b); n += 1; A.shots.strike(f, p, way, dmg, m, who, hot, "beam")
 	A.sfx.play("beam", .34 if who == "kit" else .22, (1.25 if linked else 1.0) + .1 * minf(n, 3), .02, .09)
 	if n and who == "kit": A.kick(-way * float(T.v.kick) * .3)
@@ -127,7 +127,7 @@ func _fly(o: Dictionary, dt: float) -> bool:
 		if o.t > 3.0: return false
 	o.tail.push_front(was); if o.tail.size() > 22: o.tail.pop_back()
 	for f: Node3D in A.foes.duplicate():
-		if f.gone or f.waiting() or o.hit.has(f) or Vector2(f.pos.x - o.pos.x, f.pos.z - o.pos.z).length() > f.r + .62 or f.pos.y > 2.8 and f.kind != "kite": continue
+		if f.gone or f.waiting() or o.hit.has(f) or Vector2(f.pos.x - o.pos.x, f.pos.z - o.pos.z).length() > f.r + .62 or f.pos.y > 2.8 and not f.kind in f.FLIERS: continue
 		o.hit.append(f); var d: Vector3 = o.pos - was; d.y = 0; d = d.normalized(); A.cut_plane = Vector3(.1, 1, .1).normalized(); A.shots.strike(f, Vector3(o.pos.x, f.center().y, o.pos.z), d, o.dmg, f.pos - d * 2.0, o.who, o.hot, "disc")
 		A.fx.slit(f.center(), d.cross(Vector3.UP) + Vector3(0, .3, 0), .8 + f.r, Fx.WHITE, .12)
 	return true

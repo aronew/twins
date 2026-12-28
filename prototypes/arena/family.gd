@@ -233,6 +233,7 @@ func _shades(dt: float) -> void:
 # --- every moment
 
 func step(dt: float) -> void:
+	for i in range(bolts.size() - 1, -1, -1): bolts[i][2] += dt; if bolts[i][2] > bolts[i][3]: bolts.remove_at(i)   # lightning can come without a card: from a Lantern Jelly
 	if not _any: return
 	hard_t -= dt; var kit = A.kit
 	if fmod(A.clock, .4) < dt: _hot.clear()
@@ -247,7 +248,6 @@ func step(dt: float) -> void:
 		rod_t -= dt; if rod_t <= 0: rod_t = .70; var all: Array = A.near(A.echo.pos, 6.5); if all.size(): strike(all.pick_random(), 26)
 	if storm > 0:
 		storm -= dt; storm_t -= dt; if storm_t <= 0: storm_t = .26; var all: Array = A.near(kit.pos, 11.0); if all.size(): strike(all.pick_random(), 30)
-	for i in range(bolts.size() - 1, -1, -1): bolts[i][2] += dt; if bolts[i][2] > bolts[i][3]: bolts.remove_at(i)
 	for i in range(flashes.size() - 1, -1, -1): flashes[i][2] += dt; if flashes[i][2] > flashes[i][3]: flashes.remove_at(i)
 	for i in range(washes.size() - 1, -1, -1): washes[i][2] += dt; if washes[i][2] > washes[i][3]: washes.remove_at(i)
 	for i in range(waves.size() - 1, -1, -1):

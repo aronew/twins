@@ -1,15 +1,16 @@
 extends Node3D
 ## One enemy: what they all share, and the first three kinds. mite (small, bites), beetle (fans of bullets), shell (armoured front, charges).
-## The other five have a file each, built on this one: foe_pop, foe_mole, foe_reed, foe_bell, foe_kite.
+## The others have a file each, built on this one: foe_pop, foe_mole, foe_reed, foe_bell, foe_kite, foe_jelly, foe_hound, foe_fist, foe_prism.
 ## A guard is a huge one of the first three, with moves of its own. It cannot be thrown about or knocked off the edge.
 
 const T := preload("res://tune.gd"); const Rig := preload("res://rig.gd"); const Fx := preload("res://fx.gd")
 ## health, size, speed, how easily it is pushed
-const KINDS := {"mite": [60.0, .42, 4.6, 1.0], "beetle": [180.0, .75, 2.6, .75], "shell": [500.0, 1.15, 1.7, .16], "pop": [28.0, .50, 3.5, 1.2], "mole": [170.0, .62, 5.0, .6], "reed": [100.0, .46, 2.4, 1.0], "bell": [190.0, .60, 2.5, .8], "kite": [110.0, .60, 5.0, .9]}
+const KINDS := {"mite": [60.0, .42, 4.6, 1.0], "beetle": [180.0, .75, 2.6, .75], "shell": [500.0, 1.15, 1.7, .16], "pop": [28.0, .50, 3.5, 1.2], "mole": [170.0, .62, 5.0, .6], "reed": [100.0, .46, 2.4, 1.0], "bell": [190.0, .60, 2.5, .8], "kite": [110.0, .60, 5.0, .9], "jelly": [150.0, .62, 3.0, 1.0], "hound": [130.0, .56, 5.6, .9], "fist": [340.0, 1.0, 5.4, .22], "prism": [180.0, .62, 2.2, .8]}
+const FLIERS := ["kite", "fist"]; const METAL := ["hound", "fist", "prism"]   # no edge stops these; no blood in those
 ## how high the middle of the body is, gems, colour of the bits it breaks into, how many, how high its voice is
-const LOOKS := {"mite": [.38, 2, Color(.34, .30, .52), 5, 1.3], "beetle": [.68, 5, Color(.52, .24, .42), 10, 1.0], "shell": [1.03, 12, Color(.34, .40, .60), 22, .7], "pop": [.62, 2, Color(.80, .74, .96), 9, 1.4], "mole": [.62, 6, Color(.66, .46, .30), 12, .9], "reed": [1.05, 5, Color(.20, .48, .50), 8, 1.2], "bell": [1.0, 8, Color(.88, .84, .76), 14, .85], "kite": [.12, 6, Color(.94, .90, .80), 12, 1.25]}
-const HINTS := {"pop": "Cut it into its friends", "mole": "Keep moving. A slam digs it out", "reed": "Step off its line, or cut the shot back", "bell": "Dash through its thread", "kite": "Shoot it down"}
-const NAMES := {"mite": "Mite", "beetle": "Bristle Beetle", "shell": "Shellback", "pop": "Pop Spore", "mole": "Burrower", "reed": "Reed Sniper", "bell": "Bell Monk", "kite": "Paper Kite", "tempest": "Tempest", "vesper": "Vesper", "aurelion": "Aurelion"}; const BOSSES := ["tempest", "vesper", "aurelion"]
+const LOOKS := {"mite": [.38, 2, Color(.34, .30, .52), 5, 1.3], "beetle": [.68, 5, Color(.52, .24, .42), 10, 1.0], "shell": [1.03, 12, Color(.34, .40, .60), 22, .7], "pop": [.62, 2, Color(.80, .74, .96), 9, 1.4], "mole": [.62, 6, Color(.66, .46, .30), 12, .9], "reed": [1.05, 5, Color(.20, .48, .50), 8, 1.2], "bell": [1.0, 8, Color(.88, .84, .76), 14, .85], "kite": [.12, 6, Color(.94, .90, .80), 12, 1.25], "jelly": [1.20, 7, Color(.72, .46, .96), 14, 1.45], "hound": [.62, 4, Color(.80, .58, .30), 10, 1.05], "fist": [.50, 12, Color(.80, .78, .84), 20, .6], "prism": [1.10, 8, Color(.62, .80, 1.0), 16, 1.15]}
+const HINTS := {"pop": "Cut it into its friends", "mole": "Keep moving. A slam digs it out", "reed": "Step off its line, or cut the shot back", "bell": "Dash through its thread", "kite": "Shoot it down", "jelly": "Cut the diamond that leads its chain", "hound": "Dash out, and they crash into each other", "fist": "Dodge the slam. Then it is stuck", "prism": "Lead its beam across its friends"}
+const NAMES := {"mite": "Mite", "beetle": "Bristle Beetle", "shell": "Shellback", "pop": "Pop Spore", "mole": "Burrower", "reed": "Reed Sniper", "bell": "Bell Monk", "kite": "Paper Kite", "jelly": "Lantern Jelly", "hound": "Cog Hound", "fist": "Gauntlet", "prism": "Prism Eye", "tempest": "Tempest", "vesper": "Vesper", "aurelion": "Aurelion"}; const BOSSES := ["tempest", "vesper", "aurelion"]
 const GUARDS := {"mite": [900.0, .95, 5.2, .05], "beetle": [1000.0, 1.40, 2.4, .04], "shell": [1150.0, 1.85, 2.0, .02]}; const BIG := {"mite": 2.25, "beetle": 1.85, "shell": 1.60}
 const TITLES := {"mite": "The Leaper", "beetle": "The Lantern", "shell": "The Ram", "tempest": "Tempest, the Skybreaker", "vesper": "Vesper, the Stormbell", "aurelion": "Aurelion, the Prism Sovereign"}
 enum {ARRIVE, MOVE, WARN, STRIKE, REST, FALLING}
@@ -27,7 +28,7 @@ var stunt := 0.0; var fizz := 0.0; var gripped := 0.0; var grip_t := 0.0; var gr
 
 var guard := 0.0; var hop := 0.0; var hop_from := Vector3.ZERO; var hop_to := Vector3.ZERO; var row := 0; var split := false; var pace := 1.0; var again := 0
 func setup(arena, kind_: String, at: Vector3, guard_ := 0.0) -> void:
-	A = arena; kind = kind_; guard = guard_; pos = at; home = at; mid = LOOKS[kind][0] if guard <= 0 else GUARDS[kind][1] * .9; var k: Array = KINDS[kind] if guard <= 0 else GUARDS[kind]; var hard: int = A.run_.hard(); full = k[0] * T.v.foe_hp * (1.0 + (.10 if guard <= 0 else .28) * hard) * (1.0 if guard <= 0 else guard); pace = k[2] * (1.0 + .04 * hard); hp = full; r = k[1]; give = k[3]; armour = kind == "shell"
+	A = arena; kind = kind_; guard = guard_; pos = at; home = at; mid = LOOKS[kind][0] if guard <= 0 else GUARDS[kind][1] * .9; var k: Array = KINDS[kind] if guard <= 0 else GUARDS[kind]; var hard: int = A.run_.hard(); full = k[0] * T.v.foe_hp * (1.0 + (.10 if guard <= 0 else .28) * hard) * (1.0 if guard <= 0 else guard); pace = k[2] * (1.0 + .04 * hard); hp = full; r = k[1]; give = k[3]; armour = kind == "shell"; dry = kind in METAL
 	rig = Rig.new(); add_child(rig); if A.world.look >= A.world.COURT: rig.rim = Color(.66, .80, 1.0); rig.rim_power = 1.25   # brighter edges where the floor is dark
 	rig.build(kind); wait = randf_range(.5, 1.6); orbit = 1.0 if randf() < .5 else -1.0; visible = false; position = pos
 	A.fx.ring(pos, r * 2.4, Fx.VIOLET, .6)
@@ -107,9 +108,12 @@ func _calm() -> void:
 	if state == WARN or state == STRIKE: state = REST; st = 0; wait = .5
 const AMBER := Color(1.0, .56, .16)
 
+## Whether a blow from above can smash it down now.
+func ripe() -> bool: return true
+
 func stun(t: float) -> void:
 	stunned = maxf(stunned, t)
-	if kind in ["mite", "reed", "kite"]: _calm()   # a blow makes these lose their aim
+	if kind in ["mite", "reed", "kite", "hound"]: _calm()   # a blow makes these lose their aim
 
 func push(v: Vector3) -> void: vel += v * give * (1.6 if soaked > 0 else 1.0) * (1.6 if up() else 1.0) * (2.2 if kind == "shell" and dazed > 0 else 1.0)
 
@@ -162,15 +166,16 @@ func die(dir: Vector3, how: String, who := "kit") -> void:
 		var blade := how in ["cut", "slash", "mark", "twin", "kick", "twincut"]; rig.show(); rig.flash(0); visible = true; A.fx.wreck(rig, dir, A.cut_plane if blade else Vector3.ZERO, A.echo.HUE if who == "echo" else Fx.CYAN); visible = false
 		var kc: Color = A.echo.HUE if who == "echo" else Fx.CYAN; A.fx.burst(center(), n * 2, kc, 13 + r * 5, dir, .07); A.fx.burst(center(), n, Fx.WHITE, 8, Vector3.ZERO, .06, 6); A.fx.chips(center(), n if not blade else int(n * .4), c, 5, dir, .12 + r * .10); A.fx.light(pos, kc, 3 + r * 2, .16)
 		var nova: bool = how == "nova" or how == "after"; var at := center(); var floor_ := Vector3(pos.x, 0, pos.z); var size := r * 1.9 + .35; var hue := 1.0 if who == "echo" else 2.0
-		if not nova: A.fx.stain(floor_ + dir * r * .6, .7 + r * 1.5); A.fx.bleed(at, 8 + r * 14, dir if blade else Vector3.ZERO, 9 + r * 4, .07 + r * .035); A.sfx.play("splat", .9, 1.2 - r * .35, .1, .03)
+		if dry: A.fx.burst(at, 10 + int(r * 16), Fx.GOLD, 12 + r * 5, dir if blade else Vector3.ZERO, .07, 7); A.fx.chips(at, 6 + int(r * 8), Color(.42, .42, .54), 8, dir, .14 + r * .08); A.sfx.play("clang", .7, .9 - r * .2)
+		elif not nova: A.fx.stain(floor_ + dir * r * .6, .7 + r * 1.5); A.fx.bleed(at, 8 + r * 14, dir if blade else Vector3.ZERO, 9 + r * 4, .07 + r * .035); A.sfx.play("splat", .9, 1.2 - r * .35, .1, .03)
 		if blade:   # comes apart first, bursts after
-			var side: Vector3 = dir.cross(Vector3.UP); for s: float in [-1.0, 1.0]: A.fx.gush(at, dir + side * s * .8 + Vector3(0, .5, 0), 1.0 + r * 1.3, .42)
+			var side: Vector3 = dir.cross(Vector3.UP); for s: float in [-1.0, 1.0]: A.fx.gush(at, dir + side * s * .8 + Vector3(0, .5, 0), (1.0 + r * 1.3) if not dry else .01, .42)
 			if not small(): A.fx.later(.24, func() -> void: A.power.boom(at + dir * .5, size, hue, .8))
 		else: A.fx.ring(pos, 1.0 + r * 1.8, kc, .26); A.power.boom(at, size, hue)
 		if kind == "shell": A.impact(at, Color(.16, .50, 1.0))
 		if guard > 0: _fall_apart()
 		if blade and who == "kit" and how != "mark": A.kit.flow()
-	if how != "ring" or kind == "kite": A.fx.pay(Vector3(pos.x, 0, pos.z), 40 if guard > 0 else LOOKS[kind][1])
+	if how != "ring" or kind in FLIERS: A.fx.pay(Vector3(pos.x, 0, pos.z), 40 if guard > 0 else LOOKS[kind][1])
 	A.sfx.play("pop", .9, LOOKS[kind][4], .08, .02); A.freeze(.05 if not small() else .03); A.kick(dir * .12); A.fam.fell(self, how, who); A.killed(self)
 
 # --- moving
@@ -221,7 +226,7 @@ func _physics(dt: float) -> void:
 				if f.up() or f.small(): f.launch(4.5); f.popped = popped
 				f.hurt(40, "bowl", pos, "bowl"); hurt(20, "bowl", f.pos, "bowl"); break
 		if gone: return
-	if out and guard <= 0 and (pos.y > 0 or vel.length() > 2.2 or kind == "kite") and T.v.ringouts > 0 and (kind != "shell" or not armour):
+	if out and guard <= 0 and (pos.y > 0 or vel.length() > 2.2 or kind in FLIERS) and T.v.ringouts > 0 and (kind != "shell" or not armour):
 		pos = Vector3(to.x, pos.y, to.z)
 		if pos.y <= 0: state = FALLING; st = 0; vy = 1.0; _calm(); A.sfx.play("fall"); A.did("ring", pos)
 		return

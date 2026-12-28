@@ -153,6 +153,23 @@ func _king(w: Dictionary, dt: float) -> Dictionary:
 	elif l < 3.8 and press <= 0: press = .15; w.blade_p = 1
 	return w
 
+## The late ones have to be dodged, not outshot. Now and then it is too slow, like a person.
+func _dodge(dt: float) -> Vector3:
+	var me: Vector3 = A.kit.pos; nerve -= dt
+	for o: Node3D in A.foes:
+		if o.gone or not o.kind in ["hound", "fist", "prism"]: continue
+		if o.kind == "prism" and o.beam() and A.off_line(me, o.pos, o.end) < 1.0 and nerve <= 0:   # straight through it
+			nerve = .7; if randf() < .22: continue
+			var u: Vector3 = o.pos + o.facing * maxf(0, (me - o.pos).dot(o.facing)) - me; u.y = 0; return _safe(u.normalized() if u.length() > .1 else o.facing.cross(Vector3.UP) * way)
+		if o.state != o.WARN or o.st < o.wait_for * .72 or o.kind == "prism" or me.distance_to(Vector3(o.goal.x, 0, o.goal.z)) > (2.6 if o.kind == "fist" else 1.3) or nerve > 0: continue
+		nerve = .5; if randf() < .22: continue
+		var away: Vector3 = o.facing.cross(Vector3.UP) * way if o.kind == "hound" else me - Vector3(o.goal.x, 0, o.goal.z); away.y = 0; return _safe(away.normalized() if away.length() > .1 else Vector3.BACK)
+	return Vector3.ZERO
+var nerve := 0.0
+func _safe(d: Vector3) -> Vector3:
+	for turn: float in [0.0, 40.0, -40.0, 80.0, -80.0, 130.0, -130.0, 180.0]: var e := d.rotated(Vector3.UP, deg_to_rad(turn)); if A.ground(A.kit.pos + e * 4.6) >= 0: return e
+	return d
+
 func think(dt: float) -> Dictionary:
 	clock += dt; var f: Node3D = A.closest(A.kit.pos, 99); var w := {"fire": false}; next -= dt; press -= dt
 	if A.cards.open: if A.cards.t > .9: A.cards.sel = randi() % A.cards.ids.size(); w.fire_p = 1
@@ -165,6 +182,11 @@ func think(dt: float) -> Dictionary:
 	var deep: Array = A.foes.filter(func(o: Node3D) -> bool: return o.kind == "mole" and o.under and not o.gone)
 	if not f and deep.size(): w.move = (A.home - A.kit.pos).normalized().rotated(Vector3.UP, 1.2 * way); w.move.y = 0; return w   # nobody to hit: keep moving
 	if is_instance_valid(A.boss) and not A.boss.gone: return _big(w, dt) if A.boss.kind != "aurelion" else _king(w, dt)
+	var out := _dodge(dt); if out != Vector3.ZERO and next <= 0 and A.kit.charges >= 1 and A.kit.state == A.kit.FREE: next = .4; w.dash_p = 1; w.move = out; w.at = A.kit.pos + out * 4; return w
+	if f and f.kind == "fist" and f.shut():   # nothing gets through up there: somebody else first, or wait for it to come down
+		var low: Array = A.foes.filter(func(o: Node3D) -> bool: return not o.gone and not o.waiting() and not (o.kind == "fist" and o.shut())); low.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.pos.distance_to(A.kit.pos) < b.pos.distance_to(A.kit.pos))
+		if low.is_empty(): w.move = (A.home - A.kit.pos).normalized().rotated(Vector3.UP, 1.3 * way); w.move.y = 0; w.at = f.pos; return w
+		f = low[0]
 	if not f or A.between and f.pos.distance_to(A.kit.pos) > 6.0: return _travel(w)
 	for o: Node3D in A.foes: if o.kind == "bell" and not o.gone and not o.waiting() and f.warded(): f = o; break   # the one who holds the thread first
 	var d: Vector3 = f.pos - A.kit.pos; d.y = 0; w.at = f.pos; var marks := 0

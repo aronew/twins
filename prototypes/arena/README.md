@@ -8,7 +8,7 @@ Open this folder in Godot 4.7 and press F5. You start at home. **Stand on the co
 
 - **F** drinks your healing flask. You have one, and it fills up at home.
 - **E** buys things at home. Gems are for this run. Light is for good, and you can pay in a bit at a time.
-- **T**, or the balloon, takes you to the practice ground, where nothing can hurt you. It has one island in each of the four places. There, **B brings out the next enemy**, and that one fights back. The last three are the bosses: Tempest from level 3, Vesper from level 5, and Aurelion from level 6. For him you fly to his throne, and the next B brings you back. C tries the rides, V changes the super, G changes your gun, H changes Echo's, and 1 to 6 change how Echo fights. On a run you find all of these instead.
+- **T**, or the balloon, takes you to the practice ground, where nothing can hurt you. It has one island in each of the four places. There, **B brings out the next enemy**, and that one fights back. First come twelve kinds of enemies, then the three bosses: Tempest from level 3, Vesper from level 5, and Aurelion from level 6. For him you fly to his throne, and the next B brings you back. C tries the rides, V changes the super, G changes your gun, H changes Echo's, and 1 to 6 change how Echo fights. On a run you find all of these instead.
 - **Esc** shows all the controls and moves.
 
 What you own is saved, both here and in the browser version.
@@ -43,7 +43,8 @@ Press Tab. The game waits while you drag the sliders, and your numbers are kept.
 | `power.gd` | The three supers, kill bursts, muzzle flashes |
 | `bot.gd` | A computer player, for the showreel and the long-play checks |
 | `foe.gd` | What all enemies share: daze, launch, knockback. Also the Mite, Bristle Beetle and Shellback |
-| `foe_pop.gd`, `foe_mole.gd`, `foe_reed.gd`, `foe_bell.gd`, `foe_kite.gd` | The five you meet later: Pop Spore, Burrower, Reed Sniper, Bell Monk, Paper Kite |
+| `foe_pop.gd`, `foe_mole.gd`, `foe_reed.gd`, `foe_bell.gd`, `foe_kite.gd` | The five you meet in levels 1 to 4: Pop Spore, Burrower, Reed Sniper, Bell Monk, Paper Kite |
+| `foe_jelly.gd`, `foe_hound.gd`, `foe_fist.gd`, `foe_prism.gd` | The four you meet in levels 5 and 6: Lantern Jelly, Cog Hound, Gauntlet, Prism Eye |
 | `foe_boss.gd`, `foe_part.gd` | What every boss shares: the soft core, being hit from both sides, falling over, and the pieces you can hit |
 | `foe_tempest.gd`, `tempest_body.gd` | The first boss: how it fights, and its body |
 | `foe_vesper.gd`, `vesper_body.gd`, `belfry.gd` | The second boss: how it fights, its body, and what stands round its court |
