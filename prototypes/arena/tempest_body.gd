@@ -171,23 +171,6 @@ func _tail() -> void:
 		var on := joint(j, Vector3.ZERO); var p := []; for e: Array in [[.02, 1.0], [l * .88, .90]]: for x: float in [-1.0, -.6, .6, 1.0]: p.append(Vector3(x * r * e[1], r * e[1] * (.96 - .86 * pow(absf(x), 2.6)), e[0]))
 		_plate(on, p, mat(TEAL) if i % 2 else mat(TEAL2), Vector3.UP, .06, .06); add(on, hull([Vector3(-.07, 0, .02), Vector3(.07, 0, .02), Vector3(-.07, 0, l * .75), Vector3(.07, 0, l * .75), Vector3(0, r * 1.05 + .12, l * 1.05)]), coral, Vector3(0, r * .86, 0))
 
-## Everything that moves together and has one colour becomes one shape: a fifth of the work for the graphics card.
-func weld() -> void:
-	var sets := {}
-	for p: MeshInstance3D in parts:
-		var key := [p.get_parent(), p.material_override]
-		if not sets.has(key): sets[key] = []
-		sets[key].append(p)
-	parts.clear()
-	for key: Array in sets:
-		var v := PackedVector3Array(); var n := PackedVector3Array()
-		for p: MeshInstance3D in sets[key]:
-			var a := p.mesh.surface_get_arrays(0); var t := p.transform; var nb := t.basis.inverse().transposed(); var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var ns: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
-			if a[Mesh.ARRAY_INDEX] != null: for k: int in a[Mesh.ARRAY_INDEX]: v.append(t * vs[k]); n.append((nb * ns[k]).normalized())
-			else: for k in vs.size(): v.append(t * vs[k]); n.append((nb * ns[k]).normalized())
-			p.free()
-		var out := []; out.resize(Mesh.ARRAY_MAX); out[Mesh.ARRAY_VERTEX] = v; out[Mesh.ARRAY_NORMAL] = n; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out); add(key[0], m, key[1])
-
 # --- showing it
 
 ## All four feet where they belong, at once: when it appears, or lands.

@@ -70,6 +70,23 @@ func add(to: Node3D, mesh: Mesh, m: ShaderMaterial, at := Vector3.ZERO, turn := 
 
 func joint(to: Node3D, at: Vector3) -> Node3D: var n := Node3D.new(); n.position = at; to.add_child(n); return n
 
+## Everything that moves together and has one colour becomes one shape: a fifth of the work for the graphics card.
+func weld() -> void:
+	var sets := {}
+	for p: MeshInstance3D in parts:
+		var key := [p.get_parent(), p.material_override]
+		if not sets.has(key): sets[key] = []
+		sets[key].append(p)
+	parts.clear()
+	for key: Array in sets:
+		var v := PackedVector3Array(); var n := PackedVector3Array()
+		for p: MeshInstance3D in sets[key]:
+			var a := p.mesh.surface_get_arrays(0); var t := p.transform; var nb := t.basis.inverse().transposed(); var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var ns: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+			if a[Mesh.ARRAY_INDEX] != null: for k: int in a[Mesh.ARRAY_INDEX]: v.append(t * vs[k]); n.append((nb * ns[k]).normalized())
+			else: for k in vs.size(): v.append(t * vs[k]); n.append((nb * ns[k]).normalized())
+			p.free()
+		var out := []; out.resize(Mesh.ARRAY_MAX); out[Mesh.ARRAY_VERTEX] = v; out[Mesh.ARRAY_NORMAL] = n; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out); add(key[0], m, key[1])
+
 ## Tell every material the same thing: flash, pulse, slice, burn.
 func tell(what: String, v: Variant) -> void:
 	if _was.get(what) == v: return

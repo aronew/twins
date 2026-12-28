@@ -64,13 +64,13 @@ func _draw() -> void:
 	if A.chain >= 5 and A.chain_t > 0: var a := minf(1, A.chain_t * 3); var p := Vector2(z.x - 60, z.y * .36); text(p, str(A.chain), int(64 + bump * 12), Color(PAPER, a), slant, 6, 2); text(p + Vector2(0, 28), "hits", 20, Color(Fx.CYAN, a), font, 3, 2); draw_rect(Rect2(p.x - 90 * A.chain_t / 1.4, p.y + 40, 90 * A.chain_t / 1.4, 2), Color(Fx.CYAN, a))
 	# top left
 	if A.mode == "fight":
-		_mine(); if not A.flight.busy(): _map(z); _guards(z)
+		_mine(); if not A.flight.busy(): _map(z)
 	elif A.mode == "home":
 		if not A.flight.busy(): _shop(z)
 		_mine()
 	elif not plain: _back(12, 12, 440, 80 if A.rides.list.size() else 146 + _to_try() * 50); text(Vector2(32, 52), "Practice", 32, PAPER, slant); text(Vector2(32, 80), "Nothing here can hurt you. Enemies come back.", 17, SOFT)
 	if A.mode == "practice" and not plain and A.rides.list.is_empty(): _moves(z)
-	if A.mode in ["practice", "test"] and is_instance_valid(A.boss) and not A.boss.idle: _boss(z)
+	if A.mode in ["fight", "practice", "test"] and is_instance_valid(A.boss) and not A.boss.idle: _boss(z)
 	if caption != "": text(Vector2(40 if A.cards.hands.is_empty() else 100, z.y - 36), caption, 30, PAPER, slant, 5)
 	if plain: return
 	if A.mode == "home": _say(z); _title(z); return
@@ -153,13 +153,6 @@ func _map(z: Vector2) -> void:
 			"card": draw_rect(Rect2(p - Vector2(4.5, 6.5), Vector2(9, 13)), Color(Fx.CYAN, .45 if been and not here else 1.0)); draw_rect(Rect2(p - Vector2(2.5, 4.5), Vector2(5, 5)), Color(INK, .6))
 			_: draw_circle(p, 4, Color(PAPER, .6))
 	if r.phase == "fight" and A.wave > 0 and r.guards.is_empty(): text(o + Vector2(20, h - 14), "Wave %d of %d" % [mini(A.wave, r.node().waves.size()), r.node().waves.size()], 16, SOFT)
-
-## The guards, with a name and a long bar each.
-func _guards(z: Vector2) -> void:
-	if is_instance_valid(A.boss) and not A.boss.idle: _boss(z); return
-	var list: Array = A.run_.guards.filter(func(g: Variant) -> bool: return is_instance_valid(g) and not g.gone); var n := list.size(); if n == 0: return
-	var w := minf(560, (z.x - 2 * maxf(310, _corner() + 12)) / n - 24)
-	for i in n: var g: Node3D = list[i]; var x := z.x * .5 + (i - (n - 1) * .5) * (w + 24) - w * .5; var k := clampf(g.hp / g.full, 0, 1); g.set_meta("slow", lerpf(g.get_meta("slow", 1.0), k, .08)); text(Vector2(x + w * .5, 44), g.TITLES[g.kind], 26, PAPER, slant, 6, 1); draw_rect(Rect2(x - 3, 55, w + 6, 16), Color(INK, .85)); draw_rect(Rect2(x, 58, w * float(g.get_meta("slow")), 10), Color(1, .95, .85, .8)); draw_rect(Rect2(x, 58, w * k, 10), Color(1.0, .30, .42) if g.dazed <= 0 else Fx.CYAN)
 
 ## The boss: its name, and one long bar in a gold frame that fills up when it roars.
 ## Is the beast between you and the camera?

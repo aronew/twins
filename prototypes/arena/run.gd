@@ -99,13 +99,11 @@ func _spot(kind: String, room := .8) -> Vector3:
 		out = v; break
 	return out
 
+## Whoever guards the way out. They make their own entrance.
 func _guards() -> void:
-	var list: Array = node().guards; A.sfx.play("nova", .8, .6); A.kick(Vector3(0, 0, .4)); A.shots.theirs.clear(); var names: Array = []
-	if list[0] in A.Foe.BOSSES: guards = [A.spawn(list[0], A.home + Vector3(0, 0, {"tempest": -4.4, "vesper": -7.6, "aurelion": -13.7}[list[0]]), false, false, 1.0)]; A._wave_size = 1; return   # it makes its own entrance
-	for i in list.size():
-		var p: Vector3 = A.home + Vector3((i - (list.size() - 1) * .5) * 7.0, 0, -4.0); p = A.back_on(A.push_out(p, 1.9), 2.0); if p.distance_to(A.kit.pos) < 5: p = _spot("shell", 2.0)
-		var f: Node3D = A.spawn(list[i], p, false, false, 1.0 if list.size() == 1 else .78); guards.append(f); names.append(f.TITLES[f.kind])
-	A.hud.say(" and ".join(names)); A._wave_size = 1
+	var who: String = node().guards[0]; A.sfx.play("nova", .8, .6); A.kick(Vector3(0, 0, .4)); A.shots.theirs.clear(); var off := {"tempest": -4.4, "vesper": -7.6, "aurelion": -13.7}
+	var at_: Vector3 = A.home + Vector3(0, 0, off.get(who, -2.5)); if Level.GUARD.has(n): at_ = A.back_on(A.push_out(at_, 2.2), 2.2)
+	guards = [A.spawn(who, at_, false, false, 1.0)]; A._wave_size = 1
 
 func last_one() -> bool: return phase == "fight" and A.wave >= node().waves.size() and (node().kind != "gate" or guards.size() > 0) and alive() == 0
 
@@ -120,7 +118,7 @@ func _prize() -> void:
 	var g: Dictionary = node(); var spot: Vector3 = A.push_out(A.home + Vector3(0, 0, 1.5), 1.4)
 	if last(): A.loot.put(A.push_out(A.home + Vector3(0, 0, 5.4), 1.2), "light", true, 10.0, _way_home)   # cards would be no use any more: this one pays in Light
 	elif g.kind == "gate" and Level.BOSS.has(n) and not taught.has(n): taught.append(n); A.cards.styles("Echo learns another way to fight", _prize)
-	elif g.kind == "gate": A.cards.deal(A.deck.offer(), "Pick a card", func() -> void: cards_got += 1; A.loot.put(A.push_out(A.home + Vector3(0, 0, 4.6), 1.2), "light", true, 4.0 if Level.BOSS.has(n) else 2.4 + .8 * (g.guards.size() - 1), _way_home))
+	elif g.kind == "gate": A.cards.deal(A.deck.offer(), "Pick a card", func() -> void: cards_got += 1; A.loot.put(A.push_out(A.home + Vector3(0, 0, 4.6), 1.2), "light", true, 4.0 if Level.BOSS.has(n) else 2.4, _way_home))
 	elif g.prize == "gun": A.cards.guns(ways)
 	elif g.prize == "card": A.cards.deal(A.deck.offer(A.promise), "Pick a card", func() -> void: cards_got += 1; ways())
 	else: A.loot.put(spot, g.prize, true, 1.0, ways)

@@ -124,6 +124,40 @@ func _risk(p: Vector3, soon: float) -> float:
 		if A.off_line(p, Vector3(e[0].x, 0, e[0].z), Vector3(e[0].x, 0, e[0].z) + (e[1] as Vector3) * Vector3(1, 0, 1) * minf(soon, .45)) < .62: bad += .8
 	return bad
 
+## Against a guard: the same eyes, and the one thing each of them asks for. Now and then it is late, like a person.
+func _keeper(w: Dictionary, dt: float) -> Dictionary:
+	var b = A.boss; var k = A.kit; var me := Vector3(k.pos.x, 0, k.pos.z); var open_: bool = b.core.on; var to: Vector3 = b.core.pos if open_ else b.pos; var string_: bool = b.kind == "tatsu" and b.act == "held" and b.leg == 1
+	var d := to - me; d.y = 0; var l := d.length(); var near: float = (2.2 if int(b.now / 7.0) % 2 else 5.0) if open_ else 7.5 if b.kind != "kasa" else 5.2; w.at = to; w.fire = l > 2.6
+	if fmod(clock, 2.3) < dt: way = -way if randf() < .5 else way
+	var goal: Vector3 = A.back_on(to - d.normalized().rotated(Vector3.UP, .4 * way) * near, 1.2)
+	if string_:   # to the string, and through it
+		var a: Vector3 = b.foot; var c: Vector3 = b.rig.neck() * Vector3(1, 0, 1); var u := clampf((me - a).dot(c - a) / maxf(.1, (c - a).length_squared()), .2, .8); goal = a + (c - a) * u; if A.ground(goal) < 0: goal = a + (c - a) * .3
+		if goal.distance_to(me) < 3.4 and b.st > .25 and k.charges >= 1 and next <= 0 and k.state == k.FREE: next = .5; w.dash_p = 1; w.move = (goal - me).normalized(); return w
+	var top := -INF; var go := Vector3.ZERO
+	for i in 13:
+		var e := Vector3.ZERO if i == 12 else Vector3(cos(TAU * i / 12), 0, sin(TAU * i / 12)); var p := me + e * 1.5; if i < 12 and A.ground(p) < 0: continue
+		var s := -_risk(p, 1.1) * 3.0 - _risk(p, .4) * 4.0 - p.distance_to(goal) * .5; if s > top: top = s; go = e
+	w.move = go; var alarm := _risk(me, .22 - slip * .12) > .5
+	for v: Array in b.waves: var o := me.distance_to(v[0]) - float(v[1]); if not v[3] and o > -.3 and o < 1.5 + slip: alarm = true
+	if b.kind == "kasa" and b.ripe_now() and not dared: dared = true; dare = randf() < .6
+	if b.kind == "kasa" and not b.ripe_now(): dared = false
+	if b.kind == "kasa" and dare and b.act == "draw" and b.leg == 1 and A.off_line(me, b.from_, b.end_) < 1.1: w.move = Vector3.ZERO; if b.wait_for - b.st < .10 and press <= 0: press = .3; w.blade_p = 1
+	if b.kind == "kasa" and dare and b.act == "draw" and b.leg == 1: return w
+	if alarm and not on_it: slip = randf_range(-.9, .5)
+	on_it = alarm
+	if alarm and k.charges >= 1 and next <= 0 and k.state == k.FREE:
+		top = -INF
+		for i in 16:
+			var e := Vector3(cos(TAU * i / 16), 0, sin(TAU * i / 16)); var far: Dictionary = A.plan_dash(k.pos, e); if far.missed: continue
+			var s := -_risk(far.to, .8) * 4.0 - (far.to as Vector3).distance_to(goal) * .4; if s > top: top = s; go = e
+		if top > -INF: next = .32; w.dash_p = 1; w.move = go; return w
+	if A.twin_ready() and open_: w.twin_p = 1; save = false
+	elif A.nova_ready() and open_ and not save: w.nova_p = 1; save = true
+	elif (open_ or b.kind == "kasa" and b.act == "walk") and next <= 0 and not A.echo.on and k.charges >= 1.9 and top > -4.0: var side := d.normalized().cross(Vector3.UP) * way; if A.ground(me + side * 5.0) >= 0: next = 1.0; w.dash_p = 1; w.move = side
+	elif l < 3.6 and press <= 0 and (open_ or b.kind != "kasa"): press = .15; w.blade_p = 1
+	return w
+var dare := false; var dared := false
+
 ## Against Aurelion: look at a dozen spots around you, go to the best one, and dash when it is about to strike right here.
 func _king(w: Dictionary, dt: float) -> Dictionary:
 	var b = A.boss; var k = A.kit; var me := Vector3(k.pos.x, 0, k.pos.z); var open_: bool = b.core.on; var to: Vector3 = b.core.pos if open_ else b.pos; var soft: Array = b.palms.filter(func(p: Node3D) -> bool: return p.on); var stones: Array = b.alive_stones(); var by := func(p: Node3D, q: Node3D) -> bool: return p.pos.distance_to(me) < q.pos.distance_to(me)
@@ -181,7 +215,7 @@ func think(dt: float) -> Dictionary:
 	if A.kit.drink > 0: w.move = Vector3.ZERO if not f else (A.kit.pos - f.pos).normalized(); return w
 	var deep: Array = A.foes.filter(func(o: Node3D) -> bool: return o.kind == "mole" and o.under and not o.gone)
 	if not f and deep.size(): w.move = (A.home - A.kit.pos).normalized().rotated(Vector3.UP, 1.2 * way); w.move.y = 0; return w   # nobody to hit: keep moving
-	if is_instance_valid(A.boss) and not A.boss.gone: return _big(w, dt) if A.boss.kind != "aurelion" else _king(w, dt)
+	if is_instance_valid(A.boss) and not A.boss.gone: return _king(w, dt) if A.boss.kind == "aurelion" else _keeper(w, dt) if A.boss.kind in ["bramble", "kasa", "tatsu"] else _big(w, dt)
 	var out := _dodge(dt); if out != Vector3.ZERO and next <= 0 and A.kit.charges >= 1 and A.kit.state == A.kit.FREE: next = .4; w.dash_p = 1; w.move = out; w.at = A.kit.pos + out * 4; return w
 	if f and f.kind == "fist" and f.shut():   # nothing gets through up there: somebody else first, or wait for it to come down
 		var low: Array = A.foes.filter(func(o: Node3D) -> bool: return not o.gone and not o.waiting() and not (o.kind == "fist" and o.shut())); low.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.pos.distance_to(A.kit.pos) < b.pos.distance_to(A.kit.pos))

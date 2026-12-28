@@ -7,6 +7,7 @@ var act := "arrive"; var leg := 0; var now := 0.0; var cool := 1.0; var order :=
 var core: Node3D; var stones: Array = []    # what you want to hit, and the pieces that can be broken
 var waves: Array = []                       # rings on the floor: [middle, how far out, speed, has it hit you, the picture of it]
 var open_t := 0.0; var both := 0; var both_t := -9.0; var took := 0.0; var beaten := false                # this opening: how long still, how often hit from both sides, how much it took
+var enough := .11                           # or this much of its health in one opening
 var need := 5                               # this many hits on the open core from both sides at once, and it is beaten for a while
 var goal := Vector3.ZERO; var tick := 0.0; var quiet := 0.0; var lost := 0.0; var darts: Array = []; var bitsof: Array = []; var blow := {}; var shown := 0.0; var glint := 0.0; var shake := 0.0; var bar := 0.0
 
@@ -17,7 +18,8 @@ func pieces() -> Array: return stones + [core]
 func view() -> Array: return [18.5, 0.0, Vector3(.5, .5, .5), Vector3(0, 0, -3.0)]
 func covers() -> Array: return []
 func circles() -> Array: return []
-func walls() -> Array: return []          # lightning between two mines: [from, to]
+func walls() -> Array: return []          # lightning between two mines, or a body that sweeps through: [from, to]
+func lanes() -> Array: return []          # stripes on the floor: [from, to, half as wide, seconds left]
 func _soft(_p: Node3D) -> float: return 1.0
 func _smash(_c: Node3D, _away: Vector3, _fly := true) -> void: pass
 func _shut() -> void: open_t = 0
@@ -60,7 +62,7 @@ func struck(p: Node3D, dmg: float, how: String, from: Vector3, who: String) -> b
 		else: blow[key] = [A.real, dmg]
 	A.count(how, who, minf(dmg, maxf(hp, 0))); hp -= dmg; if p == core and open_t > 0: took += dmg
 	if hp <= 0: hp = 0; _die_now(); return true
-	if took > full * .11 and act != "fallen": beaten = true
+	if took > full * enough and act != "fallen": beaten = true
 	A.fam.hit(p, dmg, how, who)
 	if how in QUIET: return true
 	var at: Vector3 = p.center() if p != core else rig.core_at()
@@ -122,6 +124,13 @@ func _thump(p: Vector3, size: float, loud: float, ring := true) -> void:
 	A.sfx.play("meteor", .95 * loud, .85); A.sfx.play("slam", .8, .7); A.kick(Vector3(0, 0, .55 * loud)); A.freeze(.05, true); A.rumble(1, .25); A.punch = maxf(A.punch, .9 * loud); rig.jolt(Vector3.BACK, 5)
 	if _kit().distance_to(p) < size + .15 and A.kit.pos.y < .7: A.kit.hurt(p)
 	if ring and waves.size() < 6: var m := _flat(14, true); waves.append([p, size * .75, 9.0 if not angry else 10.0, false, m]); m.visible = true; if place.size(): var q: Array = place; m.material_override.set_shader_parameter("isle", Vector4(q[0].x, q[0].y, q[1], q[2])); m.material_override.set_shader_parameter("turn", q[3] * .3)
+	elif waves.size() and waves[-1][4].visible: _on_land(waves[-1][4])
+
+## An ordinary island is made of several rounds: a ring is drawn on all of them, and nowhere else.
+func _on_land(m: MeshInstance3D) -> void:
+	var at_ := PackedVector4Array(); var turns := PackedFloat32Array(); for q: Array in A.outline.slice(0, 6): at_.append(Vector4(q[0].x, q[0].y, q[1], q[2])); turns.append(q[3] * .3)
+	while at_.size() < 6: at_.append(Vector4.ZERO); turns.append(0.0)
+	m.material_override.set_shader_parameter("isles", at_); m.material_override.set_shader_parameter("turns", turns); m.material_override.set_shader_parameter("lands", mini(6, A.outline.size()))
 
 func _run_waves(dt: float) -> void:
 	for i in range(waves.size() - 1, -1, -1):

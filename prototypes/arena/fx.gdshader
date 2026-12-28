@@ -3,7 +3,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, blend_premul_alpha;
 uniform int mode = 0;          // 1 cut, 2 shockwave, 3 flare, 4 warning circle, 5 warning lane, 6 soft shadow, 7 dash streak, 8 cracks, 9 wire, 10 a cut in the stone, 11 an aim line, 12 a bubble, 13 a thread with beads running along it, 14 a ring running across the floor, 15 lightning, 16 a bar of light
 uniform float t = 0.0; uniform vec4 tint : source_color = vec4(0.2, 0.8, 1.0, 1.0); uniform float seed = 0.0; uniform float power = 1.0;
-uniform vec4 ring = vec4(0.0); uniform vec4 isle = vec4(0.0); uniform float turn = 0.0; varying vec3 w;
+uniform vec4 ring = vec4(0.0); uniform vec4 isle = vec4(0.0); uniform float turn = 0.0; uniform vec4 isles[6]; uniform float turns[6]; uniform int lands = 0; varying vec3 w;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
@@ -52,6 +52,7 @@ void fragment() {
 		float on = clamp((wd - d) / px + 0.5, 0.0, 1.0); float rim = clamp((wd + 0.22 - d) / px + 0.5, 0.0, 1.0); float core = clamp((wd * 0.45 - d) / px + 0.5, 0.0, 1.0); ALBEDO = mix(vec3(0.16, 0.05, 0.02), mix(c, vec3(1.0), core * (0.35 + 0.65 * bead)), on) * rim; ALPHA = rim; k = -1.0;
 	} else if (mode == 14) {   // ring: where its middle is, and how far out it has come. Always as thick, however far
 		vec2 q = (w.xz - isle.xy) / max(isle.zw, 0.01); float io = mod(atan(q.y, q.x) - turn + 0.3927, 0.7854) - 0.3927; if (isle.z > 0.0 && length(q) * (turn > 5.0 ? 1.0 : cos(io)) > (turn > 5.0 ? 0.992 : 0.95)) discard;
+		if (lands > 0) { bool on = false; for (int i = 0; i < lands; i++) { vec2 l = (w.xz - isles[i].xy) / max(isles[i].zw, 0.01); float o = mod(atan(l.y, l.x) - turns[i] + 0.3927, 0.7854) - 0.3927; on = on || length(l) * cos(o) < 0.95; } if (!on) discard; }
 		vec2 v = w.xz - ring.xy; float a = atan(v.y, v.x) / 6.28318; float n = texture(grain, vec2(a * 6.0 + seed, TIME * 0.35)).r; float d = length(v) - ring.z + (n - 0.5) * 0.34; float px = max(fwidth(d), 0.001); float ad = abs(d);
 		float band = clamp((0.34 - ad) / px + 0.5, 0.0, 1.0); float rim = clamp((0.50 - ad) / px + 0.5, 0.0, 1.0); float core = clamp((0.13 - ad) / px + 0.5, 0.0, 1.0); float wake = step(d, 0.0) * smoothstep(-2.3, -0.3, d) * step(0.42, n + smoothstep(-2.3, -0.3, d) * 0.35);
 		vec3 q3 = mix(mix(vec3(0.10, 0.01, 0.12), c, band), vec3(1.0), core); ALPHA = max(rim, wake * 0.50); ALBEDO = mix(c * 0.75, q3, rim) * ALPHA; k = -1.0;

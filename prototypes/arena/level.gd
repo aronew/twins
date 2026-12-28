@@ -3,7 +3,6 @@ extends RefCounted
 ## Only plans, no pictures. world.gd builds the islands, path.gd lays the stones, rides.gd does the rest. The same seed always gives the same level.
 
 const LAST := 6                                   # levels in a run
-const BIG := [3, 5, 6]                            # after these comes a big fight: 3 levels, then 2, then 1
 const COST := {"mite": 1.0, "beetle": 2.5, "shell": 5.0, "pop": 1.5, "mole": 3.0, "reed": 3.0, "bell": 4.0, "kite": 3.0, "jelly": 4.0, "hound": 2.5, "fist": 6.0, "prism": 4.5}
 ## Who you meet when: the level, and the row of islands in it. From then on they can be anywhere.
 const FIRST := {"pop": [1, 1], "mole": [1, 2], "reed": [2, 1], "bell": [3, 1], "kite": [4, 1], "jelly": [5, 1], "hound": [5, 2], "fist": [6, 1], "prism": [6, 2]}
@@ -14,9 +13,9 @@ const ROOM := 1.2                                 # how much wider the islands y
 const Throne := preload("res://throne.gd")
 const COURT := Vector2(17.4, 15.2)                # half width and depth of a boss court
 const NEAR := 2.4; const FAR := 6.4               # the shortest and longest jump on a path, edge to edge
-const GUARDS := ["shell", "beetle", "mite"]
 const PUDDLES := [Vector3(-8.6, 3.4, 1.9), Vector3(7.4, 6.6, 2.1), Vector3(-3.2, 9.4, 1.7), Vector3(10.6, -1.6, 1.8), Vector3(2.4, 2.2, 1.6), Vector3(-10.4, -4.0, 1.7), Vector3(4.6, -7.4, 1.6)]   # where water stands on Vesper's court: x, z, how wide
-const BOSS := {3: "tempest", 5: "vesper", 6: "aurelion"}       # who waits at the end of which level
+const BOSS := {3: "tempest", 5: "vesper", 6: "aurelion"}       # who waits at the end of which level, on a court of their own
+const GUARD := {1: "bramble", 2: "kasa", 4: "tatsu"}           # and who guards the way out of the others, after a few waves
 
 static func acts(n: int) -> int: return 1 if n <= 3 else 2 if n <= 5 else 3
 
@@ -40,7 +39,7 @@ static func make(seed_: int, n: int, look: int) -> Dictionary:
 		for e: int in q.out: ways.append((nodes[links[e].b].at - q.at).angle())
 		for e: int in q["in"]: ways.append((nodes[links[e].a].at - q.at).angle())
 		for o: Dictionary in nodes: if o != q and o.at.distance_to(q.at) < 84: others.append((o.at - q.at).angle())
-		q.plan = _place(g, look, q.kind, ways, others); q.waves = [] if q.kind == "start" else _waves(g, n, q.row, q.kind == "gate"); q.guards = _guards(g, n) if q.kind == "gate" else []
+		q.plan = _place(g, look, q.kind, ways, others); q.waves = [] if q.kind == "start" else _waves(g, n, q.row, q.kind == "gate"); q.guards = [GUARD[n]] if q.kind == "gate" and GUARD.has(n) else []
 		if q.kind == "gate" and BOSS.has(n): q.plan = _court(BOSS[n]); q.waves = []; q.guards = [BOSS[n]]
 	for e: Dictionary in links: _lay(g, e, nodes, n)
 	return {"seed": seed_, "n": n, "look": look, "nodes": nodes, "links": links, "rows": by}
@@ -166,11 +165,6 @@ static func _waves(g: RandomNumberGenerator, n: int, row: int, gate: bool) -> Ar
 		if list.size() < 4 and list.has("bell"): list[list.find("bell")] = "beetle"   # it is nothing without friends
 		out.append(list)
 	return out
-
-## At the end of a level one guard waits. Before a new act two or three come at once: they stand in for the bosses.
-static func _guards(g: RandomNumberGenerator, n: int) -> Array:
-	var all := GUARDS.duplicate(); for i in range(2, 0, -1): var j := g.randi() % (i + 1); var t: String = all[i]; all[i] = all[j]; all[j] = t
-	return all.slice(0, 1 if not n in BIG else 1 + mini(BIG.find(n) + 1, 2))
 
 # --- the way across on foot
 

@@ -13,7 +13,7 @@ func _ready() -> void:
 		if a[i] == "--of": part2 = a[i + 1]
 		if a[i] == "--only": first = int(a[i + 1]); last = int(a[i + 2])   # stills from this frame to that one
 	T.v = T.fresh(); A = Arena.new(); A.auto = false; add_child(A); T.v = T.fresh(); A.paused = false; A.hud.menu = false; A.hud.plain = true; A.sfx.volume = .8
-	for p: String in ["echo", "nova", "star", "wind", "ice", "combos", "slam", "meteor", "dance", "bounce", "thread", "tag", "twin", "cards", "pad", "zip", "ray", "pics", "places", "ruins", "danger", "home", "look", "launch", "stones", "chests", "guards", "row", "pop", "mole", "reed", "bell", "kite", "jelly", "hound", "fist", "prism", "tempest", "enraged", "fight", "guns", "family"]:
+	for p: String in ["echo", "nova", "star", "wind", "ice", "combos", "slam", "meteor", "dance", "bounce", "thread", "tag", "twin", "cards", "pad", "zip", "ray", "pics", "places", "ruins", "danger", "home", "look", "launch", "stones", "chests", "bramble", "kasa", "tatsu", "row", "pop", "mole", "reed", "bell", "kite", "jelly", "hound", "fist", "prism", "tempest", "enraged", "fight", "guns", "family"]:
 		if only == "" and not p in ["pics", "places", "danger", "look", "chests", "row", "guns", "family"] or only == p: seed(5); A.hud.caption = {"echo": "Echo fights", "nova": "Super", "star": "Twinstar", "wind": "Cyclone", "ice": "Crystalfall", "combos": "Gun and blade", "slam": "Slam and gun-cut", "meteor": "Meteor", "dance": "Blade Dance", "bounce": "Ricochet", "thread": "Thread", "tag": "Relay", "twin": "Twin Strike", "cards": "Pick a card", "pad": "Jump pad", "zip": "Zipline", "ruins": "Crimson Ruins", "danger": "Danger", "ray": "Sky ray", "pics": "", "places": "", "row": "", "pop": "Pop Spore", "mole": "Burrower", "reed": "Reed Sniper", "bell": "Bell Monk", "kite": "Paper Kite", "jelly": "Lantern Jelly", "hound": "Cog Hounds", "fist": "Gauntlet", "prism": "Prism Eye", "tempest": "Tempest, the Skybreaker", "enraged": "Tempest, enraged", "fight": "A real fight, played by a bot"}.get(p, ""); await call("_" + p)
 	get_tree().quit()
 
@@ -229,10 +229,18 @@ func _prism() -> void:
 	stage("cross", Vector3(-4.5, 0, 1)); var f := wild("prism", 4.0, -1.5, .4); foe("mite", -1.2, -2.6); foe("beetle", .4, 2.0); foe("mite", -1.4, 3.0); foe("mite", .2, -.4); await till(5, func() -> bool: return f.state == f.WARN, {"at": f}); var s := 1.0 if f.way < 0 else -1.0
 	await go(1.1, {"at": f}); await go(1.4, {"at": f, "move": Vector3(0, 0, s)}); await go(.25, {"dash_p": 1, "move": Vector3(.5, 0, -s), "at": f}); await go(.9, {"at": f, "move": Vector3(1, 0, -.2)}); await go(.13, {"dash_p": 1, "blade_p": 1, "move": (f.pos - A.kit.pos).normalized(), "at": f}); await cut(f, 4); await go(.5)
 
-func _guards() -> void:
-	for kind: String in ["mite", "beetle", "shell"]:
-		stage("cross", Vector3(-4, 0, 1)); A.world.home(); A.mode = "fight"; A.hud.plain = false; A.run_.phase = "test"; var f: Node3D = A.spawn(kind, Vector3(3, 0, -1), false, false, 1.0); A.run_.guards = [f]; var bot := preload("res://bot.gd").new(); bot.A = A; f.hp = f.full * .55
-		for i in 420: await go(1.0 / 60, bot.think(1.0 / 60))
+## The guards, played by the bot on the last island of their level. Each shows all its attacks, loses half its health, and goes down.
+func _gate(n: int, seed_: int) -> Node3D:
+	stage("cross"); A.run_.fresh(); A.run_.n = n - 1; A.run_.fixed = seed_; A.run_.prepare(); A.world.work(99999.0); A.run_.enter(); A.run_.jump(A.run_.plan.nodes[-1].i); A.wave = A.run_.node().waves.size(); A.wave_wait = 0; A.run_._guards(); A.deck.supers = [0]; A.deck.held = ["stay", "dash"]; A.fam.recount(); A.hud.plain = false; A.kit.hearts = A.hearts_max(); bot = preload("res://bot.gd").new(); bot.A = A; return A.boss
+func _duel(b: Node3D, list: Array) -> void:
+	while b.act == "arrive": await go(1.0 / 60, {"at": b})
+	for id: String in list.slice(0, -1): b.set_meta("only", id); b.hp = b.full * .9; await _bot(3, func() -> bool: return b.act == id); await _bot(12, func() -> bool: return b.act == "walk")
+	b.hp = b.full * .52; await _bot(.3, func() -> bool: return false); b.hp = b.full * .49; b.cool = 9.0; await _bot(3.2, func() -> bool: return b.act == "burst"); await _bot(3.2, func() -> bool: return b.act == "walk"); b.set_meta("only", list[-1]); b.cool = .3; await _bot(5, func() -> bool: return b.act == list[-1]); await _bot(11, func() -> bool: return b.hot_core())
+	b.hp = minf(b.hp, b.full * .10); A.meter = T.v.twin_need; await _bot(4, func() -> bool: return b.act == "dying"); if b.act != "dying": b.hp = 1; await _bot(3, func() -> bool: return b.act == "dying")
+	await go(2.6, {"at": A.home})
+func _bramble() -> void: await _duel(_gate(1, 0), ["stomp", "spin", "shake", "spin"])
+func _kasa() -> void: await _duel(_gate(2, 1), ["draw", "crescents", "fall", "draw"])
+func _tatsu() -> void: await _duel(_gate(4, 3), ["swoop", "coil", "storm", "swoop"])
 
 ## The boss, played by the bot. Its health is set along the way, so you see all of it in under a minute.
 var bot: Object
