@@ -42,7 +42,7 @@ func _ready() -> void:
 	var t0 := Time.get_ticks_msec()
 	# parts can run side by side: -- moves, -- moves _air_and_slams _shared, or -- play dance
 	var a := OS.get_cmdline_user_args()
-	if a.is_empty() or a[0] == "moves": for part: String in a.slice(1) if a.size() > 1 else ["_moving", "_volt", "_tide", "_bloom", "_burst", "_swift", "_twin", "_fused", "_guns", "_armory", "_hands", "_hands2", "_finds", "_blade", "_combos", "_flow", "_air_and_slams", "_styles", "_echo", "_nova", "_shared", "_foes", "_cards", "_rides", "_levels", "_stones", "_purse", "_home", "_run", "_guards", "_flask", "_slow", "_fields", "_room", "_flights", "_pop", "_mole", "_reed", "_bell", "_kite", "_five", "_who", "_tempest", "_enraged"]: await call(part)
+	if a.is_empty() or a[0] == "moves": for part: String in a.slice(1) if a.size() > 1 else ["_moving", "_volt", "_tide", "_bloom", "_burst", "_swift", "_twin", "_fused", "_guns", "_armory", "_hands", "_hands2", "_finds", "_blade", "_combos", "_flow", "_air_and_slams", "_styles", "_echo", "_nova", "_shared", "_foes", "_cards", "_rides", "_levels", "_stones", "_purse", "_home", "_run", "_guards", "_flask", "_slow", "_fields", "_room", "_flights", "_pop", "_mole", "_reed", "_bell", "_kite", "_five", "_who", "_tempest", "_enraged", "_vesper", "_mines", "_storm"]: await call(part)
 	if a.is_empty() or a[0] == "play": await _soak([a[1]] if a.size() > 1 else ["cross", "dance", "bounce", "thread", "encore", "tag"])
 	if a.is_empty() or a[0] == "journey": await _journey(int(a[1]) if a.size() > 1 else 1)
 	OS.remove_logger(errors); check("no script errors", errors.n == 0, "%d, first: %s" % [errors.n, errors.first])
@@ -386,7 +386,7 @@ func _levels() -> void:
 			if q.kind != "start" and q.waves.any(func(w: Array) -> bool: return w.is_empty()): bad_.empty += 1
 			if q.kind == "fight" and not q.has("prize"): bad_.prize += 1
 			for o: Dictionary in d.nodes: if o.i > q.i and Level.between(Level.moved(q.plan.main, q.at), Level.moved(o.plan.main, o.at)) < 9.0: bad_.close += 1
-		if d.nodes[-1].guards.size() != {1: 1, 2: 1, 3: 1, 4: 1, 5: 3, 6: 3}[n] or (d.nodes[-1].guards == ["tempest"]) != (n == 3): bad_.gate += 1
+		if d.nodes[-1].guards.size() != {1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 3}[n] or (d.nodes[-1].guards == ["tempest"]) != (n == 3) or (d.nodes[-1].guards == ["vesper"]) != (n == 5): bad_.gate += 1
 		for q: Dictionary in d.nodes: far = maxf(far, maxf(absf(q.at.x), absf(q.at.y)) + 20.0)
 		for e: Dictionary in d.links:
 			kinds[e.kind] = kinds.get(e.kind, 0) + 1; if e.kind != "stones": continue
@@ -497,7 +497,7 @@ func _run() -> void:
 		A.kit.hearts = 1; A.kit.flasks = 0; A.kit.pos = A.flight.pads[0].at + Vector3(4, 0, 0); go(.3); A.kit.pos = A.flight.pads[0].at; var cards_: int = A.deck.held.size(); var t0 := await until(func() -> bool: return A.flight.busy(), 3); check("  stand on it and you are off", t0 < 1.6 and A.kit.state == A.kit.RIDE, "%.1f s" % t0)
 		await until(func() -> bool: return not A.flight.busy(), 8); check("  home, with hearts and flask full, and your cards", A.mode == "home" and A.kit.hearts == A.hearts_max() and A.kit.flasks == 1 and (A.deck.held.size() == cards_ or level == 6), [A.kit.hearts, A.kit.flasks, A.deck.held.size()])
 		if level < 6: go(.3); A.kit.pos = Vector3(6, 0, 0); go(.3); A.kit.pos = Vector3.ZERO; await until(func() -> bool: return A.flight.busy(), 3); await until(func() -> bool: return not A.flight.busy(), 8); go(1.0)
-	check("24 fights, with one, one, one, one, three and three guards", fights == 24 and bosses == [1, 1, 1, 1, 3, 3], [fights, bosses]); check("the last one down is a win", A.purse.wins == 1 and not A.run_.on and A.purse.gems == 0 and A.deck.held.is_empty(), A.purse.wins)
+	check("24 fights, with one, one, one, one, one and three guards", fights == 24 and bosses == [1, 1, 1, 1, 1, 3], [fights, bosses]); check("the last one down is a win", A.purse.wins == 1 and not A.run_.on and A.purse.gems == 0 and A.deck.held.is_empty(), A.purse.wins)
 	# going down
 	run_(); A.run_.jump(1); A.purse.gems = 50; A.purse.light = 9; A.purse.paid = {"flask": 15}; A.deck.held = ["dash"]; A.kit.hearts = 1; go(1.0); A.kit.safe = 0; A.kit.state = A.kit.FREE; A.kit.hurt(A.kit.pos + Vector3.RIGHT); check("the last heart gone and you are down", A.kit.state == A.kit.DOWN and not A.run_.on); go(1.5); go(.1, {"fire_p": 1, "fire": true}); await until(func() -> bool: return A.mode == "home" and not A.flight.busy(), 8)
 	check("  you wake up at home with nothing", A.mode == "home" and A.purse.gems == 0 and A.purse.light == 0 and A.deck.held.is_empty() and A.deck.supers.is_empty(), [A.purse.gems, A.purse.light]); check("  but what you paid in is still there", A.purse.left("flask") == 35); A.kit.pos = Vector3(6, 0, 0); go(.3); A.kit.pos = Vector3.ZERO; await until(func() -> bool: return A.flight.busy(), 3); await until(func() -> bool: return not A.flight.busy(), 8); check("  and the next run is level 1 again", A.run_.n == 1 and A.run_.on)
@@ -511,7 +511,7 @@ func _guards() -> void:
 		fresh(); A.mode = "test"; var f: Node3D = A.spawn(kind, Vector3(6, 0, 0), false, false, 1.0); var title: String = f.TITLES[kind]; check("%s is big and tough" % title, f.full >= 800, f.full); var hurt_ := 0; var seen := {}
 		for i in 150: A.kit.hearts = 9; A.kit.safe = 0; var was: float = A.stain; go(.1, {"move": Vector3(sin(i * .2), 0, cos(i * .2)) * .4}); seen[f.state] = true; if A.stain > was: hurt_ += 1
 		check("  it comes after you", hurt_ > 0 and seen.size() >= 3 and A.ground(f.pos) >= 0, [hurt_, seen.size()]); f.hurt(f.full * .55, "cut", A.kit.pos, "cut"); go(1.0); f.hurt(99999, "nova", f.pos, "bowl"); go(1.0); check("  and it can be beaten", f.gone, f.hp)
-	run_(21, 5); A.run_.jump(A.run_.plan.nodes.size() - 1); await until(to_guards, 30); check("three at once on level 5", A.run_.guards.size() == 3, A.run_.guards.size()); A.spawn("mite", A.home); go(2.0); for f: Node3D in A.run_.guards: f.hurt(99999, "nova", f.pos, "bowl")
+	run_(21, 6); A.run_.jump(A.run_.plan.nodes.size() - 1); await until(to_guards, 30); check("three at once on level 6", A.run_.guards.size() == 3, A.run_.guards.size()); A.spawn("mite", A.home); go(2.0); for f: Node3D in A.run_.guards: f.hurt(99999, "nova", f.pos, "bowl")
 	await until(calm, 4); check("  the small ones go down with the last of them", A.run_.phase == "clear", A.run_.phase)
 
 ## Kit is fast, so there has to be room.
@@ -651,8 +651,8 @@ func _who() -> void:
 	check("  whichever way you go, you meet the new one", sure)
 
 ## The first boss, at the end of level 3. only: the one attack it uses.
-func boss_(only := "") -> Node3D:
-	run_(21, 3); A.run_.jump(A.run_.plan.nodes.size() - 1); await until(func() -> bool: A.kit.safe = 1; return is_instance_valid(A.boss) and A.boss.act == "walk", 12); var b: Node3D = A.boss
+func boss_(only := "", level := 3) -> Node3D:
+	run_(21, level); A.run_.jump(A.run_.plan.nodes.size() - 1); await until(func() -> bool: A.kit.safe = 1; return is_instance_valid(A.boss) and A.boss.act == "walk", 12); var b: Node3D = A.boss
 	if only != "": b.set_meta("only", only)
 	A.kit.hearts = 99; A.kit.safe = 0; return b
 func stand(x: float, z: float) -> void: A.kit.pos = A.home + Vector3(x, 0, z); A.kit.vel = Vector3.ZERO
@@ -675,13 +675,53 @@ func _tempest() -> void:
 	b = await boss_("cannons"); T.v.echo_time = 5.0; await at_(b, "cannons", 2); stand(-5, 5); go(H, {"dash_p": 1, "move": Vector3.LEFT}); go(.5); var e: Vector3 = (A.echo.pos - b.pos) * Vector3(1, 0, 1); var aim_: Vector3 = b.rig.aims[1 - b.gun]; check("  the second one turns to Echo", A.echo.on and aim_.normalized().dot(e.normalized()) > .97, [A.echo.on, aim_.normalized().dot(e.normalized())])
 	t1 = await until(func() -> bool: return b.core.on, 6); check("  and then its core opens", t1 < 5.0, "%.1f s" % t1)
 	# from both sides
-	for i in b.BOTH + 1:
+	for i in b.need + 1:
 		if b.act != "fallen": b.core.hurt(4, "shot", b.core.pos + Vector3(5, 0, 2), "kit"); b.core.hurt(4, "shot", b.core.pos + Vector3(-5, 0, 2), "echo"); go(.2)
 	check("hit from both sides, it falls over", b.act == "fallen", [b.act, b.both]); hp = b.hp; b.core.hurt(100, "loaded", A.kit.pos, "kit"); check("  and takes double", hp - b.hp >= 199, hp - b.hp); t1 = await at_(b, "walk", 0, 9); check("  and gets up again", t1 > 3.0 and t1 < 7.0, "%.1f s" % t1)
 	A.kit.pos = b.pos + Vector3(.4, 0, -1.6); check("behind it, a mark shows where you are", A.hud.covered()); A.kit.pos = b.pos + b.facing * 7.0; check("  and not when you stand in front", not A.hud.covered())
 	# the tail and the pounce
 	b = await boss_("slam"); b.cool = .7; await until(func() -> bool: A.kit.pos = b.pos - b.facing * 4.0; return b.act == "tail", 5); check("stand behind it and you get the tail", b.act == "tail", b.act); t1 = await until(func() -> bool: A.kit.pos = b.pos - b.facing * 4.0; return A.kit.hearts < 99, 3); check("  after a warning", t1 > .7 and A.kit.hearts == 98, "%.2f s" % t1)
 	b = await boss_("pounce"); await at_(b, "pounce", 1); t1 = await until(func() -> bool: return b.act == "open", 5); check("the pounce hits whoever stays", t1 > .9 and A.kit.hearts == 98, ["%.2f s" % t1, A.kit.hearts]); check("  and it stays on its island", A.ground(b.pos) >= 0 and b.core.on, b.pos)
+
+func _vesper() -> void:
+	print("Vesper"); run_(21, 5); A.run_.jump(A.run_.plan.nodes.size() - 1); var hearts_: int = A.kit.hearts; await until(func() -> bool: return is_instance_valid(A.boss), 8); var b: Node3D = A.boss; check("it waits at the end of level 5, alone, on its own court", b != null and A.run_.guards == [b] and b.kind == "vesper" and A.world.look == A.world.BELL, A.run_.guards)
+	var t0 := await at_(b, "walk"); check("  it comes down out of the clouds, and that does not hurt", t0 > 2.5 and t0 < 5.0 and A.kit.hearts == hearts_, "%.1f s" % t0); check("  its heart is behind glass", not b.core.on); b.cool = 99; stand(0, 3); go(.2)
+	var hp: float = b.hp; b.hurt(100, "loaded", A.kit.pos, "kit"); var glass: float = hp - b.hp; check("  the glass lets little through", glass > 0 and glass < 40, glass)
+	stand(0, 0); go(.3); hp = b.hp; go(2.0, {"fire": true, "at": b.pos}); check("  shots fly up to where it hangs", hp - b.hp > 5, hp - b.hp); A.kit.pos = Vector3(b.pos.x, 0, b.pos.z); go(.1); check("  you can run under it", (A.kit.pos - b.pos).length() < 1.0, (A.kit.pos - b.pos).length())
+	# stinger slams
+	b = await boss_("sting", 5); stand(0, 3); T.v.echo_time = 5.0; go(H, {"dash_p": 1, "move": Vector3.LEFT}); go(.5); await at_(b, "sting", 1); await until(func() -> bool: return b.circles().size() >= 3, 3); check("three arms go up, and each shows where it comes down", b.circles().size() == 3, b.circles().size())
+	await until(func() -> bool: return b.arms.any(func(a: Dictionary) -> bool: return a.s == "stuck"), 3); var echo_: Array = b.arms.filter(func(a: Dictionary) -> bool: return a.s != "" and a.who == "echo"); check("  one of them is for Echo", echo_.size() == 1 and (echo_[0].at as Vector3).distance_to(A.echo.pos * Vector3(1, 0, 1)) < 2.0, echo_.size())
+	b = await boss_("sting", 5); stand(0, 3); await at_(b, "sting", 1); var t1 := await until(func() -> bool: stand(0, 3); return A.kit.hearts < 99, 4); check("  stand in the circle and it hits, after a warning", t1 > .8 and t1 < 2.0 and A.kit.hearts == 98, "%.2f s" % t1)
+	b = await boss_("sting", 5); await at_(b, "sting", 1); await until(func() -> bool: var a: Array = b.arms.filter(func(q: Dictionary) -> bool: return q.s == "raise"); stand(0, 3) if a.is_empty() or a[0].t < .5 else stand(0, 11); return b.act == "open", 6); check("  walk out of it and it misses", A.kit.hearts >= 98, A.kit.hearts)
+	check("  then the heart is out, low enough to reach", b.core.on and b.open_t > 2.0 and await until(func() -> bool: return b.core.mid < 2.4, 1.0) < .6, [b.open_t, b.core.mid]); hp = b.hp; b.core.hurt(100, "loaded", A.kit.pos, "kit"); check("  and takes far more than the glass", hp - b.hp > glass * 5, [hp - b.hp, glass])
+	var arm: Node3D = b.stings.filter(func(q: Node3D) -> bool: return q.on)[0]; var left_: float = b.open_t; hp = b.hp; for i in 12: if arm.on: arm.hurt(60, "loaded", A.kit.pos, "kit"); go(.02)
+	check("  a stinger stuck in the floor can be cut off", not arm.on and b.rig.short[arm.n] > .9, b.rig.short[arm.n]); check("  and then the heart stays out longer", b.open_t > left_, [left_, b.open_t]); t1 = await until(func() -> bool: return not b.core.on, 7); check("  until it closes", t1 > 1.5 and t1 < 4.5, "%.1f s" % t1); check("  and pulls its arms back", b.stings.all(func(q: Node3D) -> bool: return not q.on))
+	# ringing the bell
+	b = await boss_("sting", 5); await at_(b, "open"); for i in b.need + 1: if b.act != "fallen": b.core.hurt(4, "shot", b.core.pos + Vector3(5, 0, 2), "kit"); b.core.hurt(4, "shot", b.core.pos + Vector3(-5, 0, 2), "echo"); go(.2)
+	check("hit the heart from both sides and the bell rings", b.act == "fallen", [b.act, b.both]); hp = b.hp; b.core.hurt(100, "loaded", A.kit.pos, "kit"); check("  it hangs there and takes double", hp - b.hp >= 199, hp - b.hp); t1 = await at_(b, "walk", 0, 9); check("  and comes round again", t1 > 3.0 and t1 < 7.0, "%.1f s" % t1)
+	# the spiral
+	b = await boss_("spiral", 5); stand(0, 9); await at_(b, "spiral"); t1 = await until(func() -> bool: return A.shots.theirs.size() > 0, 4); check("the spiral warms up first", t1 > .7, "%.2f s" % t1); var most := 0; var ways_ := {}; var last: float = b.turn_
+	for i in 230: stand(0, 13); go(H); most = maxi(most, A.shots.theirs.size()); if b.act == "spiral" and b.leg == 1: ways_[signf(b.turn_ - last)] = true; last = b.turn_
+	check("  streams of bullets", most > 40, most); check("  that turn round half-way", ways_.has(1.0) and ways_.has(-1.0), ways_.keys())
+	A.kit.pos = b.pos + Vector3(.4, 0, -2.2); check("behind it, a mark shows where you are", A.hud.covered()); A.kit.pos = b.pos + b.facing * 9.0; check("  and not when you stand in front", not A.hud.covered())
+
+func _mines() -> void:
+	print("Vesper's mines"); var b := await boss_("mines", 5); await at_(b, "mines", 1); await until(func() -> bool: return b.alive_stones().size() == 4, 3); check("four mines come out", b.alive_stones().size() == 4, b.alive_stones().size()); b.set_meta("only", "none"); var early: int = A.kit.hearts; for i in 30: A.kit.safe = 0; A.kit.pos = b.stones[0].pos.lerp(b.stones[1].pos, .5); go(H)
+	check("  the lightning between them comes after a warning", A.kit.hearts == early, A.kit.hearts); b.cool = 99; await until(func() -> bool: return b.quiet <= 0, 4); A.kit.hearts = 99; A.kit.safe = 0; A.kit.pos = b.stones[0].pos.lerp(b.stones[1].pos, .5); go(.1); check("  and then it hurts", A.kit.hearts == 98, A.kit.hearts)
+	A.kit.hearts = 99; for i in 20: A.kit.safe = 0; A.kit.pos = b.stones[1].pos.lerp(b.stones[2].pos, .5); go(H)
+	check("  the gap between two pairs is safe", A.kit.hearts == 99, A.kit.hearts); var was: Vector3 = b.stones[0].pos; go(1.0); check("  they go round", b.stones[0].pos.distance_to(was) > .8, b.stones[0].pos.distance_to(was)); check("  and stay on the court", b.alive_stones().all(func(c: Node3D) -> bool: return A.ground(c.pos) >= 0))
+	stand(0, 11); go(.1); var hp: float = b.hp; b.stones[1].hurt(9999, "loaded", A.kit.pos, "kit"); check("a mine can be broken", b.alive_stones().size() == 3); check("  its lightning hits Vesper", hp - b.hp > b.full * .008, hp - b.hp); A.kit.hearts = 99; A.kit.safe = 0; A.kit.pos = b.stones[0].pos.lerp(b.stones[1].pos, .5); go(.1); check("  and that wall is gone", A.kit.hearts == 99, A.kit.hearts); stand(0, 11)
+	for c: Node3D in b.alive_stones(): c.hurt(9999, "loaded", A.kit.pos, "kit"); go(.1)
+	go(.3); check("all of them broken, and the bell rings", b.act == "fallen", b.act); await at_(b, "walk"); b.cool = 0; b.set_meta("only", "mines"); await at_(b, "mines", 1); await until(func() -> bool: return b.alive_stones().size() == 4, 3); b.set_meta("only", "none"); b.cool = 99; var t := await until(func() -> bool: b.cool = 99; return b.alive_stones().is_empty(), 16); check("leave them, and after a while they go out", t > 8.0 and t < 14.0 and b.act == "walk", "%.1f s" % t)
+
+func _storm() -> void:
+	print("Vesper, the storm set free"); var b := await boss_("none", 5); b.cool = 99; check("no lightning from the sky yet", b.bolts.is_empty()); b.hp = b.full * .5 - 1; await at_(b, "burst", 5); check("below half, the glass bursts", b.angry and b.rig.bare); check("  and that does not hurt", A.kit.hearts == 99, A.kit.hearts); await at_(b, "walk"); go(.2); check("  now its heart hangs free", b.core.on, b.core.mid); b.cool = 99
+	A.kit.hearts = 99; A.kit.safe = 0; stand(0, 6); await until(func() -> bool: b.cool = 99; stand(0, 6); return b.bolts.size() > 0, 4); check("lightning marks the floor first", b.bolts.size() > 0 and A.kit.hearts == 99); var t := await until(func() -> bool: b.cool = 99; stand(0, 6); return A.kit.hearts < 99, 6); check("  and strikes whoever stays", t > .6 and A.kit.hearts == 98, "%.2f s" % t)
+	var pud := 0; for i in 400: b.cool = 99; A.kit.safe = 1; var n_: int = b.bolts.size(); go(H); if b.bolts.size() > n_: var p: Vector3 = b.bolts[-1][0] - A.home; if A.world.Level.PUDDLES.any(func(q: Vector3) -> bool: return Vector2(q.x - p.x, q.y - p.z).length() < .1): pud += 1
+	check("  every other one goes into a puddle", pud >= 2, pud); b.set_meta("only", "sting"); b.cool = 0; await at_(b, "sting", 2); check("five arms at once now", b.order_.size() == 5, b.order_.size()); await at_(b, "walk"); b.set_meta("only", "mines"); b.cool = 0; await at_(b, "mines", 1); await until(func() -> bool: return b.alive_stones().size() == 6, 3); check("  and six mines", b.alive_stones().size() == 6, b.alive_stones().size())
+	var walls: int = A.blocks.size(); var light: int = A.loot.waiting().size(); A.kit.hearts = 99; b.hp = 1; b.hurt(500, "loaded", A.kit.pos, "kit"); check("it can be beaten", b.act == "dying", b.act); await until(func() -> bool: return A.boss == null, 5); check("  and leaves nothing behind", A.boss == null and A.blocks.size() == walls - 1 and A.shots.theirs.is_empty(), [A.blocks.size(), walls]); await until(func() -> bool: return A.cards.open, 8); use_card(); go(.6); check("  a card, and then a chest", A.run_.phase != "fight" and A.loot.waiting().size() > light, A.run_.phase)
+	b = await boss_("spiral", 5); await at_(b, "spiral", 1); A.kit.hearts = 1; A.kit.safe = 0; A.kit.hurt(b.pos); go(1.6); go(.1, {"fire_p": 1, "fire": true}); await until(func() -> bool: return A.mode == "home" and not A.flight.busy(), 8); check("if it beats you, you wake up at home without it", A.mode == "home" and A.boss == null and A.shots.theirs.is_empty(), A.mode)
+	for s: String in ["nova", "twin", "slam", "after", "thread", "kick", "loaded"]: b = await boss_("sting", 5); b.hp = 1; b.hurt(9999, s, A.kit.pos, "kit"); await until(func() -> bool: return A.boss == null, 5); if A.boss != null: check("%s beats it" % s, false, b.act)
 
 func _enraged() -> void:
 	print("Tempest, enraged"); var b := await boss_("slam"); check("the crystals are not there yet", b.alive_stones().is_empty()); b.hp = b.full * .5 - 1; await at_(b, "burst", 2); check("below half, its armour bursts into six crystals", b.angry and b.alive_stones().size() == 6, b.alive_stones().size()); check("  and that does not hurt", A.kit.hearts == 99, A.kit.hearts)
@@ -696,5 +736,5 @@ func _enraged() -> void:
 	fresh(); A.mode = "practice"; for i in 9: if A.boss == null: A.next_foe(); go(.02)
 	var twice := 0; for i in A.graves.size(): for j in i: if A.graves[i][0] == A.graves[j][0]: twice += 1
 	check("nothing is ever deleted twice", twice == 0 and A.graves.size() > 8, [twice, A.graves.size()])
-	check("you can practise against it", A.boss != null); A.next_foe(); go(.1); check("  and move on to the next one", A.boss == null and A.foes.any(func(o: Node3D) -> bool: return o.live and not o.gone), A.foes.size())
+	check("you can practise against it", A.boss != null and A.boss.kind == "tempest"); A.next_foe(); go(.1); check("  and against Vesper", A.boss != null and A.boss.kind == "vesper"); go(6.0); A.next_foe(); go(.1); check("  and move on to the next one", A.boss == null and A.foes.any(func(o: Node3D) -> bool: return o.live and not o.gone), A.foes.size())
 	for s: String in ["nova", "twin", "slam", "after", "thread", "kick", "loaded"]: b = await boss_("slam"); b.hp = 1; b.hurt(9999, s, A.kit.pos, "kit"); await until(func() -> bool: return A.boss == null, 5); if A.boss != null: check("%s beats it" % s, false, b.act)

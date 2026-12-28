@@ -102,7 +102,7 @@ func _trail(dt: float, every: float, life := .20) -> void:
 func _walk(move: Vector3) -> void:
 	var to_ := pos + move
 	for f: Node3D in A.foes:
-		if f.gone or f.waiting() or f.up() or f.ball.size() or f.state == f.FALLING: continue
+		if f.gone or f.waiting() or f.up() or f.ball.size() or f.state == f.FALLING or f.hung > 2.5: continue   # (or hangs above your head)
 		var d: Vector3 = to_ - f.pos; d.y = 0; var gap: float = f.r + .28 - d.length()
 		if gap > 0: to_ += (d.normalized() if d.length() > .05 else -aim) * minf(gap, .12)
 	pos = A.keep_on(pos, to_, .38, int(T.v.falling) == 2)

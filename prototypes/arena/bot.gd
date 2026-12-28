@@ -93,6 +93,14 @@ func _big(w: Dictionary, dt: float) -> Dictionary:
 		if b.act != q[0] or b.leg != q[1] or me.distance_to(b.goal) > q[2] + 1.0: continue
 		var o: Vector3 = me - b.goal; o.y = 0; o = o.normalized() if o.length() > .2 else Vector3.BACK; if A.ground(me + o * 3.0) < 0: o = (o + (A.home - me).normalized() * 1.4).normalized()
 		w.move = o; if b.st > b.wait_for * (.55 + slip * .3) or b.leg == 3: alarm = true; run = o
+	if b.kind == "vesper" and (me - b.pos).normalized().dot(b.facing) < .25 and l < 11.0: w.move = (b.pos + b.facing * 7.0 + side * 3.0 - me).normalized()   # its heart is in front
+	for q: Array in b.circles():
+		var o: Vector3 = me - q[0]; o.y = 0; if o.length() > float(q[1]) + .7 or float(q[2]) < 0: continue
+		o = o.normalized() if o.length() > .2 else side.normalized(); if A.ground(me + o * 3.0) < 0: o = (o + (A.home - me).normalized() * 1.4).normalized()
+		w.move = o; if float(q[2]) < .30 - slip * .2: alarm = true; run = o
+	for q: Array in b.walls():
+		var ab: Vector3 = q[1] - q[0]; var u := clampf((me - q[0]).dot(ab) / maxf(.1, ab.length_squared()), 0, 1); var o: Vector3 = me - (q[0] + ab * u); o.y = 0; if o.length() > 2.0: continue
+		w.move = ((w.move as Vector3) + o.normalized() * 1.6).normalized(); if o.length() < 1.1 + slip * .4: alarm = true; run = -o.normalized() if A.ground(me - o.normalized() * 4.0) >= 0 else o.normalized()
 	if not alarm:
 		for e: Array in A.shots.theirs: var o: Vector3 = me - e[0]; o.y = 0; if o.length() < 1.5 + slip and e[0].y < 1.5 and o.normalized().dot((e[1] as Vector3).normalized()) > .5: alarm = true; run = (e[1] as Vector3).normalized().cross(Vector3.UP) * way; break
 	if not alarm and stones.size() and not open_: for c: Node3D in stones: if c.pos.distance_to(me) < 2.4 and l < 5.0: w.move = -d.normalized()

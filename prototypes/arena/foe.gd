@@ -9,9 +9,9 @@ const KINDS := {"mite": [60.0, .42, 4.6, 1.0], "beetle": [180.0, .75, 2.6, .75],
 ## how high the middle of the body is, gems, colour of the bits it breaks into, how many, how high its voice is
 const LOOKS := {"mite": [.38, 2, Color(.34, .30, .52), 5, 1.3], "beetle": [.68, 5, Color(.52, .24, .42), 10, 1.0], "shell": [1.03, 12, Color(.34, .40, .60), 22, .7], "pop": [.62, 2, Color(.80, .74, .96), 9, 1.4], "mole": [.62, 6, Color(.66, .46, .30), 12, .9], "reed": [1.05, 5, Color(.20, .48, .50), 8, 1.2], "bell": [1.0, 8, Color(.88, .84, .76), 14, .85], "kite": [.12, 6, Color(.94, .90, .80), 12, 1.25]}
 const HINTS := {"pop": "Cut it into its friends", "mole": "Keep moving. A slam digs it out", "reed": "Step off its line, or cut the shot back", "bell": "Dash through its thread", "kite": "Shoot it down"}
-const NAMES := {"mite": "Mite", "beetle": "Bristle Beetle", "shell": "Shellback", "pop": "Pop Spore", "mole": "Burrower", "reed": "Reed Sniper", "bell": "Bell Monk", "kite": "Paper Kite", "tempest": "Tempest"}
+const NAMES := {"mite": "Mite", "beetle": "Bristle Beetle", "shell": "Shellback", "pop": "Pop Spore", "mole": "Burrower", "reed": "Reed Sniper", "bell": "Bell Monk", "kite": "Paper Kite", "tempest": "Tempest", "vesper": "Vesper"}; const BOSSES := ["tempest", "vesper"]
 const GUARDS := {"mite": [900.0, .95, 5.2, .05], "beetle": [1000.0, 1.40, 2.4, .04], "shell": [1150.0, 1.85, 2.0, .02]}; const BIG := {"mite": 2.25, "beetle": 1.85, "shell": 1.60}
-const TITLES := {"mite": "The Leaper", "beetle": "The Lantern", "shell": "The Ram", "tempest": "Tempest, the Skybreaker"}
+const TITLES := {"mite": "The Leaper", "beetle": "The Lantern", "shell": "The Ram", "tempest": "Tempest, the Skybreaker", "vesper": "Vesper, the Stormbell"}
 enum {ARRIVE, MOVE, WARN, STRIKE, REST, FALLING}
 var A   # dry, below: made of metal, so it gives sparks and no blood
 var rig: Node3D; var kind := "mite"; var pos := Vector3.ZERO; var vel := Vector3.ZERO; var vy := 0.0
@@ -44,7 +44,7 @@ func center() -> Vector3: return pos + Vector3(0, mid, 0)
 ## Where Echo stands to hit it from the other side. swing: -1 to 1, so it never stands still.
 func flank(from: Vector3, swing: float) -> Vector3:
 	var away := pos - from; away.y = 0; away = away.normalized() if away.length() > .1 else A.kit.aim; return pos + away.rotated(Vector3.UP, swing * .75) * (r + 2.9)
-var mid := .4
+var mid := .4; var hung := 0.0   # hung: it hangs this high, so shots fly up to it
 ## A blast on the floor near by. The one that lives under it has to come up.
 func tremor(_p: Vector3, _reach: float) -> void: pass
 ## A Bell Monk's thread is on it: nothing you do from one side gets through.

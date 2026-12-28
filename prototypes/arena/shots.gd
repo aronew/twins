@@ -71,6 +71,7 @@ func step(dt: float, foe_dt: float) -> void:
 					elif b[12] > 0: dead = not _hop(b, Vector3(dx, 0, dz).normalized()); b[11] = [f]
 					break
 				# bend up toward an enemy in the air, so juggling looks right
+				elif f.hung > 0 and dx * dx + dz * dz < 42 and b[1].x * dx + b[1].z * dz < 0: b[0].y = lerpf(b[0].y, f.hung, minf(1, dt * 11)); continue
 				elif f.pos.y > .4 and dx * dx + dz * dz < 9: b[0].y = lerpf(b[0].y, f.pos.y + f.r * .8, minf(1, dt * 24))
 		if not dead:
 			for e: Array in theirs:

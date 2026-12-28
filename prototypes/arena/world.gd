@@ -4,7 +4,9 @@ extends Node3D
 const Craft := preload("res://craft.gd"); const Level := preload("res://level.gd"); const Village := preload("res://village.gd"); const Yard := preload("res://yard.gd"); const YARD := preload("res://yard.gdshader"); const LAND := preload("res://land.gdshader"); const GROUND := preload("res://ground.gdshader"); const GRASS := preload("res://grass.gdshader"); const CARPET := preload("res://carpet.gdshader"); const MIST := preload("res://mist.gdshader"); const DISTANT := preload("res://distant.gdshader"); var distant: Array = []   # [material, look]
 const FLUID := preload("res://fluid.gdshader")
 ## Colours read from the mockups. The last two have floors that somebody built (yard.gd): floor, joint and carved are theirs, and the first six colours are the grass beside them.
-const COURT := 3; const WHARF := 4; const FIELDS := [0, 1, COURT, WHARF]   # the looks a level can have; 2 is home
+const COURT := 3; const WHARF := 4; const BELL := 5; const Belfry := preload("res://belfry.gd");   # BELL: where Vesper waits
+static func laid(l: int) -> bool: return l == COURT or l == WHARF   # a floor of slabs or planks
+const FIELDS := [0, 1, COURT, WHARF]   # the looks a level can have; 2 is home
 const LOOKS := [
 	{"name": "Amber Meadow", "base": Color("77721f"), "lit": Color("a18c28"), "deep": Color("454f20"), "soil": Color("5f5128"), "blade": Color("b39c2b"), "blade2": Color("7d7d25"), "leaf": Color("c9a62a"), "leaf2": Color("d0406e"), "bark": Color("5b3d5e"), "plant": Color("d0246e"), "stone": Color("7d6690"), "seam": Color("3c2c52"), "inlay": Color("e8a33a"),
 		"lid": Color("7f6296"), "rock": Color("6a4a83"), "low": Color("33244f"), "gem": Color("f08a14"), "fluid": Color("f0288c"), "haze": Color("a9bdf6"), "top": Color("4f97f0"), "bottom": Color("b9c9f8"), "cloud": Color("f0eefb"), "shade": Color("a4b6f2"), "sun": Color(1.0, .91, .74), "sun_k": .92, "sky": Color(.74, .72, 1.0), "sky_k": .38},
@@ -16,6 +18,8 @@ const LOOKS := [
 		"floor": Color("4b1d82"), "joint": Color("1c0850"), "carved": Color("a994ff"), "lid": Color("6c50c6"), "rock": Color("412aa8"), "low": Color("20105e"), "gem": Color("b9a4ff"), "fluid": Color("8f74ff"), "haze": Color("b8b2f2"), "top": Color("7fc2ea"), "bottom": Color("f4d8dc"), "cloud": Color("fff4ee"), "shade": Color("d6bfe8"), "sun": Color(1.0, .90, .86), "sun_k": .94, "sky": Color(.74, .66, 1.0), "sky_k": .40},
 	{"name": "Lantern Wharf", "base": Color("1f4a74"), "lit": Color("3a6f9c"), "deep": Color("1a2f62"), "soil": Color("7f90d8"), "blade": Color("4a86b4"), "blade2": Color("27567e"), "leaf": Color("4bb6e6"), "leaf2": Color("7a78f2"), "bark": Color("4a3242"), "plant": Color("c9d6ff"), "stone": Color("8c96dc"), "seam": Color("3c3a86"), "inlay": Color("b4c4ff"),
 		"floor": Color("3b2748"), "joint": Color("120a2a"), "carved": Color("8496ee"), "snow": Color("97aaf6"), "lid": Color("7f92ee"), "rock": Color("5148bc"), "low": Color("262072"), "gem": Color("8fd8ff"), "fluid": Color("7fc4ff"), "haze": Color("7f8cf6"), "top": Color("4a48d6"), "bottom": Color("8fa6fb"), "cloud": Color("b6c2ff"), "shade": Color("7880f0"), "sun": Color(.90, .84, 1.0), "sun_k": .86, "sky": Color(.58, .58, 1.0), "sky_k": .46},
+	{"name": "The Stormbell", "base": Color("4c5a3f"), "lit": Color("6f7d52"), "deep": Color("2e3a3c"), "soil": Color("5a4c5e"), "blade": Color("6b8a5c"), "blade2": Color("4a6c58"), "leaf": Color("5d8f56"), "leaf2": Color("8f6fc0"), "bark": Color("5a3f4a"), "plant": Color("e2607a"), "stone": Color("a08fae"), "seam": Color("1b2a3c"), "inlay": Color("8a6a58"),
+		"slate": Color("3c5266"), "carved": Color("c9a6ff"), "lid": Color("a08cb0"), "rock": Color("6f4f9c"), "low": Color("35245f"), "gem": Color("9a6cff"), "fluid": Color("62dff2"), "haze": Color("a98be0"), "top": Color("6a55c4"), "bottom": Color("ff9aa8"), "cloud": Color("e3b4e4"), "shade": Color("9674d0"), "sun": Color(1.0, .84, .76), "sun_k": .90, "sky": Color(.70, .64, 1.0), "sky_k": .44},
 ]
 ## isles: middle, half width, half depth, turn. The first is where the fight is. The four diagonals stay clear: that is where the rides leave and arrive.
 const PLANS := [
@@ -100,12 +104,13 @@ func _begin(P: Dictionary, seed_: int) -> Dictionary:
 	var L: Dictionary = LOOKS[P.look]; var node := Node3D.new(); node.visible = false; add_child(node); var c := Craft.new(seed_); var grass: Array = []; var polys: Array = []; var todo: Array = []
 	for k in P.isles.size(): var q: Array = P.isles[k]; polys.append(P.main if k == 0 and P.has("main") else shape(q[0], q[1], q[2], q[3]))
 	for k in P.isles.size():
-		var q: Array = P.isles[k]; var poly: PackedVector2Array = polys[k]; todo.append(func() -> void: _top(node, poly, q[0], P.look, k == 0, P.get("court", Vector2.ZERO)); if k > 0 or P.look < COURT: _tufts(c, poly, q[0], grass, L, k == 0 and not P.has("home"), P.blocks, P.has("court"))); todo.append(func() -> void: _rock(c, poly, q[0], L, k == 0 or P.has("home"), 1.0, P.look if P.look >= COURT and k == 0 else 0))
-	if P.look >= COURT: todo.append_array(_edge(c, polys[0], L, P.look, P.get("ways", [.785, 2.356, -.785, -2.356]), true))
+		var q: Array = P.isles[k]; var poly: PackedVector2Array = polys[k]; todo.append(func() -> void: _top(node, poly, q[0], P.look, k == 0, P.get("court", Vector2.ZERO)); if k > 0 or P.look < COURT: _tufts(c, poly, q[0], grass, L, k == 0 and not P.has("home"), P.blocks, P.has("court"))); todo.append(func() -> void: _rock(c, poly, q[0], L, k == 0 or P.has("home"), 1.0, P.look if laid(P.look) and k == 0 else 0))
+	if laid(P.look): todo.append_array(_edge(c, polys[0], L, P.look, P.get("ways", [.785, 2.356, -.785, -2.356]), true))
 	if not P.has("home"): for b: Array in P.blocks: todo.append(_block.bind(c, b[0], b[1], L, P.look))
 	if not P.has("home"): for part in 5: todo.append(func() -> void: _under(c, polys[0], L, P.look, part))   # in small steps, so building never costs a frame
 	if P.has("props"): for q: Array in P.props: todo.append(func() -> void: _prop(c, node, polys[0], q, L, P.look))
-	if P.has("court"): todo.append(_court.bind(c, polys[0], L)); todo.append(_gates.bind(c, polys[0], L))
+	if P.look == BELL: todo.append_array(Belfry.jobs(self, c, polys[0], L))
+	elif P.has("court"): todo.append(_court.bind(c, polys[0], L)); todo.append(_gates.bind(c, polys[0], L))
 	if P.has("home"): for q: Array in P.bridges: polys.append(Village.bridge_poly(q))
 	if P.has("home"): todo.append_array(Village.jobs(self, c, node, P, L))
 	else: todo.append(_shores.bind(c, node, P, L) if P.has("props") else _dress.bind(c, node, P, L))
@@ -165,9 +170,10 @@ func _top(node: Node3D, poly: PackedVector2Array, mid: Vector2, l: int, main: bo
 	for i in poly.size():
 		var a := poly[i]; var b := poly[(i + 1) % poly.size()]
 		for v: Vector2 in [mid, a, b]: st.set_normal(Vector3.UP); st.set_uv(Vector2(0.0 if v == mid else 1.0, 0)); st.add_vertex(Vector3(v.x - mid.x, 0, v.y - mid.y))
-	var n := MeshInstance3D.new(); n.mesh = st.commit(); var m := ShaderMaterial.new(); m.shader = GROUND; built = l >= COURT and (main or built)
+	var n := MeshInstance3D.new(); n.mesh = st.commit(); var m := ShaderMaterial.new(); m.shader = GROUND; built = laid(l) and (main or built)
 	for k in ["base", "lit", "deep", "soil", "stone", "seam", "inlay"]: m.set_shader_parameter(k, LOOKS[l][k])
 	m.set_shader_parameter("kind", 2 if court.x > 0 else 1 if l == 1 and main else 0); if court.x > 0: m.set_shader_parameter("court", court); m.set_shader_parameter("stone", Color("7d6c98")); m.set_shader_parameter("seam", Color("3a2b56")); m.set_shader_parameter("inlay", Color("f0ac4c"))
+	if l == BELL: m.set_shader_parameter("kind", 5); m.set_shader_parameter("stone", LOOKS[l].slate); m.set_shader_parameter("seam", LOOKS[l].seam); m.set_shader_parameter("inlay", LOOKS[l].inlay); m.set_shader_parameter("wet", Level.PUDDLES)
 	if built: m = ShaderMaterial.new(); m.shader = YARD; m.set_shader_parameter("kind", l); m.set_shader_parameter("stone", LOOKS[l].floor); m.set_shader_parameter("seam", LOOKS[l].joint); m.set_shader_parameter("inlay", LOOKS[l].carved); m.set_shader_parameter("turn", Yard.turn(poly, l)); m.set_shader_parameter("sign_", 1.0 if main else 0.0)
 	n.material_override = m; n.position = Vector3(mid.x, 0, mid.y); n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; node.add_child(n)
 	if court.x <= 0 and not built: _carpet(node, poly, mid, l, main)
@@ -359,6 +365,7 @@ func _under(c: RefCounted, main: PackedVector2Array, L: Dictionary, l: int, part
 		if l == WHARF:
 			c.rough = true; Yard.pines(c, p, c.r(3.4, 4.4), L, 3 if i % 4 != 3 else 1); c.rough = false; if i % 4 == 3: Yard.lantern(c, p + Vector3(1.0, 1.1, .8), 1.1, 0.0); c.pipe([p + Vector3(1.0, -.2, .8), p + Vector3(1.0, .85, .8)], [.09, .07], Yard.WOOD2, 5)
 		elif i % 4 == 3 and l == COURT: Yard.wall(c, p, 1.6, L, 1)
+		elif i % 4 == 3 and l == BELL: Belfry.gems(c, p, 2.2)
 		elif i % 4 == 3 and l == 1: _pillar(c, p, c.r(1.6, 2.8), L); c.leaves(p + Vector3(.8, .3, .6), .8, .7, L.leaf)
 		elif i % 4 == 3: c.cluster(p, 2.2, L.gem, 5); c.leaves(p + Vector3(1.0, .3, .5), .8, .7, L.leaf)
 		else: c.rough = true; c.tree(p, c.r(3.3, 4.1), L.bark, L.leaf if i % 3 else L.leaf2, Vector3(c.r(-.2, .2), 0, 0)); c.rough = false
@@ -481,6 +488,7 @@ func _far(l: int) -> void:
 
 ## A tall cliff with something on top. s: how big.
 func _cliff(c: RefCounted, L: Dictionary, l: int, i: int, s: float) -> ArrayMesh:
+	if l == BELL: Belfry.far(c, L, i, s); return c.done()
 	var top: Color = L.snow if l == WHARF else (L.lid as Color).lerp(L.blade, .72); c.rough = true
 	for k in 6:
 		var a: float = TAU * k / 6.0 + c.r(-.3, .3); var d: float = c.r(1.2, 3.2) * s if k else 0.0

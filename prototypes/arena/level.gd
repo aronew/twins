@@ -14,7 +14,8 @@ const ROOM := 1.2                                 # how much wider the islands y
 const COURT := Vector2(17.4, 15.2)                # half width and depth of a boss court
 const NEAR := 2.4; const FAR := 6.4               # the shortest and longest jump on a path, edge to edge
 const GUARDS := ["shell", "beetle", "mite"]
-const BOSS := {3: "tempest"}                      # who waits at the end of which level. The other big fights still have two or three guards
+const PUDDLES := [Vector3(-8.6, 3.4, 1.9), Vector3(7.4, 6.6, 2.1), Vector3(-3.2, 9.4, 1.7), Vector3(10.6, -1.6, 1.8), Vector3(2.4, 2.2, 1.6), Vector3(-10.4, -4.0, 1.7), Vector3(4.6, -7.4, 1.6)]   # where water stands on Vesper's court: x, z, how wide
+const BOSS := {3: "tempest", 5: "vesper"}                      # who waits at the end of which level. The other big fights still have two or three guards
 
 static func acts(n: int) -> int: return 1 if n <= 3 else 2 if n <= 5 else 3
 
@@ -39,7 +40,7 @@ static func make(seed_: int, n: int, look: int) -> Dictionary:
 		for e: int in q["in"]: ways.append((nodes[links[e].a].at - q.at).angle())
 		for o: Dictionary in nodes: if o != q and o.at.distance_to(q.at) < 84: others.append((o.at - q.at).angle())
 		q.plan = _place(g, look, q.kind, ways, others); q.waves = [] if q.kind == "start" else _waves(g, n, q.row, q.kind == "gate"); q.guards = _guards(g, n) if q.kind == "gate" else []
-		if q.kind == "gate" and BOSS.has(n): q.plan = _court(); q.waves = []; q.guards = [BOSS[n]]
+		if q.kind == "gate" and BOSS.has(n): q.plan = _court(BOSS[n]); q.waves = []; q.guards = [BOSS[n]]
 	for e: Dictionary in links: _lay(g, e, nodes, n)
 	return {"seed": seed_, "n": n, "look": look, "nodes": nodes, "links": links, "rows": by}
 
@@ -109,10 +110,10 @@ static func _place(g: RandomNumberGenerator, look: int, kind: String, ways: Arra
 			taken.append(a); P.props.append([q[0], a, q[1], q[2] * (1.0 if kind != "start" else .8), g.randi() % 4]); break
 	return P
 
-## Where a boss waits: one great round court with nothing in the way. Always in the colours of the ruins.
-static func _court() -> Dictionary:
+## Where a boss waits: one great round court with nothing in the way. Tempest's is in the ruins; Vesper's hangs in its own storm.
+static func _court(who: String) -> Dictionary:
 	var main := PackedVector2Array(); for i in 28: var a := TAU * i / 28; main.append(Vector2(cos(a), sin(a)) * COURT)
-	return {"look": 1, "court": COURT, "lobes": [[Vector2.ZERO, COURT.x, COURT.y, 20.0]], "main": main, "isles": [[Vector2.ZERO, COURT.x, COURT.y, 0.0]], "blocks": [], "props": [], "kind": "gate"}
+	return {"look": 5 if who == "vesper" else 1, "court": COURT, "lobes": [[Vector2.ZERO, COURT.x, COURT.y, 20.0]], "main": main, "isles": [[Vector2.ZERO, COURT.x, COURT.y, 0.0]], "blocks": [], "props": [], "kind": "gate"}
 
 ## A place laid out by hand (practice), with as much more room as the others. The small islands beside it move out, so the gaps stay the same.
 static func wider(P: Dictionary) -> Dictionary:

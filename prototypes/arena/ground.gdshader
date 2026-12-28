@@ -4,7 +4,7 @@ render_mode specular_disabled;
 #include "floor.gdshaderinc"
 uniform vec3 stone : source_color = vec3(0.5); uniform vec3 seam : source_color = vec3(0.3); uniform vec3 inlay : source_color = vec3(0.9, 0.6, 0.2);
 uniform float cracked = 0.0; uniform float split = 0.0;   // a stone that will not hold: dark lines from the middle, wider and wider
-uniform vec2 court = vec2(1.0); varying vec3 l;
+uniform vec2 court = vec2(1.0); uniform vec3 wet[7]; varying vec3 l;
 float cut(float x) { return clamp(x / max(fwidth(x), 0.0005) + 0.5, 0.0, 1.0); }
 void vertex() { l = VERTEX; }
 void fragment() {
@@ -32,8 +32,23 @@ void fragment() {
 		float rub = smoothstep(0.30, 0.46, noise(p * 1.1 + 21.0)); vec3 gc = mix(inlay * 0.72, mix(inlay, vec3(1.0, 0.86, 0.55), 0.25 * step(0.6, noise(p * 2.3))), rub); c = mix(c, seam * 0.8, cut(0.0) * 0.0); c = mix(c, gc, gold);
 		c = mix(c, c * vec3(0.86, 0.80, 0.98), smoothstep(0.35, 1.0, u) * 0.5);
 	}
-	if (kind != 2) { vec2 fi; float fe = flags(p, UV.x, fi); vec3 ft = mix(s * (0.76 + 0.30 * h(fi + 3.0)), t0, 0.14 + 0.25 * step(0.75, h(fi + 6.0))); c = mix(c, t0 * 0.46, cut(fe + 0.07) * 0.75); c = mix(c, ft, cut(fe)); c = mix(c, min(ft * 1.2, vec3(0.98)), cut(fe) * (1.0 - cut(fe - 0.045)) * 0.7); }
-	if (kind != 2) { vec2 z; float e = loose(p, z); c = mix(c, t0 * 0.48, cut(e + 0.09) * 0.8); c = mix(c, s, cut(e)); c = mix(c, min(s * 1.18, vec3(0.98)), cut(e) * cut(-z.y * 0.6 + z.x * 0.2 - 0.02)); }
+	if (kind == 5) {   // Vesper's court: dark slate, wet from the storm, with an old compass let into it and water standing here and there
+		vec2 e = p / court * court.y; float r = length(e); vec2 q = mat2(vec2(0.94, 0.34), vec2(-0.34, 0.94)) * p; float row = floor(q.y / 1.55); float ry = fract(q.y / 1.55); float w = 2.0 + 0.9 * h(vec2(row, 4.0)); float qx = q.x / w + h(vec2(row, 9.0)); float cell = floor(qx); float rx = fract(qx);
+		float half_ = h(vec2(cell, row)); if (half_ > 0.62) { cell += step(0.5, rx) * 0.5; rx = fract(rx * 2.0); w *= 0.5; } float ed = min(min(rx, 1.0 - rx) * w, min(ry, 1.0 - ry) * 1.55) + (noise(p * 3.3) - 0.5) * 0.06; float k = h(vec2(cell * 2.0, row + 3.0));
+		vec3 t = stone * (0.84 + 0.13 * floor(k * 3.0)) * (0.90 + 0.18 * noise(p * vec2(1.1, 3.0))); t = mix(t, stone * vec3(1.18, 0.96, 1.22), step(0.84, k) * 0.55); c = mix(seam, t, cut(ed - 0.035)); c = mix(c, t * 1.28, cut(ed - 0.035) * (1.0 - cut(ed - 0.085)) * step(0.5, ry) * 0.75);
+		c = mix(c, seam, cut(noise(p * 0.8 + 60.0) * noise(p * 3.9 + 12.0) - 0.70));
+		float a = atan(e.y, e.x) / 6.28318 + 0.5; float g = max(max(cut(0.07 - abs(r - 1.2)), cut(0.10 - abs(r - 3.6))), max(cut(0.05 - abs(r - 4.05)), cut(0.10 - abs(r - court.y * 0.90)))); float s8 = abs(fract(a * 8.0 + 0.5) - 0.5) * 6.28318 * r / 8.0; g = max(g, cut(0.06 - s8) * step(1.2, r) * step(r, 4.7)); float s4 = abs(fract(a * 4.0 + 0.5) - 0.5) * 6.28318 * r / 4.0; g = max(g, cut((5.6 - r) * 0.13 - s4) * step(1.2, r));
+		c = mix(c, inlay * (0.86 + 0.24 * noise(p * vec2(1.6, 4.0))), g * smoothstep(0.26, 0.50, noise(p * 0.9 + 21.0)) * 0.55);
+		float sheen = smoothstep(0.54, 0.62, noise(vec2(p.x * 0.75, p.y * 0.16) + 5.0) * 0.72 + noise(vec2(p.x * 2.6, p.y * 0.42)) * 0.28); c += mix(vec3(0.10, 0.07, 0.17), vec3(0.20, 0.10, 0.13), smoothstep(0.4, 0.7, noise(p * 0.13 + 3.0))) * sheen * 0.55;   // the sky in the wet stone
+		for (int i = 0; i < 7; i++) {
+			vec2 d = p - wet[i].xy; if (dot(d, d) > 12.0) continue; float fi_ = float(i); float edge = wet[i].z * 0.80 - length(d * vec2(0.80, 1.30)) + (noise(p * 0.9 + fi_ * 3.0) - 0.5) * 2.1 + (noise(p * 2.4) - 0.5) * 0.5; if (edge < -0.3) continue;   // flat on the stone: you still see the joints through it, and the sky in it
+			float in_ = cut(edge); float band = noise(vec2(p.x * 1.0 + 0.05 * sin(TIME * 0.8 + p.y * 3.0), p.y * 0.30) + fi_ * 7.0); vec3 w_ = mix(vec3(0.07, 0.25, 0.37), vec3(0.15, 0.44, 0.56), smoothstep(0.44, 0.50, band)); w_ = mix(w_, vec3(0.34, 0.68, 0.78), smoothstep(0.60, 0.64, band)); w_ = mix(w_, vec3(0.42, 0.30, 0.62), smoothstep(0.34, 0.28, band) * 0.7); w_ = mix(w_, w_ * 0.72, 1.0 - cut(ed - 0.035));
+			float t0_ = fract(TIME * 0.45 + h(vec2(fi_, 2.0))); float rr = length(d - vec2(sin(fi_ * 9.0), cos(fi_ * 5.0)) * 0.4); w_ += vec3(0.20, 0.26, 0.28) * cut(0.03 - abs(rr - t0_ * 1.2)) * (1.0 - t0_); c = mix(c, c * 0.82, cut(edge + 0.10)); c = mix(c, mix(c, w_, 0.88), in_); c = mix(c, vec3(0.45, 0.74, 0.82), in_ * (1.0 - cut(edge - 0.035)) * step(0.52, noise(p * 1.7 + 9.0)) * 0.7);
+		}
+		c = mix(c, c * vec3(0.70, 0.64, 0.86), smoothstep(court.y * 0.72, court.y, r) * 0.55);
+	}
+	if (kind != 2 && kind != 5) { vec2 fi; float fe = flags(p, UV.x, fi); vec3 ft = mix(s * (0.76 + 0.30 * h(fi + 3.0)), t0, 0.14 + 0.25 * step(0.75, h(fi + 6.0))); c = mix(c, t0 * 0.46, cut(fe + 0.07) * 0.75); c = mix(c, ft, cut(fe)); c = mix(c, min(ft * 1.2, vec3(0.98)), cut(fe) * (1.0 - cut(fe - 0.045)) * 0.7); }
+	if (kind != 2 && kind != 5) { vec2 z; float e = loose(p, z); c = mix(c, t0 * 0.48, cut(e + 0.09) * 0.8); c = mix(c, s, cut(e)); c = mix(c, min(s * 1.18, vec3(0.98)), cut(e) * cut(-z.y * 0.6 + z.x * 0.2 - 0.02)); }
 	if (cracked > 0.5) {
 		float r = length(p); float a = atan(p.y, p.x) / 6.28318 + 0.5 + (noise(p * 1.9) - 0.5) * 0.16; float w = 6.28318 * r / 7.0; float ray = abs(fract(a * 7.0) - 0.5) * w; float loop_ = abs(r - 1.05 - (noise(p * 2.3 + 5.0) - 0.5) * 0.8); float g2 = min(ray, loop_); float wide = 0.035 + 0.15 * split;
 		c = mix(c, mix(stone, base, 0.35), 0.45); c = mix(c, min(c * 1.25, vec3(1.0)), cut(wide + 0.05 - g2) * 0.7); c = mix(c, deep * 0.22, cut(wide - g2));

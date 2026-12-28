@@ -33,7 +33,7 @@ var _warm := 0
 func _warm_up() -> void:
 	_warm += 1; hud.cover = true; var at := focus + Vector3(0, 1, 0)
 	if _warm == 2:
-		if foes.is_empty(): for k: String in Foe.KINDS.keys() + ["tempest"]: spawn(k, at, true).set_meta("warm", true)
+		if foes.is_empty(): for k: String in Foe.KINDS.keys() + Foe.BOSSES: spawn(k, at, true).set_meta("warm", true)
 		flight.warm(true)
 		fx.clear(); for m in range(1, 16): fx._shape(m, Transform3D(Basis(), at), 9, Color.WHITE)
 		for m in 10: power.put(m, Transform3D(Basis(), at), 9)
@@ -274,25 +274,25 @@ func may_attack(f: Node3D) -> bool:
 
 func killed(f: Node3D) -> void:
 	kills += 1
-	if mode == "practice" and f != boss and f.kind != "tempest": comebacks.append([f.kind, f.home, f.turret, 1.8, f.live])
+	if mode == "practice" and f != boss and not f.kind in Foe.BOSSES: comebacks.append([f.kind, f.home, f.turret, 1.8, f.live])
 	elif mode == "fight" and f.guard <= 0 and run_.last_one(): slow_t = .35; punch = 1.2
 
 # --- practice and fights
 
-const KINDS_ := {"pop": preload("res://foe_pop.gd"), "mole": preload("res://foe_mole.gd"), "reed": preload("res://foe_reed.gd"), "bell": preload("res://foe_bell.gd"), "kite": preload("res://foe_kite.gd"), "tempest": preload("res://foe_tempest.gd")}
+const KINDS_ := {"pop": preload("res://foe_pop.gd"), "mole": preload("res://foe_mole.gd"), "reed": preload("res://foe_reed.gd"), "bell": preload("res://foe_bell.gd"), "kite": preload("res://foe_kite.gd"), "tempest": preload("res://foe_tempest.gd"), "vesper": preload("res://foe_vesper.gd")}
 var boss: Node3D   # the big one, while it is here
 func spawn(kind: String, at: Vector3, idle := false, turret := false, guard := 0.0) -> Node3D:
 	var f: Node3D = KINDS_.get(kind, Foe).new(); add_child(f); f.setup(self, kind, at, guard); f.idle = idle; f.turret = turret; foes.append(f)
 	if mode == "fight" and guard <= 0 and Foe.HINTS.has(kind) and not met.has(kind) and hud.quiet(): met[kind] = true; hud.say(Foe.NAMES[kind], Foe.HINTS[kind])   # the first time you see one
 	return f
 var met := {}; var rival := -1
-const RIVALS := ["pop", "mole", "reed", "bell", "kite", "mite", "beetle", "shell", "tempest"]
+const RIVALS := ["pop", "mole", "reed", "bell", "kite", "mite", "beetle", "shell", "tempest", "vesper"]
 ## Practice: brings out one enemy that fights back, and each time a different kind.
 func next_foe() -> void:
 	if mode != "practice" or rides.busy(): return
-	var was_big := is_instance_valid(boss) or rival == RIVALS.find("tempest"); for f in foes: if f.live: _bury(f)
+	var was_big: bool = is_instance_valid(boss) or rival >= 0 and RIVALS[rival] in Foe.BOSSES; for f in foes: if f.live: _bury(f)
 	comebacks = comebacks.filter(func(c: Array) -> bool: return not c[4]); rival = (rival + 1) % RIVALS.size(); var kind: String = RIVALS[rival]
-	if kind == "tempest":   # it needs the whole island
+	if kind in Foe.BOSSES:   # it needs the whole island
 		for f in foes: if not f.gone: _bury(f)
 		foes.clear(); comebacks.clear(); shots.clear(); spawn(kind, home + Vector3(0, 0, -2.5)).live = true; hud.say(Foe.TITLES[kind]); return
 	if was_big: _dummies()

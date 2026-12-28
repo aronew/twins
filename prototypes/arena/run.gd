@@ -101,7 +101,7 @@ func _spot(kind: String, room := .8) -> Vector3:
 
 func _guards() -> void:
 	var list: Array = node().guards; A.sfx.play("nova", .8, .6); A.kick(Vector3(0, 0, .4)); A.shots.theirs.clear(); var names: Array = []
-	if list == ["tempest"]: guards = [A.spawn("tempest", A.home + Vector3(0, 0, -4.4), false, false, 1.0)]; A._wave_size = 1; return   # it makes its own entrance
+	if list[0] in A.Foe.BOSSES: guards = [A.spawn(list[0], A.home + Vector3(0, 0, -4.4 if list[0] == "tempest" else -7.6), false, false, 1.0)]; A._wave_size = 1; return   # it makes its own entrance
 	for i in list.size():
 		var p: Vector3 = A.home + Vector3((i - (list.size() - 1) * .5) * 7.0, 0, -4.0); p = A.back_on(A.push_out(p, 1.9), 2.0); if p.distance_to(A.kit.pos) < 5: p = _spot("shell", 2.0)
 		var f: Node3D = A.spawn(list[i], p, false, false, 1.0 if list.size() == 1 else .78); guards.append(f); names.append(f.TITLES[f.kind])

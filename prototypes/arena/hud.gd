@@ -166,7 +166,7 @@ func _guards(z: Vector2) -> void:
 func covered() -> bool:
 	var b: Node3D = A.boss; if not is_instance_valid(b) or b.gone or not b.visible or b.pos.y > 1.5 or b.act == "dying" or A.twin_t >= 0: return false
 	var p: Vector3 = A.kit.pos + Vector3(0, .8, 0); var to: Vector3 = A.cam.global_basis.z
-	for q: Array in [[b.pos + Vector3(0, 2.2, 0), 2.1], [b.pos + b.facing * 2.6 + Vector3(0, 2.0, 0), 1.3], [b.claws[0].pos + Vector3(0, 1.1, 0), .9], [b.claws[1].pos + Vector3(0, 1.1, 0), .9]]:
+	for q: Array in b.covers():
 		var d: Vector3 = q[0] - p; var t := d.dot(to); if t > .3 and (d - to * t).length() < float(q[1]): return true
 	return false
 var _seen := 0.0
