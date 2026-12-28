@@ -4,11 +4,11 @@ Milestone 1 of the [design document](../../docs/GDD.md): simple shapes, finished
 
 ## Play
 
-Open this folder in Godot 4.7 and press F5. You start at home. **Stand on the compass to begin a run.** Choose a super, clear the island, open the chest, pick a card, and choose a way on: stepping stones, a jump pad, a zipline or a sky ray. After the guard at the end of a level, a giant pad takes you home to spend what you found.
+Open this folder in Godot 4.7 and press F5. You start at home. **Stand on the compass to begin a run.** Choose how Echo will fight and a super, clear the island, open the chest, pick a card, and choose a way on: stepping stones, a jump pad, a zipline or a sky ray. After the guard at the end of a level, a giant pad takes you home to spend what you found.
 
 - **F** drinks your healing flask. You have one, and it fills up at home.
 - **E** buys things at home. Gems are for this run. Light is for good, and you can pay in a bit at a time.
-- **T**, or the balloon, takes you to the practice ground, where nothing can hurt you. It has one island in each of the four places. There, **B brings out the next enemy**, and that one fights back. The last one is Tempest, the boss of level 3. C tries the rides and V changes the super.
+- **T**, or the balloon, takes you to the practice ground, where nothing can hurt you. It has one island in each of the four places. There, **B brings out the next enemy**, and that one fights back. The last one is Tempest, the boss of level 3. C tries the rides, V changes the super, G changes your gun, H changes Echo's, and 1 to 6 change how Echo fights. On a run you find all of these instead.
 - **Esc** shows all the controls and moves.
 
 What you own is saved, both here and in the browser version.
@@ -34,7 +34,10 @@ Press Tab. The game waits while you drag the sliders, and your numbers are kept.
 | `craft.gd` | Builds low-poly shapes: rock, crystals, trees, snowy pines, arches |
 | `rides.gd` | The ways between islands: jump pad, zipline, sky ray |
 | `deck.gd` | Every card and what it does |
-| `cards.gd` | Dealing and picking cards |
+| `family.gd` | The six families and the fusions: lightning, water, flowers, bursts, shades of Echo |
+| `cards.gd` | Dealing and picking cards, guns and fighting styles |
+| `pics.gd`, `icon.gdshader` | The pictures on them, put together from a few shapes |
+| `armory.gd` | The eight guns: how each one shoots |
 | `kit.gd` | The hero: running, dashing, blade, slams, guns |
 | `echo.gd` | The twin: how Echo picks fights, and the six fighting styles |
 | `power.gd` | The three supers, kill bursts, muzzle flashes |

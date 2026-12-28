@@ -125,10 +125,10 @@ func _pop(c: Vector3) -> void:
 # --- flowers
 
 ## On an enemy, or on the floor where one went down.
-func _plant(p: Vector3, f: Node3D) -> void: if blooms.size() < 24: blooms.append({"pos": p, "foe": f, "t": 0.0, "sec": .65, "wet": f == null}); A.sfx.play("bloom", .35, 1.5, .08, .06)
+func _plant(p: Vector3, f: Node3D) -> void: if blooms.size() < 24: blooms.append({"pos": p, "foe": f, "t": 0.0, "sec": .65 if f else .34, "wet": f == null}); A.sfx.play("bloom", .35, 1.5, .08, .06)
 func _unfold(b: Dictionary) -> void:
-	var p: Vector3 = b.pos + Vector3(0, .7, 0); var r := 2.1 * (1.0 + .10 * count("Bloom")); flashes.append([p, r, 0.0, .28, 1.0]); A.fx.burst(p, 16, COLOR.Bloom, 11, Vector3.ZERO, .08, 5); A.fx.burst(p, 10, Fx.WHITE, 8, Vector3.ZERO, .09, 5); A.fx.ring(b.pos, r * 1.15, COLOR.Bloom, .28); A.sfx.play("bloom", .7, 1.0, .06, .04)
-	for f: Node3D in A.near(p, r): var d := Vector3(f.pos.x - p.x, 0, f.pos.z - p.z).normalized(); f.hurt(36, "petal", p, "kit"); if not f.gone: f.push(d * 3); f.stun(.15); if b.wet: soak(f)
+	var p: Vector3 = b.pos + Vector3(0, .7, 0); var r := (2.7 if b.wet else 2.1) * (1.0 + .10 * count("Bloom")); flashes.append([p, r, 0.0, .28, 1.0]); A.fx.burst(p, 16, COLOR.Bloom, 11, Vector3.ZERO, .08, 5); A.fx.burst(p, 10, Fx.WHITE, 8, Vector3.ZERO, .09, 5); A.fx.ring(b.pos, r * 1.15, COLOR.Bloom, .28); A.sfx.play("bloom", .7, 1.0, .06, .04)
+	for f: Node3D in A.near(p, r): var d := Vector3(f.pos.x - p.x, 0, f.pos.z - p.z).normalized(); f.hurt(66 if b.wet else 36, "petal", p, "kit"); if not f.gone: f.push(d * 3); f.stun(.15); if b.wet: soak(f)
 	if n("bouquet"): var k: int = {"clap": 3, "long": 3, "lob": 3, "hum": 8}.get(A.guns[1], 6); var a0 := randf() * TAU; for i in k: var d := Vector3(cos(a0 + TAU * i / k), 0, sin(a0 + TAU * i / k)); borrow(p, d, p + d * 4.0, .6)
 
 ## Echo's gun in other hands: flowers and shades. Beams and discs need a real hand, so those shoot sparks.

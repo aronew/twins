@@ -153,6 +153,12 @@ func show_held() -> void:
 	for id: String in A.deck.all():
 		var r := ColorRect.new(); r.size = Vector2(44, 44); r.position = Vector2(32 + 52 * (many % 9), 116 + 52 * (many / 9)); many += 1; r.mouse_filter = Control.MOUSE_FILTER_IGNORE; var q := about(id); r.material = picture(id, q.tint, q.tint2); add_child(r); small.append(r)
 
+## Behind the start screen: both kinds of picture once, so the first deal does not stutter.
+var _tries: Array = []
+func warm(on: bool) -> void:
+	for r: ColorRect in _tries: r.queue_free()
+	_tries.clear(); if on: for id: String in ["star", "seeds"]: var r := ColorRect.new(); r.size = Vector2(8, 8); r.position = Vector2(40, 40); r.material = picture(id, Fx.CYAN); add_child(r); _tries.append(r)
+
 ## The two guns, bottom left. hud.gd writes their names.
 var hands: Array[ColorRect] = []
 func hand_at(i: int) -> Vector2: return Vector2(28, size.y - (258 if A.mode == "practice" else 142) + 62 * i)

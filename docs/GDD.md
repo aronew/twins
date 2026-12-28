@@ -347,45 +347,51 @@ You also start with **one flask**. It gives back two hearts, and fills up again 
 | For good | Light | For one run | Gems, rising each time |
 |---|---|---|---|
 | Start with a card | 40 | A card | 140 |
-| Second flask | 50 | Blade hits 20% harder | 90 |
-| Four cards to choose from | 60 | Guns hit 20% harder | 90 |
-| Extra heart | 90 | Run 8% faster | 70 |
-| Third flask | 120 | One more heart | 120 |
+| Second flask | 50 | A gun, one of three | 100 |
+| Four cards to choose from | 60 | A lesson: one more way for Echo to fight | 90 |
+| Extra heart | 90 | Blade hits 20% harder | 90 |
+| Third flask | 120 | Guns hit 20% harder | 90 |
+| | | Run 8% faster | 70 |
+| | | One more heart | 120 |
 
 ### What you keep
 
 | Lost when you go down | Kept for good |
 |---|---|
-| Cards, supers, gems, anything from the market, Light you were carrying | Everything from the workshop and the garden, and every bit of Light you paid in |
+| Cards, supers, guns, what Echo has learnt, gems, anything from the market, Light you were carrying | Everything from the workshop and the garden, and every bit of Light you paid in |
 
 ---
 
 ## 7. Guns
 
-You always carry two. Order matters: the first is Kit's, the second is Echo's.
+You always carry two. Order matters: the first is Kit's, the second is Echo's. While Echo is not out, Kit fires both.
 
-| Gun | Feel | Best in |
+**In the arena now: all eight.**
+
+| Gun | How it shoots | Good for |
 |---|---|---|
-| **Twin Sparks** (starter) | Quick, accurate pistols | Either |
-| **Thunderclap** | Short shotgun, huge kick | Echo's hands, at their backs |
-| **Longwing** | Slow piercing sniper | Echo's hands, holding an angle |
-| **Hummer** | Very fast, wide spray | Kit's |
-| **Skipstone** | Shots bounce off walls | Small arenas |
-| **Lantern Lobber** | Arcing explosives | Echo's, for area control |
-| **Threadneedle** | A beam runs between Kit and Echo and burns what crosses it | Both, changes how you move |
-| **Boomerang Sun** | Disc flies out and returns to whoever is closer | Swap players |
+| **Twin Sparks** (starter) | Quick, straight shots | Everything |
+| **Thunderclap** | Six shots at once, up close, with a huge kick | Echo, who is always near somebody's back |
+| **Longwing** | One heavy shot through everyone in a row, harder with each one it goes through | Lining enemies up |
+| **Hummer** | Sprays faster and faster while you hold Fire | Kit |
+| **Skipstone** | Shots bounce off walls, enemies and the island's edge | Crowds and small islands |
+| **Lantern Lobber** | Throws lanterns that burst where they land | Echo, to hold a spot |
+| **Threadneedle** | A beam. With Echo out, it runs between the two of you | Making you move, so the beam sweeps |
+| **Boomerang Sun** | Cuts on the way out and on the way back. Catch it to hit harder | Swapping places to meet it |
 
-There is no reloading. Guns differ in rhythm, range, and what they ask of your position. The vertical slice ships with four: Twin Sparks, Thunderclap, Longwing, Threadneedle.
+There is no reloading. Guns differ in rhythm, range, and what they ask of your position. All of them do about the same damage per second, so a new gun is a new way to play, not a bigger number.
 
-**The super** is the panic button and combo starter: half a gold bar, refilled by fighting. It clears nearby pink bullets.
+**Finding them.** A run starts with Twin Sparks in both hands. Level 1 always has an island with a gun, and most later levels do too. Tully sometimes sells one. Pick one of three, then choose **who takes it**: Kit, Echo, or nobody for 40 gems. Guns come home with you and are lost when you go down.
 
 ---
 
 ## 8. Builds
 
-Everything you gain on a run is a **card**. The first deal is always the three supers. After that, each cleared island deals three cards and you keep one.
+Everything you gain on a run is a **card**. A run opens with two choices: **how Echo will fight**, then your **super**. After that, each cleared island deals three cards and you keep one.
 
-**In the arena now: 15 cards.**
+**How Echo fights** is one of three of the six styles in section 5. Beating Tempest teaches Echo another, and Tully sometimes sells a lesson. Once Echo knows more than one, you change between them at any moment, even in the middle of a fight.
+
+**In the arena now: 45 cards.** Fifteen of them stand alone:
 
 | Kind | Cards |
 |---|---|
@@ -396,26 +402,41 @@ Everything you gain on a run is a **card**. The first deal is always the three s
 | **Blade and slam** | The third cut flies off. Every slam hits twice |
 | **Guns and body** | Shots skip to a second enemy. One more heart. The gold bar fills twice as fast |
 
-At least one card in every deal is about a super until you have them all, so nobody is stuck with the one they started with.
+### Families
 
-**Next: families.** Each card will also belong to a family, so that cards build on each other.
+The other 30 build on each other. There are six families of four cards, and **every further card of a family makes the whole family stronger**. Each family has a card for your super.
 
-| Family | Idea | Example in the Dash slot |
+| Family | Its cards | Every further card |
 |---|---|---|
-| **Spark** | Lightning jumps between enemies | Dashing through an enemy electrifies it |
-| **Tide** | Slow, soak, push | The dash leaves water that carries bullets away |
-| **Bloom** | Healing and growing things | Echo leaves a turret flower when it fades |
-| **Nova** | Power that spreads from one enemy to the next | The dash leaves a line of light that keeps cutting |
-| **Gale** | Speed becomes damage | Each dash charges your next shot |
-| **Echo** | More of your twin | Your second dash leaves a second Echo |
+| **Volt**, lightning | **Live wire**: hits build up, then lightning jumps to someone else. **Lightning rod**: it strikes around Echo. **Static**: dash past enemies to charge them, cut one and all go off. **Thunderhead**: after your super it keeps falling | Lightning jumps once more |
+| **Tide**, water | **Soaker**: shots soak, and soaked enemies are slow and slide far. **Riptide**: when Echo leaves, a wave drags everyone in. **Wake**: your dash washes bullets away. **Flood**: your super sweeps everyone to the edge | Soaked enemies get slower |
+| **Bloom**, flowers | **Seeds**: keep shooting someone and a flower bursts on them. **Flowerpot**: Echo leaves a flower that shoots. **Petals**: dash through bullets, eight petals are a heart. **Garden**: a heart grows where your super lands | Flowers burst wider |
+| **Nova**, blasts | **Chain reaction**: whoever you shoot down bursts and can set off the next. **Bound**: Echo ties enemies together, and hurt spreads along the tie. **Billiards**: dash into one to knock it into its friends. **Perpetual**: everyone your super takes down fills the gold bar | Bursts reach further |
+| **Swift**, speed | **Run and gun**: guns speed up while you run. **Slingshot**: dash through Echo to fly further and hit twice as hard. **Charged heels**: every dash loads two gold shots. **Overdrive**: after your super, everyone but you is slow | You run faster |
+| **Twin**, more Echo | **Stereo**: Echo fires your gun as well. **Stand-in**: enemies go for Echo. **Second twin**: dash again, and the first Echo stays and shoots. **Full cast**: your super calls four more twins | Echo stays longer |
 
-Six families, each with a card for Kit's gun, Echo's gun, Dash, and the super, gives 24 cards on top of these. Owning two families can unlock a **Fusion**: Spark and Tide make soaked enemies conduct lightning to everything wet. Release target is 12 fusions. The vertical slice needs three families and three fusions.
+### Fusions
+
+Hold a card of two neighbouring families, and a **fusion** of the two can turn up. It counts for both.
+
+| Fusion | Families | What it does |
+|---|---|---|
+| **Conductor** | Volt + Tide | Lightning on a soaked enemy hits every soaked enemy |
+| **Spring rain** | Tide + Bloom | Soaked enemies leave a flower that bursts and soaks the next ones |
+| **Bouquet** | Bloom + Twin | Your flowers shoot Echo's gun |
+| **Blur** | Twin + Swift | A twin runs every dash again and cuts who is in the way |
+| **Comet** | Swift + Nova | The second dash in a row lands like a slam |
+| **Overload** | Nova + Volt | Everyone you take down throws lightning at two others |
+
+**How the deck helps you build.** Ways on say which family waits there. A family you have begun turns up more often. When a fusion is possible, about every second deal has one. The card itself shows how many of that family you will have.
 
 **Rules for cards**
 
 - Each one must change what you *do*, not only a number.
-- You should be able to describe your build in one sentence by the end of biome 1.
+- You should be able to describe your build in one sentence by the end of level 1.
 - Every family needs one card that makes people laugh the first time they see it.
+- What a card does by itself (lightning, petals, ties) never sets off another card of the same kind, so nothing runs away.
+- Family colours never use hot pink. That stays the colour of danger.
 
 ### Between runs
 
@@ -603,7 +624,7 @@ Two Coral Canopy scenes in Godot: one all 3D, one painted. The painted one match
 
 ### Milestone 1: Prove the feel. *Built, waiting for players*
 
-Simple shapes, finished motion: [`prototypes/arena`](../prototypes/arena/README.md). It has running, dashing, leaping, Echo, two guns, the blade, every combo in section 5, all six fighting styles, three supers, 15 cards, Twin Strike, eight kinds of enemies, a practice ground, and live sliders for the numbers in sections 4 and 5. **It now has a whole run too:** levels drawn new each time in two looks, stepping stones and three rides, chests, the giant pad, the home island with its shops, healing flasks, both kinds of money, and saving.
+Simple shapes, finished motion: [`prototypes/arena`](../prototypes/arena/README.md). It has running, dashing, leaping, Echo, eight guns, the blade, every combo in section 5, all six fighting styles, three supers, 45 cards with six fusions, Twin Strike, eight kinds of enemies, a practice ground, and live sliders for the numbers in sections 4 and 5. **It now has a whole run too:** levels drawn new each time in two looks, stepping stones and three rides, chests, the giant pad, the home island with its shops, healing flasks, both kinds of money, and saving.
 
 [Watch the clip](images/arena_clip.mp4), with sound. A bot plays it. It shows the pace, not how it feels in your hands.
 
@@ -622,6 +643,8 @@ Simple shapes, finished motion: [`prototypes/arena`](../prototypes/arena/README.
 - The grey floor became floating islands, built from your two newer mockups: rock, grass, crystals, waterfalls and sky are real lit 3D made in code.
 - One flight between islands became a choice of three rides, and then of stepping stones too.
 - The endless string of islands became a run with levels and a home to come back to.
+- Fighting styles moved from the number keys into the run: you choose one, and earn more.
+- 15 cards became 45, in families that build on each other.
 - Three kinds of enemies became eight. Each new one is beaten by a move you already have.
 - The levels got a second pass after you compared them with Windblown: a real carpet of grass, big shadows sweeping over it, light at the twins' feet, painted rock, and cliffs and trees in the haze below.
 - The first boss was going to be a stag with a shadow of its own. You wanted something large, so it became Tempest.

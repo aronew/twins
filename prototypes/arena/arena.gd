@@ -40,11 +40,11 @@ func _warm_up() -> void:
 		fx.slash(at, Vector3.RIGHT, "cut0", 2, Color.WHITE, 9); fx.ghost(kit.rig); fx.burst(at, 9, Color.WHITE); fx.puff(at, 3); fx.chips(at, 9, Color.WHITE); fx._draw_bits()
 		for f in foes: fx.wreck(f.rig, Vector3.RIGHT, Vector3.UP); fx.wreck(f.rig, Vector3.RIGHT)
 		for w: Array in fx.wrecks: for q: Array in w[0]: q[0].global_position = at
-		shots.fire(at, Vector3.RIGHT, 0, "kit", at, true); shots.fire(at, Vector3.RIGHT, 0, "echo", at, false); shots.foe_fire(at, Vector3.RIGHT, true); shots.show_all(); armory.warm(at); fam.warm(at); rides.warm(at, true); world.warm(at, true); echo.visible = true; echo.wire.visible = true; echo.wire.position = at
+		shots.fire(at, Vector3.RIGHT, 0, "kit", at, true); shots.fire(at, Vector3.RIGHT, 0, "echo", at, false); shots.foe_fire(at, Vector3.RIGHT, true); shots.show_all(); armory.warm(at); fam.warm(at); cards.warm(true); rides.warm(at, true); world.warm(at, true); echo.visible = true; echo.wire.visible = true; echo.wire.position = at
 	elif _warm == 5: fx.light(at, Fx.CYAN, 1, 9, 40); power.lamp.visible = true; power.lamp.position = at; fx.gush(at, Vector3.RIGHT, 1, 9); fx.stain(at, 1); fx.bleed(at, 3); fx._draw_bits()
 	elif _warm == 8: env.glow_enabled = false; post.visible = false
 	elif _warm == 11: power.lamp.visible = false; for l: Array in fx.lamps: l[0].visible = false
-	elif _warm == 14: flight.warm(false); for f: Node3D in foes.duplicate(): if f.has_meta("warm"): _bury(f)
+	elif _warm == 14: flight.warm(false); cards.warm(false); for f: Node3D in foes.duplicate(): if f.has_meta("warm"): _bury(f)
 	if _warm == 14: for f: Node3D in foes: if f.gone: _bury(f)   # the pieces of the big one
 	if _warm == 14: foes = foes.filter(func(f: Node3D) -> bool: return not f.gone); rides.warm(at, false); world.warm(at, false); env.glow_enabled = true; post.visible = true; fx.clear(); fx._draw_bits(); shots.clear(); shots.show_all(); armory.clear(); armory.show_all(); fam.clear(); fam.show_all(); echo.reset(); echo.visible = false; echo.wire.visible = false; hud.cover = false; if hud.early: hud.toggle_menu()
 
