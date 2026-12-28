@@ -134,7 +134,7 @@ One island built to answer one question: can our game stand next to Windblown? Y
 
 ![The test island, from the game](images/test_island.jpg)
 
-[Watch 15 seconds of it](images/test_island_clip.mp4), with sound. A bot plays.
+[Watch 14 seconds of it](images/test_island_clip.mp4), with sound: a sprint along the edge, then a fight with a dodge at the last moment and gold criticals. A bot plays.
 
 **What it tells without a word.** A giant guardian with long ears stood here. Somebody cut him in two with one stroke, and the same straight line runs on through the wall, the gate, the stairs and the floor. That is Kasa, the guard of level 2. Cloth, leaves, trees and loose stones all pull the same way: up and to the right, to Aurelion's storm.
 
