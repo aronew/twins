@@ -43,7 +43,7 @@ func _ready() -> void:
 	var t0 := Time.get_ticks_msec()
 	# parts can run side by side: -- moves, -- moves _air_and_slams _shared, or -- play dance
 	var a := OS.get_cmdline_user_args()
-	if a.is_empty() or a[0] == "moves": for part: String in a.slice(1) if a.size() > 1 else ["_moving", "_volt", "_tide", "_bloom", "_burst", "_swift", "_twin", "_fused", "_guns", "_armory", "_hands", "_hands2", "_finds", "_blade", "_combos", "_flow", "_air_and_slams", "_styles", "_echo", "_nova", "_shared", "_foes", "_cards", "_rides", "_levels", "_stones", "_purse", "_home", "_run", "_carry", "_menus", "_lesson", "_music", "_sound", "_guards", "_bramble", "_kasa", "_tatsu", "_flask", "_slow", "_fields", "_meadow", "_ruins", "_court", "_wharf", "_sight", "_isle", "_quick", "_hero", "_nofall", "_room", "_flights", "_pop", "_mole", "_reed", "_bell", "_kite", "_five", "_jelly", "_hound", "_toad", "_ink", "_ink_more", "_ink_last", "_prism", "_late", "_who", "_tempest", "_enraged", "_vesper", "_mines", "_storm", "_king", "_crown", "_apart"]: await call(part)
+	if a.is_empty() or a[0] == "moves": for part: String in a.slice(1) if a.size() > 1 else ["_moving", "_volt", "_tide", "_bloom", "_burst", "_swift", "_twin", "_fused", "_guns", "_armory", "_hands", "_hands2", "_finds", "_blade", "_combos", "_flow", "_air_and_slams", "_styles", "_echo", "_nova", "_shared", "_foes", "_cards", "_rides", "_levels", "_stones", "_purse", "_home", "_run", "_carry", "_menus", "_lesson", "_music", "_sound", "_guards", "_framed", "_bramble", "_kasa", "_tatsu", "_flask", "_slow", "_fields", "_meadow", "_ruins", "_court", "_wharf", "_sight", "_isle", "_quick", "_hero", "_nofall", "_room", "_flights", "_pop", "_mole", "_reed", "_bell", "_kite", "_five", "_jelly", "_hound", "_toad", "_ink", "_ink_more", "_ink_last", "_prism", "_late", "_who", "_tempest", "_enraged", "_vesper", "_mines", "_storm", "_king", "_crown", "_apart"]: await call(part)
 	if a.is_empty() or a[0] == "play": await _soak([a[1]] if a.size() > 1 else ["cross", "dance", "bounce", "thread", "encore", "tag"])
 	if a.is_empty() or a[0] == "journey": await _journey(int(a[1]) if a.size() > 1 else 1)
 	OS.remove_logger(errors); check("no script errors", errors.n == 0, "%d, first: %s" % [errors.n, errors.first])
@@ -1222,6 +1222,17 @@ func boss_(only := "", level := 3) -> Node3D:
 func stand(x: float, z: float) -> void: A.kit.pos = A.home + Vector3(x, 0, z); A.kit.vel = Vector3.ZERO
 ## Until it does this, and is this far into it.
 func at_(b: Node3D, act: String, leg := 0, limit := 9.0) -> float: return await until(func() -> bool: return b.act == act and b.leg >= leg, limit)
+
+## Wherever they stand, the player can see the hero.
+func _framed() -> void:
+	print("The picture in a fight with somebody big")
+	for l: int in [3, 5, 6]:
+		var b := await boss_("none", l); b.cool = 99; var worst := Vector2(.5, .5); var out := 0; var top := 0.0
+		for k in 12:
+			var d := Vector3(cos(TAU * k / 12), 0, sin(TAU * k / 12)); A.kit.pos = A.world.rim(A.world.here, d) - d * .8; A.kit.vel = Vector3.ZERO; for i in 45: A._camera(1.0 / 30)
+			var q: Vector2 = A.cam.unproject_position(A.kit.pos) / A.get_viewport().get_visible_rect().size; out += int(q.x < .05 or q.x > .95 or q.y < .1 or q.y > .92); if (q - Vector2(.5, .5)).length() > (worst - Vector2(.5, .5)).length(): worst = q
+			if k == 3: top = (A.cam.unproject_position(A.boss.seat + Vector3(0, 5, 0)) / A.get_viewport().get_visible_rect().size).y
+		check("%s: from every edge of the floor you see the hero" % b.kind, out == 0, worst); check("  and from the front edge the boss too", top > 0.0 and top < .6, top)
 
 func _tempest() -> void:
 	print("Tempest"); run_(21, 3); A.run_.jump(A.run_.plan.nodes.size() - 1); var hearts_: int = A.kit.hearts; await until(func() -> bool: return is_instance_valid(A.boss), 8); var b: Node3D = A.boss; check("it waits at the end of level 3, alone", b != null and A.run_.guards == [b] and b.kind == "tempest", A.run_.guards)

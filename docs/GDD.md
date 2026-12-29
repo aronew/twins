@@ -613,7 +613,7 @@ Beating one gives you more Light than a chest on the way, though less than a bos
 
 ![Tempest, enraged](images/tempest.jpg)
 
-A dragon made of machine parts, the size of a house, on a round stone court with four bronze gates. It drops out of the sky and roars at you. Teal and coral armour, long horns, two storm cannons on its back, and a crystal core in its chest behind closed shutters.
+A dragon made of machine parts, the size of a house, on the round stone court where it was once chained: a bed of bronze ribs, half of them bent open, and torn chains all round. It drops out of the sky and roars at you. Teal and coral armour, long horns, two storm cannons on its back, and a crystal core in its chest behind closed shutters.
 
 **The one rule:** its armour lets almost nothing through. After every big attack the shutters open and the core blazes gold. **Gold means hit me now.** Stay alive, then run in.
 
@@ -638,7 +638,7 @@ A dragon made of machine parts, the size of a house, on a round stone court with
 
 ![Vesper on its court](images/vesper.jpg)
 
-A giant sky-jellyfish carrying a living thundercloud inside its glass shell, built after [your mockup](images/vesper_mockup.webp). The cloud has one great golden eye that follows you. Crystal spires stand on the bell, a skirt of coral petals hangs under it, and six long arms, cyan and pink, end in crystal stingers. It has a court of its own: dark wet slate with puddles, a broken balustrade and arches, lanterns, coral banners and an old observatory, high over violet clouds. It sinks out of the sky while a bell tolls.
+A giant sky-jellyfish carrying a living thundercloud inside its glass shell, built after [your mockup](images/vesper_mockup.webp). The cloud has one great golden eye that follows you. Crystal spires stand on the bell, a skirt of coral petals hangs under it, and six long arms, cyan and pink, end in crystal stingers. It has a court of its own: dark wet slate with puddles, an old observatory, ropes with small bells, lanterns and coral banners, high over violet clouds. Behind it stands a bell tower with a hole in it, and the hole has exactly its shape. It sinks out of the sky while a bell tolls.
 
 **The one rule:** the golden heart under the eye comes out after each slam, and the whole bell sinks until you can reach it. It is the rule Tempest taught: **gold means hit me now.** The rest of the time it hangs over your head, so you can run right under it, and your shots bend up towards it.
 
@@ -662,7 +662,7 @@ A giant sky-jellyfish carrying a living thundercloud inside its glass shell, bui
 
 ![Aurelion over his throne](images/aurelion.jpg)
 
-The ancient ruler who pulls the floating islands into the storm, built after [your mockup](images/aurelion_mockup.webp). White and gold armour floats round a body of dark crystal, a crown of seven coloured crystals hangs over his horned helmet, and a prism glows in his chest. He is so big that he does not stand on the platform at all: he pulls himself up over the far edge, one enormous hand at a time. Over him turns the storm that is eating the sky.
+The ancient ruler who pulls the floating islands into the storm, built after [your mockup](images/aurelion_mockup.webp). White and gold armour floats round a body of dark crystal, a crown of seven coloured crystals hangs over his horned helmet, and a prism glows in his chest. He is so big that he does not stand on the platform at all: he pulls himself up over the far edge, one enormous hand at a time. Behind him stands his own throne, empty and broken, and over it turns the storm that is eating the sky. It pulls in pieces of every place you have walked through.
 
 **The one rule:** break the armour, then hit the core. Shots at his body do very little. Three things wear the armour down, and you can watch its six plates crack and fly off:
 
@@ -685,7 +685,7 @@ The ancient ruler who pulls the floating islands into the storm, built after [yo
 2. **The storm answers (66 to 33%).** Both hands sweep at once with one safe strip between them, slams come three in a row, the crystals fly in two rings, and the palm beam joins in.
 3. **The platform breaks (33 to 0%).** It splits into seven drifting sections, and you dash across the gaps. His core has become a miniature sun, and nothing covers it any more. Seven Crossfire hits put it out for a moment. Three things are new here, all my additions: rings of light with one way through, slow turning rays, and single sections that glow, get struck and fall out of the sky. A section comes back after a few seconds, never more than two are gone, and the one in the middle always holds.
 
-**The ending.** He breaks apart into light, the storm lets go of the sky, a morning sun stands where it was, and the sections drift back together. Then there is a chest of Light, and the pad home.
+**The ending.** He breaks apart into light, the storm lets go of the sky, a morning sun stands where it was, right behind the round window of his empty throne. The sections drift back together, and the stolen islands sink slowly back down. Then there is a chest of Light, and the pad home.
 
 **Colours:** the rule from your mockups holds even for him. Pink and red are only ever danger. His sun is golden light without any flames, and gold still means "hit me now".
 
@@ -795,7 +795,7 @@ Simple shapes, finished motion: [`prototypes/arena`](../prototypes/arena/README.
 - The game had no beginning. It now has a [start screen, options](#the-start-screen-the-pause-and-the-options) and [a lesson](#the-first-few-minutes), it keeps [a run you leave](#closing-the-game-in-the-middle-of-a-run), and there is [a version to download](../prototypes/arena/README.md#versions-to-download) for Windows, Mac and Linux. So it can be handed to people now.
 - The enemies were good, but they looked made in code. You picked **brush and ink** out of five styles: a heavy, torn ink line, brush strokes you can see, and shadows of ink. All twelve enemies are drawn that way now. The hero comes later. [How it works, and what comes next](ART_PIPELINE.md#the-style-brush-and-ink).
 
-**What stands in for something better:** the hero, Echo, home and the three boss arenas. They have not had the last art pass yet.
+**What stands in for something better:** the hero, Echo, home, and the bodies of the guards and bosses. They have not had the last art pass yet. The [boss arenas](ART_PIPELINE.md#the-boss-arenas-rebuilt) have.
 
 **Still to decide by playing:** which styles to keep. Six was right for trying, and probably too many to finish.
 

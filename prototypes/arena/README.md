@@ -44,8 +44,9 @@ Press Tab. The game waits while you drag the sliders, and your numbers are kept.
 | `isle.gd` | The test island: where everything stands, its water, wind, shadows and what you see in the distance |
 | `models/relic.glb`, `models/paint.png` | Its sculpted stones, and the painted picture that covers them |
 | `models/meadow.glb`, `ruins.glb`, `works.glb`, `dock.glb`, `land.glb` | The sculpted pieces of the four places, and the cliffs and ledges they share |
+| `models/cradle.glb`, `bells.glb`, `sovereign.glb` | The sculpted pieces of the three boss arenas: Tempest's, Vesper's and Aurelion's |
 | `models/runes.png` | The eight signs that glow in Runestone Court |
-| `models/make/` | The code that sculpts and paints them. `python relic.py` makes all of them, `python relic.py bust gate` only those. `meadow.py`, `ruins.py`, `works.py`, `dock.py` and `land.py` do the same for the four places, and `runes.py` paints the signs. Needs numpy, numba, scipy, scikit-image, fast-simplification and Pillow |
+| `models/make/` | The code that sculpts and paints them. `python relic.py` makes all of them, `python relic.py bust gate` only those. `meadow.py`, `ruins.py`, `works.py`, `dock.py` and `land.py` do the same for the four places, `cradle.py`, `bells.py` and `sovereign.py` for the three boss arenas, and `runes.py` paints the signs. Needs numpy, numba, scipy, scikit-image, fast-simplification and Pillow |
 | `relic.gdshaderinc`, `relic.gdshader`, `cubes.gdshader`, `afar.gdshader` | The painted stone: shared part, the test island's, the lighter one for the Court's cut cubes, and the cheap one for ruins far away |
 | `rune.gdshader` | The signs that glow |
 | `window.gdshaderinc`, `*_open.gdshader` | The hole that opens around the hero when something tall covers them, and the same paints with that hole in them |
@@ -68,10 +69,10 @@ Press Tab. The game waits while you drag the sliders, and your numbers are kept.
 | `foe_boss.gd`, `foe_part.gd` | What every boss shares: the soft core, being hit from both sides, falling over, and the pieces you can hit |
 | `foe_guard.gd` | What the three guards share: how they arrive, stagger, get angry and fall |
 | `foe_bramble.gd`, `foe_kasa.gd`, `foe_tatsu.gd`, and `bramble_body.gd`, `kasa_body.gd`, `tatsu_body.gd` | The guards of levels 1, 2 and 4: how each one fights, and its body |
-| `foe_tempest.gd`, `tempest_body.gd` | The first boss: how it fights, and its body |
-| `foe_vesper.gd`, `vesper_body.gd`, `belfry.gd` | The second boss: how it fights, its body, and what stands round its court |
+| `foe_tempest.gd`, `tempest_body.gd`, `storm.gd` | The first boss: how it fights, its body, and the bed it was chained to |
+| `foe_vesper.gd`, `vesper_body.gd`, `belfry.gd`, `flag.gdshader` | The second boss: how it fights, its body, the bell tower and the court round it, and its banners |
 | `foe_aurelion.gd`, `aurelion_body.gd` | The final boss: how he fights, and his body |
-| `throne.gd`, `sections.gd` | His platform and the towers round it, and how the platform comes apart, drifts, falls and closes again |
+| `throne.gd`, `sections.gd` | His platform, the empty throne and the islands the storm has taken, and how the platform comes apart, drifts, falls and closes again |
 | `shots.gd` | All bullets |
 | `hero.gd` | Kit and Echo's body: every pose and swing, worked out in code, and the model's bones that follow it |
 | `models/hero.glb`, `models/hero.png`, `clothes.gdshader` | His model, his painted clothes, and how they catch light (or glow, on Echo) |

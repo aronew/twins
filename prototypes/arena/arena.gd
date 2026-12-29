@@ -547,7 +547,7 @@ func _camera(d: float, now := false) -> void:
 	_look_through(d, now); kicked = kicked.lerp(Vector3.ZERO, minf(1, d * 15)); punch = move_toward(punch, 0, d * (5.0 + punch * 4)); roll = lerpf(roll, 0, minf(1, d * 9))
 	var want: Vector3 = Vector3(kit.pos.x, 0, kit.pos.z) + kit.aim * 1.7 + Vector3(kit.vel.x, 0, kit.vel.z) * (.07 if not quick() else .15)
 	var deep: bool = world.look == world.RELIC; var calm: bool = foes.is_empty() and (deep or mode != "practice"); if mode == "practice" and not deep: want.x -= 1.3
-	var open_: float = (1.0 if calm else .42) if deep else (.58 if calm else .20) if world.SITES.has(world.look) and not is_instance_valid(boss) else 0.0   # back and lower where there is something behind the fight to see; closer while there is one
+	var open_: float = (1.0 if calm else .42) if deep else (.58 if calm else .20) if world.SITES.has(world.look) and not is_instance_valid(boss) else .58 if is_instance_valid(boss) and boss.act == "arrive" and world.SITES.has(world.look) else 0.0   # back and lower where there is something behind the fight to see; closer while there is one
 	_open = lerpf(_open, open_, 1.0 - exp(-d * (.7 if calm else 1.8))) if not now else open_
 	want = want.lerp(home + Vector3(.4, 0, -5.4), (.55 if deep else .22) * _open) + Vector3(0, 1.7, 0) * _open
 	if mode == "home": want = want.lerp(home, .30) + Vector3(0, 0, -2.2)
@@ -559,11 +559,20 @@ func _camera(d: float, now := false) -> void:
 	big = big or is_instance_valid(sections) and (not sections.whole or sections.rest < 1.2)   # stay back while the floor finds itself again
 	_far = lerpf(_far, 1.0 if big else 0.0, 1.0 - exp(-d * (2.2 if big else 1.0))) if not now else float(big); want += ((_den - want) * (_view[2] as Vector3) + (_view[3] as Vector3)) * _far   # room for the big one
 	var riding: bool = rides.busy() or flight.busy(); _wide = lerpf(_wide, 1.0 if riding else 0.0, 1.0 - exp(-d * (2.6 if riding else 3.4))); _up = lerpf(_up, kit.pos.y * .72 if riding else 0.0, 1.0 - exp(-d * 7)); if riding and rides.busy(): want += rides.on.dir * 3.5
+	if _far > .01: want = _keep(want, d, now)
 	focus = want if now else focus.lerp(want, 1.0 - exp(-(7.5 + 6.0 * _wide) * d)); cam.rotation = Vector3(deg_to_rad(-30 - 40 * flight.tilt + float(_view[1]) * _far + 8.0 * _open * (1.0 - flight.tilt)), 0, roll + kicked.x * .012)
 	_rise = lerpf(_rise, 1.0 if kit.state == kit.NOVA and not kit.diving and (not kit.thrown or kit.st < .2) else 0.0, 1.0 - exp(-d * 11))   # makes room above while Kit is up there
-	var in_: float = punch * 1.7 - _rise * 5.0 - _wide * 25.0 - _far * float(_view[0]) + (5.0 * smoothstep(0, .26, twin_t) if twin_t >= 0 and not twin_hit else 0.0) - flight.tilt * 6.0 - _calm_ * 21.0 - _open * 33.0 - (9.0 if lesson.on else 0.0) + (2.5 if echo.dancing else 0.0); _in = lerpf(_in, in_, minf(1, d * 26)) if not now else -21.0 * _calm_ - 33.0 * _open
+	var in_: float = punch * 1.7 - _rise * 5.0 - _wide * 25.0 - _far * (float(_view[0]) + _away_) + (5.0 * smoothstep(0, .26, twin_t) if twin_t >= 0 and not twin_hit else 0.0) - flight.tilt * 6.0 - _calm_ * 21.0 - _open * 33.0 - (9.0 if lesson.on else 0.0) + (2.5 if echo.dancing else 0.0); _in = lerpf(_in, in_, minf(1, d * 26)) if not now else -21.0 * _calm_ - 33.0 * _open
 	var back := cam.global_basis.z; cam.position = focus + Vector3(0, .5 + _rise * 2.3 + _up, 0) + back * (float(T.v.zoom) - _in) * lerpf(nearer(), 1.0, flight.tilt) + cam.global_basis.x * kicked.x + cam.global_basis.y * -kicked.z; (sky.material_override as ShaderMaterial).set_shader_parameter("at", Vector2(cam.position.x, cam.position.z))
-var _titled := 0.0; var _far := 0.0; var _den := Vector3.ZERO; var _view: Array = [18.5, 0.0, Vector3(.5, .5, .5), Vector3(0, 0, -3.0)]; var _calm_ := 0.0; var _open := 0.0; var _lag := .016; var _slow := 0.0; var simple := false; var _in := 0.0; var _rise := 0.0; var _wide := 0.0; var _up := 0.0; var outline: Array = []
+## Against somebody big the picture is about the two of you, so near the edge of the floor you could walk out of it. Before that happens the camera steps back, and then comes along.
+func _keep(want: Vector3, d: float, now: bool) -> Vector3:
+	var B := Basis.from_euler(Vector3(deg_to_rad(-30 + float(_view[1])), 0, 0)); var t := tan(deg_to_rad(cam.fov) * .5); var a := get_viewport().get_visible_rect().size.aspect(); var need := 0.0; var to := want
+	for i in 2:
+		var far := (float(T.v.zoom) + float(_view[0]) + (need if i else 0.0)) * nearer(); var r := Vector3(kit.pos.x, 0, kit.pos.z) - (want + Vector3(0, .5, 0) + B.z * far); var deep := -r.dot(B.z)
+		var low := -.70 * t; var dz := maxf(0.0, (low * deep - r.dot(B.y)) / -(B.y.z + low * B.z.z)) if r.dot(B.y) < low * deep else 0.0; deep += dz * B.z.z; var side := .80 * t * a * deep; var dx := r.x - clampf(r.x, -side, side)
+		to = want + Vector3(dx, 0, dz); if i == 0: need = minf(9.0, (dz + absf(dx) * .8) * .9)
+	_away_ = lerpf(_away_, need, 1.0 - exp(-d * 3.4)) if not now else need; return want.lerp(to, _far)
+var _away_ := 0.0; var _titled := 0.0; var _far := 0.0; var _den := Vector3.ZERO; var _view: Array = [18.5, 0.0, Vector3(.5, .5, .5), Vector3(0, 0, -3.0)]; var _calm_ := 0.0; var _open := 0.0; var _lag := .016; var _slow := 0.0; var simple := false; var _in := 0.0; var _rise := 0.0; var _wide := 0.0; var _up := 0.0; var outline: Array = []
 
 # --- what the player wants
 

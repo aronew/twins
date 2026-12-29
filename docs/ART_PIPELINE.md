@@ -284,6 +284,50 @@ What counts is the step between the two. The floors of the meadow and the ruins 
 
 **Seeing it.** The first run after opening the game begins in Amber Meadow. After that, all four places come in a shuffled order before one comes back. All four are on the practice ground, too.
 
+### The boss arenas, rebuilt
+
+The three places where a boss waits were the last ones built out of simple blocks. They now use the same recipe as the four places: sculpted pieces, a calm dark floor, one great thing behind the fight, and a story told without words. The bosses, their attacks and the size of the floor are the same as before.
+
+[Watch all three, and the end of the last fight](images/boss_arenas_clip.mp4), with sound. A bot plays.
+
+**Tempest: where the beast was chained.** Somebody built the beast, and built it a bed: ribs of bronze that closed over it, and a chain to each of four posts.
+
+![Tempest breaks out, from the game](images/tempest.jpg)
+
+| Where | What you see | What happened |
+|---|---|---|
+| Behind the fight | The bed, as high as a house. On the left the ribs still stand. On the right they are snapped and bent open | Something pulled the beast out |
+| All round | Chains as thick as a leg. The torn ends hang in the air, pulled tight, up and to the right | The storm still pulls at them |
+| The floor, and its edge | Three long scratches run from the bed into the middle, and there are marks of claws in the stones round it | It did not walk away. It was dragged |
+
+**Vesper: the empty bell tower.** People hung a bell of glass here, to catch the storm in it.
+
+![Vesper on its court, from the game](images/vesper.jpg)
+
+| Where | What you see | What happened |
+|---|---|---|
+| Behind the fight | A bell tower with a hole in it. The hole has exactly Vesper's shape, with its three spikes | Then the storm was in the bell, and the bell got up and left |
+| The left side | A round house with rings that turn on its roof | From here they watched the sky |
+| Over the court | Ropes with small bells, coral banners with a storm cloud, and lanterns. The wet floor mirrors the lanterns, and Vesper too | The small bells said when the storm was coming. The lanterns still burn |
+
+**Aurelion: the storm takes everything.**
+
+![The Prism Throne, from the game](images/prism_throne.jpg)
+
+| Where | What you see | What happened |
+|---|---|---|
+| Behind him | A throne as high as a house of six floors. It is empty, and the storm has torn off half of its back | He had a seat, and he got up to take more |
+| On both sides, up into the eye of the storm | The old tree and the watchtower of Amber Meadow, the gate of the Ruins, a wheel of the Court, the ship and the lighthouse of the Wharf, a rib of Tempest's cage, Vesper's bell tower | Everything you have walked through is on its way into the storm |
+| After the fight | The sun comes up behind the round window of the empty throne, and the islands sink slowly back | You stopped it |
+
+The floor still comes apart into seven sections. Each has its own frame of stone and gold, and the clasps that held the seams part in the middle.
+
+**The picture in the fight.** While checking the edges I found an old mistake: at the front and at the sides of a boss arena, the hero could run right out of the picture. Now the camera steps back and comes along. In a run along the edge at full speed, the hero used to be out of the picture, or right at its border, for about half of the time. Now it is 0 to 3 percent. A check looks at twelve places on the edge of each arena.
+
+**Speed.** The three arenas now cost as much to draw as the four places, and they build faster than before. The slowest single step went from 40 thousandths of a second to 12.
+
+**What did not change.** Home, the four places and the test island were compared with the version before, pixel by pixel. Only the brushed edge of the enemies' shadows differs, and that is random for every enemy.
+
 
 ---
 

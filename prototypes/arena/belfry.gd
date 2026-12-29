@@ -1,96 +1,114 @@
 extends RefCounted
-## What stands round Vesper's court: a broken balustrade with brackets of bronze, arches, wooden posts with coral banners and lanterns, blue crystals, and an old observatory. All of it open to the storm.
-## c is the block builder of craft.gd; L the colours of the place.
+## Where Vesper waits. Its own pieces are models/bells.glb (made by models/make/bells.py), the rock is models/land.glb, the arches are those of the Crimson Ruins (models/ruins.glb).
+## The story: people hung a bell of glass here, to catch the storm in it. They built a tower round it, and a house beside it to watch the sky from, and hung small bells everywhere, to say when it comes.
+## Then the storm was in the bell, and the bell got up and left. The hole in the wall has exactly its shape. The rope still swings, the lanterns still burn, and what it used to ring with lies on the steps.
+## The floor is wet, so all of that is there twice: the lanterns, the evening sky, the tower, and Vesper itself.
 
-const Yard := preload("res://yard.gd"); const Level := preload("res://level.gd")
-const BRONZE := Color("8a5a34"); const BRASS := Color("d9964a"); const OAK := Color("6b4634"); const OAK2 := Color("8a5f42"); const CORAL := Color("ee5f5c"); const PALE := Color("ffd2bd"); const SKY := Color("52a6f7"); const VINE := Color("5d8f56")
+const Lay := preload("res://lay.gd"); const Isle := preload("res://isle.gd"); const Level := preload("res://level.gd"); const Ruins := preload("res://ruins.gd"); const Yard := preload("res://yard.gd")
+const SUN := Vector3(-30, 58, 0); const SUN2 := Vector3(-12, -126, 0); const SUN2_K := 1.10; const SUN2_C := Color(.12, .46, 1.0)
+const FLOOR := 5   # which floor of ground.gdshader
+const FLAG := preload("res://flag.gdshader")
+const SIGNS := {}
+const SKY := Color("52a6f7"); const LAMP := Color(1.0, .70, .36)
+const TOWER := Vector3(0, -.06, -17.7)   # where the bell hung. The floor knows it too, because it mirrors it
+
+static func me() -> GDScript: return load("res://belfry.gd")
+static func part(what: String) -> Mesh: return Lay.part(["bells", "ruins", "land", "relic"], what)
+static func skin(what: String, L: Dictionary) -> ShaderMaterial:
+	var stone := {"stone": Color("8478a4"), "pale": Color("d2bcc6"), "deep": Color("231a46"), "moss": Color("2f5a58"), "moss2": Color("6f9f62"), "metal": Color("8a5636"), "bark": Color("5a3440"), "rim": Color("ffb8a8"), "fresh": Color("ecd6cc"), "grown": -.44, "drop": 2.4, "foot": 15.0}
+	return Lay.skin(me(), what, L, stone, {"under": {"stone": Color("5c4a8c"), "pale": Color("8f7cc0"), "deep": Color("1f1544"), "grown": -.24, "scale": .13, "carved": .5, "drop": 1.6, "foot": 12.5}, "air": {"bob": .20, "rim_k": .5, "ground": 0.0, "grown": -.50}, "rim": {"stone": Color("a894ac"), "pale": Color("eed6cc"), "grown": -.58, "ground": .30}, "iron": {"grown": -.60, "ground": .25, "rim_k": .5, "rim": Color("ffd9a0")}, "turn": {"grown": -.70, "ground": 0.0, "metal": Color("c08448"), "spin": .42, "rim_k": .6}, "turn2": {"grown": -.70, "ground": 0.0, "metal": Color("a86a3c"), "spin": -.65, "rim_k": .6}})
+static func breathe(focus: Vector3) -> void: Lay.breathe(me(), focus)
+## What moves and shines stands in the wet floor as well: Vesper first, then its mines.
+static func mirror(node: Node3D, who: Node3D) -> void:
+	var at := PackedVector4Array(); at.resize(8)
+	if is_instance_valid(who) and who.visible and who.kind == "vesper":
+		var p: Vector3 = who.position - node.position; at[0] = Vector4(p.x, p.y + who.rig.high + 1.4, p.z, who.shown); var i := 1
+		for m: Node3D in who.alive_stones(): if i < 8: var q: Vector3 = m.center() - node.position; at[i] = Vector4(q.x, q.y, q.z, 1.0); i += 1
+	Lay.ground(node, "glints", at)
+
+static func jobs(W: Node3D, c: RefCounted, node: Node3D, P: Dictionary, L: Dictionary, main: PackedVector2Array, grass: Array, _seed: int) -> Array:
+	var S := Lay.Pile.new(me()); S.g.seed = 47; S.main = main; S.ways = P.get("ways", [PI * .5]); S.great = "belfry"; var lamps: Array = []; var todo: Array = []
+	todo.append(_tower.bind(S, c, node, L)); todo.append(_watch.bind(S, c, L)); todo.append(_masts.bind(S, c, node, main, lamps)); todo.append(_rail.bind(S, main)); todo.append(Lay.cliffs.bind(S, main, Vector2.ZERO, 1.05))
+	todo.append(_beside.bind(W, S, c, node, main, L)); todo.append(_below.bind(S, c, main, L)); todo.append(_rising.bind(S)); todo.append(Lay.overflow.bind(W, node, S, main, S.ways, P.isles, L)); todo.append(Lay.clumps.bind(S, c, grass, L))
+	todo.append(func() -> void: var at := PackedVector3Array(); for i in 6: at.append(lamps[i] if i < lamps.size() else Vector3(0, -99, 0)); Lay.ground(node, "lamps", at))
+	todo.append(Lay.pour.bind(node, S, L)); return todo
 
 static func edge(main: PackedVector2Array, a: float, out: float) -> Vector3: var p := Vector2.from_angle(a) * (Level.reach(main, a) + out); return Vector3(p.x, 0, p.y)
-static func facing(p: Vector3) -> Basis: var out := Vector2(p.x / 302.0, p.z / 231.0).normalized(); return Basis(Vector3.UP, -out.angle())   # x points outwards
+static func gems(c: RefCounted, p: Vector3, size: float, n := 6) -> void: c.cluster(p, size, SKY, n, .30)
+static func ring(S: Lay.Pile, X: Transform3D, how := "iron") -> void: S.add(how, "bell", X * Transform3D(Basis().scaled(Vector3.ONE * .25), Vector3.ZERO))
+## Small bells on a rope from here to there.
+static func rope(S: Lay.Pile, c: RefCounted, a: Vector3, b: Vector3, sag: float, n: int) -> void:
+	Yard.rope(c, a, b, sag, .035); for i in n: var u := (i + 1.0) / (n + 1.0); ring(S, Lay.at(a.lerp(b, u) - Vector3(0, 4.0 * sag * u * (1.0 - u) + .02, 0), i * 1.3, .80 + .22 * sin(i * 2.1), Vector3(8.0 * sin(i * 1.7), 0, 10.0 * cos(i * 2.3))))
 
-## The low wall all round. In front it is only a kerb, so it never hides anyone; behind, posts carry a rail that is broken in places.
-static func balustrade(c: RefCounted, main: PackedVector2Array, L: Dictionary, from: int, to: int) -> void:
-	var n := 52
-	for i in range(from, mini(to, n)):
-		var a := TAU * i / n; var p := edge(main, a, .72); var b := facing(p); var back := p.z < 5.0; var tone: Color = L.stone.lightened(.05) if i % 2 else L.stone.darkened(.05); var len := edge(main, a, .72).distance_to(edge(main, a + TAU / n, .72)); var gone := i in [7, 20, 33, 44]
-		c.slab(p + Vector3(0, .10, 0), Vector3(1.05, .42, len * 1.03), b, tone, .02, .12)
-		if not back:
-			if i % 4 == 1: c.slab(p + Vector3(0, .16, 0), Vector3(1.18, .44, .34), b, BRONZE, .0, .2); c.slab(p + Vector3(0, .40, 0), Vector3(1.0, .08, .40), b, BRASS, .0, .2)
-			continue
-		if i % 2 == 0: c.slab(p + Vector3(0, .72, 0), Vector3(.62, 1.05, .62), b, L.stone, .03, .12); c.slab(p + Vector3(0, 1.28, 0), Vector3(.80, .16, .80), b, L.stone.lightened(.12), .02, .2)
-		if i % 6 == 2: c.slab(p + Vector3(0, .62, 0), Vector3(.72, .22, .72), b, BRONZE, .0, .2); c.slab(p + Vector3(0, .98, 0), Vector3(.72, .12, .72), b, BRASS, .0, .2)
-		if gone: c.slab(p + b * Vector3(.3, .32, .3), Vector3(.5, .34, .7), Basis(Vector3(.2, 1, .1).normalized(), .7), tone, .06, .12); continue
-		c.slab(p + Vector3(0, 1.0, 0), Vector3(.42, .20, len * 1.02), b, tone.lightened(.05), .02, .16)
-		for k: float in [-.30, 0.0, .30]: c.slab(p + b * Vector3(0, .60, k * len), Vector3(.18, .62, .18), b, L.stone.darkened(.08), .02, .2)
+# --- the tower it hung in
 
-## Pillars with round arches between them, and a bit of wall on top. broken: the last arch has come down.
-static func arcade(c: RefCounted, p: Vector3, b: Basis, n: int, h: float, L: Dictionary, broken := true) -> void:
-	var w := 2.5
-	for i in n + 1:
-		var q := p + b * Vector3((i - n * .5) * w, 0, 0); var tall: float = h if not broken or i < n else h * .62; c.slab(q + Vector3(0, .2, 0), Vector3(1.0, .5, 1.0), b, L.stone.darkened(.10), .02, .12); var y := .42
-		while y < tall: var s: float = c.r(.55, .85); c.slab(q + Vector3(0, y + s * .5, 0), Vector3(.66, s, .66), b, L.stone if c.r(0, 1) < .6 else L.stone.lightened(.06), .03, .10); y += s
-		c.slab(q + Vector3(0, y + .10, 0), Vector3(.90, .22, .90), b, L.stone.lightened(.12), .02, .2)
-		if i == n or broken and i == n - 1: continue
-		for k in 7: var a := PI * (k + .5) / 7; c.slab(q + b * Vector3(w * .5 - cos(a) * w * .5, h + .35 + sin(a) * w * .40, 0), Vector3(.52, .60, .62), b * Basis(Vector3.BACK, PI * .5 - a), L.stone if k != 3 else L.stone.lightened(.12), .03, .10)
-		c.slab(q + b * Vector3(w * .5, h + 1.75, 0), Vector3(w * 1.02, .36, .74), b, L.stone.lightened(.04), .02, .12)
-		if i % 2 == 0: c.leaves(q + b * Vector3(.5, h + 1.9, .2), .50, .6, VINE, 6); c.leaves(q + b * Vector3(.25, h + 1.2, .36), .30, 1.2, VINE.lightened(.1), 6)
+static func _tower(S: Lay.Pile, c: RefCounted, node: Node3D, L: Dictionary) -> void:
+	var X := Lay.at(TOWER); S.great_at = X.origin; S.add("stone", "belfry", X); Lay.take(S, Vector2(0, -15.4), Vector2(0, -1), 6.2, 5.0); S.grown.append([X * Lay.at(Vector3(0, 0, 1.5)), 5.8])
+	for i in 3: S.add("under", "ledge%d" % (i % 2), X * Lay.at(Vector3((i - 1) * 4.6, -.10, 2.0), 0.0, 1.05))
+	S.add("iron", "clapper", X * Lay.at(Vector3(2.75, .66, 2.15), .42, 1.15, Vector3(0, 0, -7)))
+	for q: Array in [[Vector3(-5.72, 7.7, .42), 6.4, .4], [Vector3(-2.95, 7.7, .02), 2.6, -.3]]:   # what is left of the ropes
+		var top: Vector3 = X * (q[0] as Vector3); var len_: float = q[1]; c.pipe([top, top + Vector3(q[2] * .1, -len_ * .4, .1), top + Vector3(q[2] * .5, -len_ * .8, .22), top + Vector3(q[2], -len_, .35)], [.07, .07, .07, .06], Yard.ROPE, 5); c.dome(top + Vector3(q[2], -len_ - .16, .36), Vector3(.15, .30, .15), Yard.ROPE)
+	c.lamps.append([X * Vector3(-2.1, 3.0, -.2), 0.0, LAMP, .30, 2.6]); c.lamps.append([X * Vector3(0, .4, 4.2), 5.6, Color(1.0, .62, .46), .15, 2.6]); Lay.beam(S, node, X * Vector3(1.0, .5, 2.4), 2.2, 0); Lay.beam(S, node, X * Vector3(-2.2, .5, 3.0), 1.3, 2)
+	for q: Array in [[Vector3(-4.6, .55, 1.6), 1.25], [Vector3(5.5, .2, 1.9), 1.0]]: gems(c, X * (q[0] as Vector3), q[1])
 
-## A post with an arm: a coral banner with the sign of the storm on it, and a lantern on the other side.
-static func banner(c: RefCounted, p: Vector3, h: float, side: float, L: Dictionary) -> void:
-	c.slab(p + Vector3(0, .22, 0), Vector3(.95, .55, .95), Basis(), L.stone, .03, .14); c.slab(p + Vector3(0, .55, 0), Vector3(.60, .22, .60), Basis(), BRONZE, .0, .2); c.slab(p + Vector3(0, h * .5, 0), Vector3(.32, h, .32), Basis(), OAK, .02, .14); c.slab(p + Vector3(side * .25, h - .10, 0), Vector3(3.1, .26, .30), Basis(), OAK2, .02, .14); c.slab(p + Vector3(side * .1, h + .16, 0), Vector3(2.2, .18, .24), Basis(), OAK, .02, .14)
-	for k: float in [-1, 1]: c.slab(p + Vector3(k * .02, h - .10, 0), Vector3(.40, .36, .40), Basis(), BRONZE, .0, .2)
-	var x := side * .96; var z := .08; var top := h - .34; var low := h - 2.75; var w := .62; var red := CORAL
-	c.quad(p + Vector3(x - w, top, z), p + Vector3(x + w, top, z), p + Vector3(x + w, low, z + .22), p + Vector3(x - w, low, z + .10), red, Vector3.BACK); for s: float in [-1, 1]: c.tri(p + Vector3(x + s * w, low, z + (.22 if s > 0 else .10)), p + Vector3(x, low, z + .16), p + Vector3(x + s * w * .5, low - .55, z + .22), red.darkened(.10), Vector3.BACK)
-	for s: float in [-1, 1]: c.quad(p + Vector3(x + s * w * .84 - .035, top - .08, z + .012), p + Vector3(x + s * w * .84 + .035, top - .08, z + .012), p + Vector3(x + s * w * .84 + .035, low + .06, z + .20 + s * .04), p + Vector3(x + s * w * .84 - .035, low + .06, z + .20 + s * .04), PALE, Vector3.BACK)
-	var m := p + Vector3(x, (top + low) * .5 + .18, z + .13)   # a cloud, with a bell's tongue under it
-	for q: Vector3 in [Vector3(0, .16, .26), Vector3(-.24, .02, .19), Vector3(.24, .02, .19)]: for i in 8: var a := TAU * i / 8; c.tri(m + Vector3(q.x, q.y, .02), m + Vector3(q.x + cos(a) * q.z, q.y + sin(a) * q.z, .02), m + Vector3(q.x + cos(a + TAU / 8) * q.z, q.y + sin(a + TAU / 8) * q.z, .02), PALE, Vector3.BACK)
-	c.quad(m + Vector3(-.07, -.10, .03), m + Vector3(.07, -.10, .03), m + Vector3(.07, -.52, .06), m + Vector3(-.07, -.52, .06), PALE, Vector3.BACK)
-	c.pipe([p + Vector3(-side * 1.05, h - .2, 0), p + Vector3(-side * 1.05, h - .62, 0)], [.03, .03], OAK, 4); Yard.lantern(c, p + Vector3(-side * 1.05, h - 1.02, 0), 1.35, 4.6)
+## Where they watched the sky. The violet stone in the middle still turns with its rings.
+static func _watch(S: Lay.Pile, c: RefCounted, L: Dictionary) -> void:
+	var X := Lay.at(Vector3(-15.2, -.12, -11.6), .32, 1.0); S.add("stone", "dome", X); Lay.take(S, Vector2(-14.4, -11.6), Vector2(-.7, -.7), 3.4, 3.0); S.grown.append([X, 3.6]); for i in 2: S.add("under", "ledge%d" % i, X * Lay.at(Vector3((i - .5) * 4.0, -.12, .6), 0.0, 1.0))
+	var mid := X * Vector3(0, 5.55, -3.0); S.add("turn", "hoop", Transform3D(Basis(Vector3.UP, .5) * Basis(Vector3.RIGHT, 1.05), mid)); S.add("turn2", "hoop", Transform3D((Basis(Vector3.UP, -.6) * Basis(Vector3.RIGHT, .45)).scaled(Vector3.ONE * .80), mid))
+	c.turned(mid, [[0, -1.0, L.gem.darkened(.25), .35], [.66, -.05, L.gem, .50], [0, 1.05, L.gem.lightened(.4), .65]], 6, .3); c.lamps.append([mid, 0.0, L.gem, .50, 3.6]); c.lamps.append([X * Vector3(0, 1.6, -2.6), 0.0, LAMP, .34, 2.4]); gems(c, X * Vector3(3.2, .0, .5), 1.2)
 
-static func gems(c: RefCounted, p: Vector3, size: float, n := 6) -> void: c.cluster(p, size, SKY, n, .30); c.leaves(p + Vector3(.55 * size, .05, .25), .26 * size, .7, VINE, 6)
+## Posts with a banner on one side and a lantern on the other. What the lanterns are, the wet floor has to know.
+static func _masts(S: Lay.Pile, c: RefCounted, node: Node3D, main: PackedVector2Array, lamps: Array) -> void:
+	var last := Vector3.ZERO
+	for q: Array in [[193.0, 1.0], [160.0, 1.0], [-14.0, -1.0], [20.0, -1.0], [-52.0, -1.0]]:
+		var a := deg_to_rad(q[0]); var side: float = q[1]; var p := edge(main, a, 1.75); var X := Lay.at(Vector3(p.x, -.10, p.z), S.g.randf_range(-.12, .12), 1.0, Vector3(0, 0, S.g.randf_range(-1.5, 1.5))); S.add("rim", "mast", X); S.add("under", "ledge%d" % (S.g.randi() % 2), Lay.at(Vector3(p.x, -.16, p.z + .9), 0.0, .62)); Lay.take(S, Vector2(p.x, p.z), Vector2.from_angle(a), 1.1, .6)
+		var at := X * Vector3(side * 1.45 + .12, 4.80, 0); c.pipe([at, at + Vector3(0, -.42, 0)], [.03, .03], Color("5a3440"), 4); Yard.lantern(c, at + Vector3(0, -.98, 0), 1.5, 4.8); lamps.append(at + Vector3(0, -.98, 0))
+		banner(node, X * Vector3(-side * 1.02 + .12, 4.80, .12)); ring(S, X * Lay.at(Vector3(side * .62 + .1, 4.76, 0), .4, .95))
+		var top := X * Vector3(0, 5.4, 0); if q[0] == 160.0 or q[0] == 20.0: rope(S, c, last + Vector3(0, .1, .1), top + Vector3(0, .1, -.1), .9, 5)
+		if q[0] == 193.0: rope(S, c, top, Vector3(-13.4, 4.5, -11.6), .7, 3)
+		if q[0] == -52.0: rope(S, c, top, TOWER + Vector3(4.6, 7.7, .4), .9, 4)
+		last = top
 
-## Where people once watched the stars: four arches, a ring of bronze, the ribs of a dome, and a great crystal still turning in its rings.
-static func observatory(c: RefCounted, p: Vector3, s: float, L: Dictionary) -> void:
-	for i in 6:
-		var a := TAU * i / 6 + .26; var q := p + Vector3(cos(a), 0, sin(a)) * 2.6 * s; var b := Basis(Vector3.UP, -a); c.slab(q + Vector3(0, .25, 0) * s, Vector3(1.0, .6, 1.0) * s, b, L.stone.darkened(.10), .02, .12); c.slab(q + Vector3(0, 1.9, 0) * s, Vector3(.72, 3.0, .72) * s, b, L.stone, .03, .10); c.slab(q + Vector3(0, 3.45, 0) * s, Vector3(.95, .26, .95) * s, b, L.stone.lightened(.12), .02, .2)
-		var a2 := a + TAU / 12; var m := p + Vector3(cos(a2), 0, sin(a2)) * 2.42 * s; c.slab(m + Vector3(0, 3.95, 0) * s, Vector3(.66, .80, 2.7) * s, Basis(Vector3.UP, -a2), L.stone.lightened(.03), .03, .08); if i % 2 == 0: c.leaves(m + Vector3(cos(a2) * .4, 3.6, sin(a2) * .4 + .1) * s, .55 * s, .9, VINE, 6)
-		var rib: Array = []; for k in 7: var u := PI * .5 * k / 6; rib.append(p + Vector3(cos(a) * cos(u) * 2.6, 4.5 + sin(u) * 2.5, sin(a) * cos(u) * 2.6) * s)
-		c.pipe(rib, [.17 * s, .16 * s, .15 * s, .14 * s, .13 * s, .12 * s, .10 * s], BRONZE, 5)
-	c.turned(p + Vector3(0, 4.42, 0) * s, [[2.42 * s, -.16 * s, BRONZE], [2.92 * s, -.14 * s, BRONZE], [2.92 * s, .10 * s, BRASS], [2.42 * s, .16 * s, BRASS]], 18); c.turned(p + Vector3(0, 7.0, 0) * s, [[0, .9 * s, BRASS], [.12 * s, .3 * s, BRASS], [.42 * s, .05 * s, BRASS], [.42 * s, -.12 * s, BRONZE], [0, -.2 * s, BRONZE]], 8)
-	var mid := p + Vector3(0, 5.15, 0) * s; c.turned(mid, [[0, -.95 * s, L.gem.darkened(.2), .35], [.62 * s, -.05 * s, L.gem, .5], [0, 1.0 * s, L.gem.lightened(.4), .6]], 6, .3)
-	for t: Array in [[.5, 1.55], [-.7, 1.25]]:
-		var pts: Array = []; var w: Array = []; for k in 17: var a := TAU * k / 16; pts.append(mid + Basis(Vector3(.3, 0, 1).normalized(), t[0]) * (Vector3(cos(a), 0, sin(a)) * float(t[1]) * s)); w.append(.07 * s)
-		c.pipe(pts, w, BRASS, 4)
+## Coral cloth with the sign of the storm cloud and the bell's tongue under it: hangs straight down and stirs a little.
+static func banner(node: Node3D, p: Vector3) -> void:
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var n := 12; var long := 3.1; var w := .66
+	for i in n: for j in 4: for v: Array in [[i, j], [i + 1, j], [i + 1, j + 1], [i, j], [i + 1, j + 1], [i, j + 1]]:
+		var k := float(v[0]) / n; var u: float = v[1] / 4.0; var tail: float = .62 * absf(u - .5) * 2.0 * smoothstep(.70, 1.0, k); st.set_uv(Vector2(u, k)); st.set_normal(Vector3.BACK); st.add_vertex(Vector3((u - .5) * 2.0 * w, -k * (long - .55) - tail * .9, 0))
+	var m := MeshInstance3D.new(); m.mesh = st.commit(); var c := ShaderMaterial.new(); c.shader = FLAG; c.set_shader_parameter("phase", p.x * .7); m.material_override = c; m.position = p; node.add_child(m)
 
-## Everything round the court, as small jobs.
-static func jobs(W: Node3D, c: RefCounted, main: PackedVector2Array, L: Dictionary) -> Array:
-	var out: Array = []; for k in 4: out.append(balustrade.bind(c, main, L, k * 13, k * 13 + 13))
-	for q: Array in [[-12.0, -1.0], [22.0, -1.0], [192.0, 1.0], [158.0, 1.0]]: out.append(_post.bind(W, c, main, L, q))
-	for q: Array in [[-58.0, 2.4, 2, 2.7], [-116.0, 2.4, 2, 2.9]]: out.append(_arches.bind(W, c, main, L, q))
-	out.append(_watch.bind(W, c, main, L)); out.append(_small.bind(c, main)); return out
-static func _post(W: Node3D, c: RefCounted, main: PackedVector2Array, L: Dictionary, q: Array) -> void: banner(c, W._ledge(c, main, deg_to_rad(q[0]), 2.1, 1.5, -.10, L), 5.2, q[1], L)
-static func _arches(W: Node3D, c: RefCounted, main: PackedVector2Array, L: Dictionary, q: Array) -> void: var p: Vector3 = W._ledge(c, main, deg_to_rad(q[0]), q[1], 2.6, -.05, L); arcade(c, p, Basis(Vector3.UP, -.45 if p.x > 0 else .45), q[2], q[3], L)
-static func _watch(W: Node3D, c: RefCounted, main: PackedVector2Array, L: Dictionary) -> void: observatory(c, W._ledge(c, main, deg_to_rad(-144.0), 4.6, 4.2, -.30, L), .98, L); tower(c, W._ledge(c, main, deg_to_rad(-36.0), 4.2, 3.0, -.30, L), 5.2, L)
-static func _small(c: RefCounted, main: PackedVector2Array) -> void:
-	for q: Array in [[-88.0, 1.0, 1.5], [-70.0, 1.0, 1.1], [-103.0, 1.0, 1.1], [-26.0, .9, 1.4], [-154.0, .9, 1.3], [6.0, .9, 1.2], [174.0, .9, 1.3], [38.0, 1.5, 1.3], [142.0, 1.5, 1.4], [62.0, 1.6, 1.0], [118.0, 1.6, .9]]: var p := edge(main, deg_to_rad(q[0]), q[1] + .35); gems(c, p + Vector3(0, .0 if p.z < 5 else -.35, 0), q[2])
-	for q: Array in [[-80.0, 1.05], [-96.0, 1.05], [-48.0, 1.0], [-130.0, 1.0]]: var p := edge(main, deg_to_rad(q[0]), q[1]); c.pipe([p, p + Vector3(0, 2.9, 0), p + Vector3(0, 3.15, .35)], [.11, .08, .05], OAK, 5); Yard.lantern(c, p + Vector3(0, 2.62, .42), 1.15, 3.6)
+## The low wall all round. In front it is only a kerb, so it never hides anyone.
+static func _rail(S: Lay.Pile, main: PackedVector2Array) -> void:
+	var n := 34; var k := 0
+	for q: Array in Lay.along(main, 102.6 / n):
+		var p: Vector2 = q[0]; var o: Vector2 = q[1]; k += 1; if S.ways.any(func(a: float) -> bool: return absf(p.dot(Vector2.from_angle(a).orthogonal())) < 2.8 and p.dot(Vector2.from_angle(a)) > 0): continue
+		var z := p + o * .62; var turn := atan2(o.x, o.y); if absf(p.x) < 5.4 and p.y < -8.0: continue
+		if p.y > 4.0: S.add("rim", "kerb%d" % (k % 2), Lay.at(Vector3(z.x, -.10 if p.y < 8.0 else -.16, z.y), turn, 1.0, Vector3(S.g.randf_range(-2, 2), 0, S.g.randf_range(-2, 2))))
+		else: S.add("rim", "rail%d" % (1 if k % 5 == 3 else 0), Lay.at(Vector3(z.x, -.06, z.y), turn, 1.0, Vector3(S.g.randf_range(-1.5, 1.5), 0, S.g.randf_range(-1.5, 1.5))))
 
-## A tower with a wheel for the wind on top.
-static func tower(c: RefCounted, p: Vector3, h: float, L: Dictionary) -> void:
-	var y := .0; var k := 0
-	while y < h: var s: float = c.r(1.0, 1.4); c.slab(p + Vector3(0, y + s * .5, 0), Vector3(2.5 - y * .05, s, 2.3 - y * .05), Basis(Vector3.UP, c.r(-.04, .04)), L.stone if k % 2 else L.stone.darkened(.05), .02, .06); y += s; k += 1
-	c.slab(p + Vector3(0, h * .55, 1.12), Vector3(.62, 1.25, .16), Basis(), Color("3b2c5c"), .0, .1); c.slab(p + Vector3(0, y + .12, 0), Vector3(3.0, .34, 2.8), Basis(), L.stone.lightened(.10), .02, .12); for q: Vector2 in [Vector2(-1.2, -1.1), Vector2(0, -1.1), Vector2(1.2, -1.1), Vector2(-1.2, 1.1), Vector2(0, 1.1), Vector2(1.2, 1.1)]: if c.r(0, 1) < .8: c.slab(p + Vector3(q.x, y + .55, q.y), Vector3(.62, .62, .5), Basis(), L.stone, .03, .12)
-	wheel(c, p + Vector3(0, y + .2, 0), 1.0); c.leaves(p + Vector3(-.9, y * .7, 1.2), .6, 1.0, VINE, 6); c.leaves(p + Vector3(.9, .5, 1.2), .8, .7, VINE, 6)
-static func wheel(c: RefCounted, p: Vector3, s: float) -> void:
-	c.pipe([p, p + Vector3(0, 3.4 * s, 0)], [.11 * s, .06 * s], BRONZE, 5); var m := p + Vector3(0, 2.5 * s, 0); var pts: Array = []; var w: Array = []; for k in 13: var a := TAU * k / 12; pts.append(m + Vector3(cos(a), sin(a), 0) * 1.05 * s); w.append(.085 * s)
-	c.pipe(pts, w, BRASS, 4); for k in 3: var a := PI * k / 3; var d := Vector3(cos(a), sin(a), 0) * 1.35 * s; c.pipe([m - d, m + d], [.055 * s, .055 * s], BRONZE, 4)
+static func _beside(W: Node3D, S: Lay.Pile, c: RefCounted, node: Node3D, main: PackedVector2Array, L: Dictionary) -> void:
+	var X := Lay.at(Vector3(13.4, -.14, -13.2), -.52, .82); S.add("stone", "hall", X); for q: Array in [[Vector3(-4.6, 5.5, -.7), .8, 1.3], [Vector3(-1.6, 5.4, -.7), .5, 1.0], [Vector3(1.7, 5.5, -.7), .7, 1.5]]: c.leaves(X * (q[0] as Vector3), q[1], q[2], L.leaf, 7)
+	for i in 2: S.add("under", "ledge%d" % i, X * Lay.at(Vector3((i - .5) * 5.4, -.10, .7), 0.0, 1.05))   # arches, and water still runs along the top of them
+	Lay.fall(W, node, X * Lay.at(Vector3(3.35, 5.80, -1.70), PI * .5), .95, 7.6, 1.5, L); for i in 3: ring(S, X * Lay.at(Vector3(-3.17 + 3.17 * i, 4.02, -1.7), .3 * i, 1.5))
+	Lay.fall(W, node, Lay.at(Vector3(-9.0, -.3, -13.6), .2), 1.4, 14.0, 1.0, L)
+	for q: Array in [[-26.0, .9, 1.4], [205.0, .9, 1.3], [4.0, .9, 1.2], [174.0, .9, 1.3], [40.0, 1.0, 1.2], [140.0, 1.0, 1.3], [66.0, 1.0, .9], [115.0, 1.0, .9]]: var p := edge(main, deg_to_rad(q[0]), float(q[1]) + .5); gems(c, p + Vector3(0, .0 if p.z < 5 else -.45, 0), q[2])
 
-## What floats in the distance: an island with a tower, arches or a dome, and water falling out of it into the clouds.
-static func far(c: RefCounted, L: Dictionary, i: int, s: float) -> void:
-	for k in 6: var a: float = TAU * k / 6.0 + c.r(-.3, .3); var d: float = c.r(1.4, 3.0) * s if k else 0.0; c.column(Vector3(cos(a) * d, 0, sin(a) * d), c.r(1.5, 2.5) * s, c.r(-1.6, -.2) * s if k else 0.0, c.r(-13.0, -8.0) * s, 7, .18, (L.lid as Color).lerp(VINE, .25), L.rock, L.low, .14)
-	match i:
-		0: tower(c, Vector3(-.4, 0, 0) * s, 6.0 * s, L); c.slab(Vector3(1.9, 1.4, .3) * s, Vector3(1.4, 2.8, 1.5) * s, Basis(), L.stone, .03, .08)
-		1: arcade(c, Vector3(0, -.1, .2) * s, Basis(), 3, 2.6 * s, L); wheel(c, Vector3(-2.2, 0, -1.2) * s, 1.7 * s)
-		2: observatory(c, Vector3.ZERO, .72 * s, L)
-		_: tower(c, Vector3(.6, 0, -.3) * s, 4.2 * s, L); arcade(c, Vector3(-2.0, -.2, .8) * s, Basis(Vector3.UP, .3), 1, 2.4 * s, L)
-	if i != 2: var w := .85 * s; var x := (1.7 if i % 2 else -1.5) * s; var z := 3.1 * s; for k in 4: var y0 := (-.3 - k * 3.4) * s; var y1 := y0 - 3.4 * s; c.quad(Vector3(x - w, y0, z), Vector3(x + w, y0, z), Vector3(x + w * 1.06, y1, z + .2 * s), Vector3(x - w * 1.06, y1, z + .2 * s), (L.fluid as Color).lerp(Color.WHITE, .25 + .1 * k), Vector3.BACK, .55); c.quad(Vector3(x - w * .3, y0, z + .02), Vector3(x + w * .1, y0, z + .02), Vector3(x + w * .1, y1, z + .22 * s), Vector3(x - w * .35, y1, z + .22 * s), Color(.95, 1.0, 1.0), Vector3.BACK, .7)
+static func _below(S: Lay.Pile, c: RefCounted, main: PackedVector2Array, L: Dictionary) -> void:
+	for q: Array in [[.18, 4.6, 1], [.74, 5.0, 2], [1.32, 5.2, 0], [1.96, 5.0, 1], [2.50, 4.8, 2], [3.00, 4.8, 0]]:
+		var a: float = q[0]; var p := Vector2.from_angle(a) * (Level.reach(main, a) + float(q[1])); var X := Lay.at(Vector3(p.x, S.g.randf_range(-7.4, -6.3), p.y), S.g.randf_range(-.3, .3)); S.add("under", "ledge%d" % (S.g.randi() % 2), X * Lay.at(Vector3(0, 0, 2.2), 0.0, .95)); S.add("under", "cliff%d" % (S.g.randi() % 3), X * Lay.at(Vector3(2.0, -1.2, 1.6), .3, .8)); c.dome(X * Vector3(-1.9, -.1, 1.0), Vector3(1.0, .7, .9), L.leaf)
+		if q[2] == 1: Lay.tree(S, c, X * Lay.at(Vector3.ZERO, S.g.randf() * TAU, .95), L.leaf, L.leaf2, "under")
+		elif q[2] == 2: S.add("under", "rail1", X * Lay.at(Vector3(-.4, .1, .6), .4, 1.0, Vector3(0, 0, 7))); ring(S, X * Lay.at(Vector3(1.6, .85, 1.0), .4, 2.0, Vector3(0, 0, 74)), "under")   # one of them has fallen a long way
+
+static func _rising(S: Lay.Pile) -> void:
+	for i in 10:
+		var k := (i + S.g.randf()) / 10.0; var p := Vector3(6.5 + 14.0 * k + S.g.randf_range(-1.6, 1.6), 3.2 + 10.0 * k * k + S.g.randf_range(-1.0, 1.0), -20.5 - 6.0 * k + S.g.randf_range(-1.5, 1.5)); S.add("air", ["stone0", "stone1", "stone3", "stone2", "kerb1"][S.g.randi() % 5], Lay.at(p, S.g.randf() * TAU, S.g.randf_range(.8, 1.4), Vector3(S.g.randf_range(-35, 35), 0, S.g.randf_range(-35, 35))))
+
+# --- the rest of the place
+
+static func stone(c: RefCounted, node: Node3D, i: int, q: Array, L: Dictionary) -> void: Ruins.stone(c, node, i, q, L)
+static func far(W: Node3D, depth: int, i: int, L: Dictionary) -> Array:
+	match i % 5:
+		0: return [Lay.distant(W, me(), depth, [["far_bell", Lay.at(Vector3.ZERO)]], [[Vector3(1.4, -.4, 3.0), 1.1, 13.0]], L), 0.0]
+		1: return [Lay.distant(W, me(), depth, [["isle7", Lay.at(Vector3.ZERO, 0.0, 1.15)], ["cliff1", Lay.at(Vector3(0, -2.0, 2.0))], ["hall", Lay.at(Vector3(-.4, -.1, -.6), 0.0, .72)]], [[Vector3(1.2, -.2, 3.9), 1.2, 13.0]], L), 0.6]
+		2: return [Lay.distant(W, me(), depth, [["far_bell", Lay.at(Vector3(-1.5, 0, 0), .5, 1.1)], ["far_bell", Lay.at(Vector3(4.2, -2.8, 1.4), -.3, .75)]], [], L), 0.6]
+		3: return [Lay.distant(W, me(), depth, [["isle6", Lay.at(Vector3.ZERO, 0.0, 1.1)], ["cliff0", Lay.at(Vector3(.3, -2.0, 2.4))], ["dome", Lay.at(Vector3(0, -.1, 2.2), .3, .95)]], [[Vector3(-1.4, -.2, 4.0), 1.1, 13.0]], L), 0.0]
+		_: return [Lay.distant(W, me(), depth, [["spire1", Lay.at(Vector3(0, -13.0, 0), .5, 1.6, Vector3(0, 0, -8))], ["rock2", Lay.at(Vector3(3.6, -3.0, .5), .4, 1.6, Vector3(10, 0, -8))]], [], L), 0.0]
