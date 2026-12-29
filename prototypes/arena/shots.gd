@@ -156,7 +156,12 @@ func show_all(dt := .0166) -> void:
 		if n > 690: break
 	mm.visible_instance_count = n
 	for f: Node3D in A.foes:
-		if not f.gone and not f.waiting() and A.ground(f.pos) >= 0: sm.set_instance_transform(s, Transform3D(Basis().scaled(Vector3.ONE * f.r * 1.25), Vector3(f.pos.x, .035, f.pos.z))); s += 1
+		if f.gone or f.waiting(): continue
+		var there: bool = A.ground(f.pos) >= 0
+		if f.rig.sheet:   # one of brush and ink brushes its own shadow; high in the air it gets the spot as well, to show where it comes down
+			f.rig.sheet.visible = there
+			if not f.up(): continue
+		if there: sm.set_instance_transform(s, Transform3D(Basis().scaled(Vector3.ONE * f.r * 1.25), Vector3(f.pos.x, .035, f.pos.z))); s += 1
 	for o in bombs.list: if A.ground(o.pos) >= 0: sm.set_instance_transform(s, Transform3D(Basis().scaled(Vector3.ONE * (.36 + .05 * o.pos.y)), Vector3(o.pos.x, .04, o.pos.z))); s += 1
 	if A.ground(A.kit.pos) >= 0: sm.set_instance_transform(s, Transform3D(Basis().scaled(Vector3.ONE * .55), Vector3(A.kit.pos.x, .04, A.kit.pos.z))); s += 1
 	sm.visible_instance_count = s

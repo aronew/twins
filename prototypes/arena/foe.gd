@@ -344,7 +344,7 @@ func show_body(dt: float) -> void:
 	if gone: return
 	if waiting():   # drops in from above, fast
 		visible = st > .44; position = pos + Vector3(0, maxf(0, 1 - (st - .44) / .16) * 9, 0)
-		if visible: rig.pose(dt, Vector3.ZERO, 0, 0)
+		if visible: rig.aloft = true; rig.pose(dt, Vector3.ZERO, 0, 0)
 		return
 	position = pos + Vector3(0, hop, 0); var warn := clampf(st / maxf(wait_for, .01), 0, 1) if state == WARN else 0.0; rig.face(facing, dt, 18)
 	# tumbles when thrown into the air, leans into being carried
@@ -353,6 +353,7 @@ func show_body(dt: float) -> void:
 	elif airborne() and light(): stunt += dt * (3.0 if vy > 0 else 5.0) * (0.0 if stunned > 0 and air_hits == 0 and vy < 2 else 1.0); tumble = stunt
 	else: stunt = 0
 	if spiked: tumble = 1.2
+	rig.aloft = pos.y + hop > .12 or ball.size() > 0
 	rig.pose(dt, _shown if not airborne() else Vector3.ZERO, warn if state == WARN else .35 if dazed > 0 or tangled > 0 else 0.0, tumble)
 	var c := Color.BLACK
 	if state == WARN: c = Fx.PINK * (.25 + .9 * warn * warn) if fmod(st, .10) < .06 or warn < .6 else Color.BLACK

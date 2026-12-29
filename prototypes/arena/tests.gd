@@ -43,7 +43,7 @@ func _ready() -> void:
 	var t0 := Time.get_ticks_msec()
 	# parts can run side by side: -- moves, -- moves _air_and_slams _shared, or -- play dance
 	var a := OS.get_cmdline_user_args()
-	if a.is_empty() or a[0] == "moves": for part: String in a.slice(1) if a.size() > 1 else ["_moving", "_volt", "_tide", "_bloom", "_burst", "_swift", "_twin", "_fused", "_guns", "_armory", "_hands", "_hands2", "_finds", "_blade", "_combos", "_flow", "_air_and_slams", "_styles", "_echo", "_nova", "_shared", "_foes", "_cards", "_rides", "_levels", "_stones", "_purse", "_home", "_run", "_music", "_sound", "_guards", "_bramble", "_kasa", "_tatsu", "_flask", "_slow", "_fields", "_meadow", "_ruins", "_court", "_wharf", "_sight", "_isle", "_quick", "_hero", "_nofall", "_room", "_flights", "_pop", "_mole", "_reed", "_bell", "_kite", "_five", "_jelly", "_hound", "_toad", "_prism", "_late", "_who", "_tempest", "_enraged", "_vesper", "_mines", "_storm", "_king", "_crown", "_apart"]: await call(part)
+	if a.is_empty() or a[0] == "moves": for part: String in a.slice(1) if a.size() > 1 else ["_moving", "_volt", "_tide", "_bloom", "_burst", "_swift", "_twin", "_fused", "_guns", "_armory", "_hands", "_hands2", "_finds", "_blade", "_combos", "_flow", "_air_and_slams", "_styles", "_echo", "_nova", "_shared", "_foes", "_cards", "_rides", "_levels", "_stones", "_purse", "_home", "_run", "_music", "_sound", "_guards", "_bramble", "_kasa", "_tatsu", "_flask", "_slow", "_fields", "_meadow", "_ruins", "_court", "_wharf", "_sight", "_isle", "_quick", "_hero", "_nofall", "_room", "_flights", "_pop", "_mole", "_reed", "_bell", "_kite", "_five", "_jelly", "_hound", "_toad", "_ink", "_prism", "_late", "_who", "_tempest", "_enraged", "_vesper", "_mines", "_storm", "_king", "_crown", "_apart"]: await call(part)
 	if a.is_empty() or a[0] == "play": await _soak([a[1]] if a.size() > 1 else ["cross", "dance", "bounce", "thread", "encore", "tag"])
 	if a.is_empty() or a[0] == "journey": await _journey(int(a[1]) if a.size() > 1 else 1)
 	OS.remove_logger(errors); check("no script errors", errors.n == 0, "%d, first: %s" % [errors.n, errors.first])
@@ -972,6 +972,27 @@ func _hound() -> void:
 	var slow := 0.0; for turn in 8:   # wherever they start, they come: nobody waits outside the picture for ever
 		open_ground(); f = foe("hound", 5.6 * cos(turn * PI / 4), 5.6 * sin(turn * PI / 4), false); g = foe("hound", -f.pos.x, -f.pos.z, false); f.wait = .1; g.wait = .1; A.kit.safe = 99; slow = maxf(slow, await until(func() -> bool: return f.state == f.WARN and g.state == g.WARN, 8))
 	check("  from any side they leap before long", slow < 3.5, slow)
+
+## The first body in brush and ink: its feet stand still on the ground and take real steps, and it can still be cut in half, burnt away and told what to show.
+func _ink() -> void:
+	print("Brush and ink: the beetle"); open_ground(); A.kit.safe = 99; var f := foe("beetle", 6, 0, false); f.wait = 9; go(.6); var feet: Array = f.rig.feet; check("six legs", feet.size() == 6, feet.size())
+	f.idle = true; f.vel = Vector3.ZERO; go(1.0); var was: Array = feet.map(func(q) -> Vector3: return q.at); go(.5); var slid := 0.0
+	for i in 6: slid = maxf(slid, (feet[i].at as Vector3).distance_to(was[i]))
+	check("standing still, its feet stay where they are", slid < .01, slid); check("and all six are on the ground", feet.all(func(q) -> bool: return absf(q.at.y) < .01))
+	f.idle = false; f.wait = 9; A.kit.pos = Vector3(-7, 0, 0); var skate := 0.0; var steps := 0; var least := 6; var from: Vector3 = f.pos; var reach := 0.0
+	for i in 120:
+		var p := feet.map(func(q) -> Array: return [q.at, q.t]); go(H); var stand := 0
+		for k in 6:
+			var q = feet[k]
+			if q.t >= 1.0 and p[k][1] >= 1.0: skate = maxf(skate, (q.at as Vector3).distance_to(p[k][0])); stand += 1
+			if q.t < 1.0 and p[k][1] >= 1.0: steps += 1
+			var tip: Vector3 = q.shin.global_transform * Vector3(0, 1.07, 0); reach = maxf(reach, tip.distance_to(q.at))
+		least = mini(least, stand)
+	check("walking, a foot on the ground never slides", skate < .001, skate); check("it takes real steps", steps >= 6 and f.pos.distance_to(from) > .8, [steps, f.pos.distance_to(from)]); check("never with all feet off the ground", least >= 1, least); check("each leg reaches its foot", reach < .16, reach)
+	f.idle = true; f.launch(9.0); go(.25); check("thrown up, its feet leave the ground with it", feet.all(func(q) -> bool: return q.at.y > .3), feet.map(func(q) -> float: return snappedf(q.at.y, .1)))
+	await until(func() -> bool: return not f.up(), 4); f.home = f.pos; go(1.2); check("back down, they stand again", feet.all(func(q) -> bool: return absf(q.at.y) < .05), feet.map(func(q) -> float: return snappedf(q.at.y, .01)))
+	open_ground(); f = foe("beetle", 5, 0, false); A.kit.safe = 99; go(.1); var calm: Color = f.rig.eye.get_shader_parameter("color"); f.wait = 0; await until(func() -> bool: return f.state == f.WARN, 4); go(.1); var hot: Color = f.rig.eye.get_shader_parameter("color"); check("its eyes and crystals turn pink before it shoots", hot == A.Fx.PINK and calm != hot, [calm, hot])
+	go(.12); check("and it rears its head", f.rig.head.rotation.x > .04, f.rig.head.rotation.x); var n: int = A.fx.wrecks.size(); A.cut_plane = Vector3.UP; f.die(Vector3.RIGHT, "cut"); check("cut in half, it falls in two pieces", A.fx.wrecks.size() == n + 1 and A.fx.wrecks[-1][0].size() == 2)
 
 func _toad() -> void:
 	print("Kettle Toad"); open_ground(); var f := foe("toad", 6, 0, false); f.wait = 9; A.kit.safe = 99; var up_ := 0.0; var slid := 0.0; for i in 240: var p0: Vector3 = f.pos; go(H); up_ = maxf(up_, f.hop); if f.hop <= .01: slid = maxf(slid, Vector2(f.pos.x - p0.x, f.pos.z - p0.z).length())

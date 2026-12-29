@@ -346,7 +346,7 @@ How he was made, and how the next character can be:
 
 ### The enemies: the plan
 
-*Where it stands: the Gauntlet is out, the Kettle Toad's fight is in the game with a rough body, and the first sixteen pictures are made (16 credits). Next, you pick one of each.*
+*Where it stands: you chose the art style, **brush and ink**, on December 29, 2026. The Bristle Beetle is the first enemy that has it in the game. The others follow once you like how it moves.*
 
 ![All twelve enemies as they are today, with the rough shape of the new Kettle Toad](images/enemy_plan.jpg)
 
@@ -362,22 +362,22 @@ How he was made, and how the next character can be:
 4. No body is mainly red, dark violet or dark brown, because those are our floors.
 5. Everything that moves today still moves. The model is cut at the joints, so legs, jaws, wings and shields hang on the same bones, and it still breaks into pieces.
 
-| | What it becomes | Made by |
-|---|---|---|
-| Mite | A little armoured bug, all shell and pincers, with pale claws | Higgsfield |
-| Bristle Beetle | A fat beetle whose back splits open round a crown of amber crystals. They light up one after another before it fires. More magenta, less red | Higgsfield |
-| Shellback | A hulking crab-tortoise that pushes half a broken castle gate in front of it. The glowing core on its back stays open | Higgsfield |
-| **Kettle Toad**, new | A fat toad with a brass kettle full of bombs on its back | Higgsfield |
-| Pop Spore | A floating seed pod with puffed cheeks. Its seams glow wider as it swells | Higgsfield |
-| Burrower | An armadillo with shovel paws and a spiral drill for a nose | Higgsfield |
-| Reed Sniper | A thin heron of an insect, on stilts, looking down a long hollow reed | Higgsfield |
-| Bell Monk | A real floating robe with folds, an empty hood, and two bronze bells on long sleeves | Higgsfield |
-| Cog Hound | A lean wolf of dark plates with pale edges, a gear in each shoulder and a jaw like a trap | Higgsfield |
-| Paper Kite | Real folded paper with a painted face, a small cousin of Tatsu | our own script |
-| Lantern Jelly | A cut glass bell with light inside, a small cousin of Vesper | our own script |
-| Prism Eye | A cut crystal with one eye in a gold ring, a small cousin of Aurelion | our own script |
+| | What it becomes |
+|---|---|
+| Mite | A little armoured bug, all shell and pincers, with pale claws |
+| **Bristle Beetle**, done | A broad beetle with a shield over its neck, a curved horn and a crown of amber crystals on its back. It rears its head before it fires |
+| Shellback | A hulking crab-tortoise that pushes half a broken castle gate in front of it. The glowing core on its back stays open |
+| **Kettle Toad**, new | A fat toad with a brass kettle full of bombs on its back |
+| Pop Spore | A floating seed pod with puffed cheeks. Its seams glow wider as it swells |
+| Burrower | An armadillo with shovel paws and a spiral drill for a nose |
+| Reed Sniper | A thin heron of an insect, on stilts, looking down a long hollow reed |
+| Bell Monk | A real floating robe with folds, an empty hood, and two bronze bells on long sleeves |
+| Cog Hound | A lean wolf of dark plates with pale edges, a gear in each shoulder and a jaw like a trap |
+| Paper Kite | Real folded paper with a painted face, a small cousin of Tatsu |
+| Lantern Jelly | A cut glass bell with light inside, a small cousin of Vesper |
+| Prism Eye | A cut crystal with one eye in a gold ring, a small cousin of Aurelion |
 
-The last three are glass, paper and metal. Our own scripts make those cleaner than a generator, and they should match their bosses.
+The last three are glass, paper and metal, and should match their bosses.
 
 **The Gauntlet goes.** You called it dumb, and it is out: no new model, and it leaves level 6. Aurelion keeps his two hands, they come from your mockup.
 
@@ -391,32 +391,45 @@ The last three are glass, paper and metal. Our own scripts make those cleaner th
 - Later levels: three bombs in a row across your path, then bombs that bounce once.
 - You meet it from level 3 on. A Bell Monk guarding a toad is a good fight, and falling circles get you ready for the bosses.
 
-**What it costs.** Prices asked on December 29, 2026: 1 credit for a picture, 19.75 for a painted model, 6.75 for an unpainted one.
-
-| | Credits |
-|---|---|
-| Pictures: four for each of the nine | 36 |
-| Nine painted models | 177.75 |
-| Set aside for three that have to be redone | 59.25 |
-| **At most** | **273** |
-
-We paint every model ourselves in flat colours, so an unpainted one may be enough. If the first proves it, the whole job comes to about 97 instead.
-
-**The first sixteen pictures.** Pick one number from each row. Mixing is fine too, like the back of 6 with the face of 5.
+**The first sixteen pictures** showed that the designs were fine and the style was not: smooth, shiny and without charm, like something made in code. So the enemies stay who they are, and the style came first.
 
 ![Pictures 1 to 8: four Mites and four Bristle Beetles](images/enemy_picks_1.jpg)
 
 ![Pictures 9 to 16: four Shellbacks and four Kettle Toads](images/enemy_picks_2.jpg)
 
-They come from Seedream 5.5 in Higgsfield, at 1 credit each. Whatever you pick, two things change on the way into the game: the cross on the shield of 9 becomes a plain sign, and the slate shells of 9 and 10 get lighter, so they stand out in Runestone Court.
+#### The style: brush and ink
+
+![The same fight in five styles. Number 1, brush and ink, is the one](images/five_styles.jpg)
+
+You picked number 1. This is what makes it what it is:
+
+1. **A heavy ink line round everything.** Never even: thick on the shadow side and where shapes overlap, thin where the light falls, with a torn, dry edge.
+2. **Every flat plane is painted with strokes you can see.** Big wet ones first, small dry ones on top, and a few pale dabs along the edges that catch the light.
+3. **Few colours, far apart.** Light side pink, middle plum, shadow indigo. Never grey, never a smooth blend.
+4. **Shadows are ink too.** The dark side of a body ends in bristles, and on the ground lies a wash of ink that shows every leg.
+5. **Only eyes, crystals and danger glow.** Amber means calm, hot pink means it is about to strike, ice blue means dazed.
+
+![Left: the beetle until today. Right: in brush and ink. Each time calm, about to shoot, and dazed](images/brush_beetle.jpg)
+
+**How it is made.** All in our own code, with no credits:
+
+- `models/make/beetle.py` sculpts the body from a few big, slanted planes.
+- `models/make/brush.py` is the painter. It lays about 5,000 strokes on those planes, each inside its own plane and along the shape, then inks the edges. What comes out is one picture for the whole body.
+- `ink.gdshader` lights it. The grain of the brush is stored in the picture, so the shadow ends in bristles wherever the light comes from.
+- `ink_line.gdshader` draws the line round it, and `ink_wash.gdshader` the shadow on the ground.
+- Its six feet really stand on the ground now and take steps, three and three. Before, the legs only waved.
+
+Eight beetles at once take fewer draw calls than the old ones (686 instead of 838), and one body adds about 0.7 MB to the download.
 
 **In which order**
 
-1. **Done.** Take the Gauntlet out and build the toad's fight in the rough shape, to see if it is fun. No credits.
-2. **Pictures done, your pick is next.** The first four: Mite, Bristle Beetle, Shellback, Kettle Toad. 16 credits.
-3. One model all the way into the game: the Bristle Beetle, because six legs and a glowing crown are the hardest to get right.
-4. If that one is good: the other three, then the rest, each after you have seen its pictures.
-5. The Kite, the Jelly and the Prism Eye from our own scripts.
+1. **Done.** The Gauntlet is out, and the Kettle Toad's fight is in the game with a rough body.
+2. **Done.** Five pictures of one fight in five styles. 3.75 credits.
+3. **Done, for you to look at.** The Bristle Beetle in brush and ink, in the game.
+4. If you like it: the other eleven enemies, a few at a time, with the same painter.
+5. Then the hero and Echo, so they belong to the same drawing, then the guards and bosses, then the islands. The rocks and trees need the line and the strokes too, but much quieter, so that whoever moves stands out.
+
+If one of them does not work in our own sculpting, a model from Higgsfield can take its place and be painted the same way. It costs 6.75 credits unpainted, and we ask you first.
 
 The twelve ideas, for later outfits or a second player:
 

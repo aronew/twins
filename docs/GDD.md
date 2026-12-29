@@ -503,7 +503,7 @@ Each enemy teaches one thing. A fight becomes interesting when two lessons confl
 
 The first time you meet one, its name and a short hint appear at the top. It always comes in the second wave, so there is room to look at it. From then on it can turn up anywhere.
 
-**Two rules for every new enemy.** You must be able to name it from its outline alone, and its best answer must be a move you already have, never only more shooting.
+**Two rules for every new enemy.** You must be able to name it from its outline alone, and its best answer must be a move you already have, never only more shooting. All of them get the same [art style](ART_PIPELINE.md#the-style-brush-and-ink), brush and ink. It never hides the signs: amber means calm, hot pink means it is about to strike, ice blue means dazed.
 
 The tables below are the full plan for each world.
 
@@ -762,6 +762,7 @@ Simple shapes, finished motion: [`prototypes/arena`](../prototypes/arena/README.
 
 - You asked for a look that can stand next to Windblown, so there is now a [test island](ART_PIPELINE.md#the-test-island): sculpted ruins, a fallen guardian, water and wind. You liked it, so [Runestone Court](ART_PIPELINE.md#runestone-court-rebuilt) got the same treatment as a sample, and then [the other three places](ART_PIPELINE.md#the-other-three-places-rebuilt) did.
 - The sounds of the first fight were made from simple tones. Now every sound in the game is a real one with several takes, and every place, guard and boss has a finished track.
+- The enemies were good, but they looked made in code. You picked **brush and ink** out of five styles: a heavy, torn ink line, brush strokes you can see, and shadows of ink. The Bristle Beetle is the first one drawn that way. [How it works, and what comes next](ART_PIPELINE.md#the-style-brush-and-ink).
 
 **What stands in for something better:** all the art.
 

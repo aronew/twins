@@ -1,8 +1,12 @@
-// Shared by body.gdshader and clothes.gdshader.
+// Shared by body.gdshader, clothes.gdshader and ink.gdshader.
 uniform vec3 color : source_color = vec3(0.5);
 #ifdef CLOTHES
 uniform sampler2D clothes : source_color, filter_linear_mipmap_anisotropic, repeat_disable;   // flat colours; alpha: 1 glows, about a half is the eyes
 uniform float dusk = 0.0; uniform vec3 dusk_glow : source_color = vec3(0.55, 0.48, 1.0);              // Echo: the same clothes as a night shade
+#endif
+#ifdef INK
+uniform sampler2D paint : source_color, filter_linear_mipmap_anisotropic, repeat_disable;     // painted by models/make/brush.py; alpha: the grain of the brush
+uniform float gem = 0.0; const vec3 AMBER = vec3(1.0, 0.147, 0.010); varying float grain;      // crystals and eyes: painted amber, but they take on any other colour they are told
 #endif
 uniform float glow = 0.0;                                   // lights itself
 uniform float painted = 0.0;                                // the colour is in the shape itself, and how much each spot glows
@@ -29,14 +33,29 @@ void fragment() {
 		lit = smoothstep(0.25, 0.5, t.a); float warm = smoothstep(0.30, 0.50, c.r) * (1.0 - smoothstep(0.12, 0.25, c.b)); float tie = warm * (1.0 - smoothstep(0.07, 0.14, c.g)); float teal = smoothstep(0.05, 0.10, c.g - c.r * 1.5) * (1.0 - warm);
 		vec3 n = mix(vec3(0.014, 0.012, 0.055) + c * vec3(0.075, 0.07, 0.13), vec3(0.075, 0.035, 0.27) * (0.5 + 4.0 * c.g), teal); n = mix(n, vec3(0.30, 0.20, 0.85), warm * 0.8);
 		c = mix(n, dusk_glow, max(lit, tie * 0.6)); g = max(lit * 1.4, max(tie * 0.55, warm * 0.30)); }
+#elif defined(INK)
+	vec4 t = texture(paint, UV); vec3 c = t.rgb; grain = t.a - 0.5; float g = glow;
+	if (gem > 0.5) { float l = dot(c, vec3(0.30, 0.59, 0.11)); float told = smoothstep(0.02, 0.10, distance(color, AMBER)); vec3 other = l < 0.30 ? color * (0.35 + l * 2.2) : mix(color, vec3(1.0), (l - 0.30) * 0.9); c = mix(c * vec3(0.92, 0.80, 0.36), other, told); g += 0.10 + 0.22 * smoothstep(0.42, 0.75, l) + 0.45 * told; }
+	edge *= smoothstep(-0.20, 0.10, grain + 0.35 * edge);
 #else
 	vec3 c = mix(color, COLOR.rgb, painted); float g = mix(glow, COLOR.a * 2.0, painted);
 #endif
 	ALBEDO = mix(c, vec3(0.0), max(flash, step(0.01, hot.r))); ROUGHNESS = 1.0;
-	EMISSION = c * g + rim * edge * rim_power + pulse * (0.25 + edge * 1.4) + hot;
+	float all = 0.25;
+#ifdef INK
+	all = 0.42 + 0.35 * grain;   // a warning runs through the whole body
+#endif
+	EMISSION = c * g + rim * edge * rim_power + pulse * (all + edge * 1.4) + hot;
 	EMISSION = mix(EMISSION, flash_color, flash);
 }
 void light() {
-	float d = dot(NORMAL, LIGHT); float s = smoothstep(-0.02, 0.10, d) * 0.80 + smoothstep(0.55, 0.62, d) * 0.20;
+	float d = dot(NORMAL, LIGHT);
+#ifdef INK
+	d += grain * 0.42;   // the shadow is laid on with a dry brush: it ends in bristles
+#endif
+	float s = smoothstep(-0.02, 0.10, d) * 0.80 + smoothstep(0.55, 0.62, d) * 0.20;
+#ifdef INK
+	s *= 1.0 - gem * 0.62;   // crystals and eyes shine by themselves
+#endif
 	DIFFUSE_LIGHT += s * mix(0.42, 1.0, ATTENUATION) * LIGHT_COLOR / PI;
 }

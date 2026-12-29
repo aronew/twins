@@ -117,7 +117,7 @@ func place(a: Dictionary, at: Vector2) -> void: a.at = at; a.node.position = Vec
 ## Stand here from now on: this is the ground, these are the edges, these are the things in the way.
 func enter(a: Dictionary) -> void:
 	here = a; look = a.look; dawn = false; if A.echo and A.echo.rig: for m: ShaderMaterial in A.echo.rig.mats.values(): m.set_shader_parameter("rim", Color(.70, .72, 1.0) if dark(look) else A.echo.rig.rim)   # Echo is dark: on a dark floor they need a paler edge
-	var deep: bool = look == RELIC; A.sun.rotation_degrees = sun_of(look); var pair := two(look); A.sun2.light_energy = NIGHT; if pair.size(): A.sun2.rotation_degrees = pair[1]; A.sun2.light_color = pair[2]; A.sun2.light_energy = pair[3]
+	var deep: bool = look == RELIC; A.sun.rotation_degrees = sun_of(look); A.Rig.daylight = sun_of(look); var pair := two(look); A.sun2.light_energy = NIGHT; if pair.size(): A.sun2.rotation_degrees = pair[1]; A.sun2.light_color = pair[2]; A.sun2.light_energy = pair[3]
 	A.cam.far = 330.0 if deep else 260.0 if SITES.has(look) else 180.0; A.sky.position.z = -310.0 if deep else -240.0 if SITES.has(look) else -160.0; fit_sky()   # you see much farther there
 	A.islands.clear(); A.outline.clear(); A.blocks.clear(); A.home = Vector3(a.at.x, 0, a.at.y)
 	A.boxes.clear()
