@@ -344,6 +344,72 @@ How he was made, and how the next character can be:
 - The wide part of each trouser leg and sleeve has a bone of its own. It stays behind when he dashes, swings past when he stops, and fills with air when he is fast.
 - The two ends of the scarf are real cloth.
 
+### The enemies: the plan
+
+*A plan. Nothing here is built yet, and no credits are spent.*
+
+![All twelve enemies as they are today, with the rough shape of the new Kettle Toad](images/enemy_plan.jpg)
+
+**Why now.** The hero and the four places have rounded, carved shapes. The enemies are still flat facets and straight spikes. On the new dark floors two things got worse: the Mite and everybody's dark legs almost vanish in Runestone Court and on Lantern Wharf, and the red Bristle Beetle sinks into the red grass of Crimson Ruins.
+
+**What stays.** Every outline, size, move, warning and sound. You still know who it is from the shape alone. The guards and the bosses stay as they are.
+
+**Rules for all of them**
+
+1. Rounded, heavy main shapes with a few big details. Nothing that needs a close look.
+2. Pale feet, claws or edges, so legs can be seen on every floor.
+3. Amber eyes stay the sign of an enemy. Hot pink stays the sign of danger.
+4. No body is mainly red, dark violet or dark brown, because those are our floors.
+5. Everything that moves today still moves. The model is cut at the joints, so legs, jaws, wings and shields hang on the same bones, and it still breaks into pieces.
+
+| | What it becomes | Made by |
+|---|---|---|
+| Mite | A little armoured bug, all shell and pincers, with pale claws | Higgsfield |
+| Bristle Beetle | A fat beetle whose back splits open round a crown of amber crystals. They light up one after another before it fires. More magenta, less red | Higgsfield |
+| Shellback | A hulking crab-tortoise that pushes half a broken castle gate in front of it. The glowing core on its back stays open | Higgsfield |
+| **Kettle Toad**, new | A fat toad with a brass kettle full of bombs on its back | Higgsfield |
+| Pop Spore | A floating seed pod with puffed cheeks. Its seams glow wider as it swells | Higgsfield |
+| Burrower | An armadillo with shovel paws and a spiral drill for a nose | Higgsfield |
+| Reed Sniper | A thin heron of an insect, on stilts, looking down a long hollow reed | Higgsfield |
+| Bell Monk | A real floating robe with folds, an empty hood, and two bronze bells on long sleeves | Higgsfield |
+| Cog Hound | A lean wolf of dark plates with pale edges, a gear in each shoulder and a jaw like a trap | Higgsfield |
+| Paper Kite | Real folded paper with a painted face, a small cousin of Tatsu | our own script |
+| Lantern Jelly | A cut glass bell with light inside, a small cousin of Vesper | our own script |
+| Prism Eye | A cut crystal with one eye in a gold ring, a small cousin of Aurelion | our own script |
+
+The last three are glass, paper and metal. Our own scripts make those cleaner than a generator, and they should match their bosses.
+
+**The Gauntlet goes.** You called it dumb, and it is out: no new model, and it leaves level 6. Aurelion keeps his two hands, they come from your mockup.
+
+**The Kettle Toad takes over its job**, which was making you leave the spot you stand on. It does that earlier and from far away:
+
+- It **hops**, as no other enemy does. Its throat swells, and it lobs a bomb in a high arc. A pink circle shows where it lands and how long you have.
+- The bomb lies there for a moment before it bursts. **Cut it, and it flies back**, into the toad or its friends. A burst hurts them too.
+- After three bombs the kettle is empty, and it has to sit and refill. That is your moment.
+- When it dies, the kettle tips over and the bombs that are left roll out among its friends.
+- The burst is splinters of light. No fire.
+- Later levels: three bombs in a row across your path, then bombs that bounce once.
+- You meet it from level 3 on. A Bell Monk guarding a toad is a good fight, and falling circles get you ready for the bosses.
+
+**What it costs.** Prices asked on December 29, 2026: 1 credit for a picture, 19.75 for a painted model, 6.75 for an unpainted one.
+
+| | Credits |
+|---|---|
+| Pictures: four for each of the nine | 36 |
+| Nine painted models | 177.75 |
+| Set aside for three that have to be redone | 59.25 |
+| **At most** | **273** |
+
+We paint every model ourselves in flat colours, so an unpainted one may be enough. If the first proves it, the whole job comes to about 97 instead.
+
+**In which order**
+
+1. Take the Gauntlet out and build the toad's fight in the rough shape, to see if it is fun. No credits.
+2. Pictures of the first four: Mite, Bristle Beetle, Shellback, Kettle Toad. 16 credits. You pick one of each.
+3. One model all the way into the game: the Bristle Beetle, because six legs and a glowing crown are the hardest to get right.
+4. If that one is good: the other three, then the rest, each after you have seen its pictures.
+5. The Kite, the Jelly and the Prism Eye from our own scripts.
+
 The twelve ideas, for later outfits or a second player:
 
 ![Pictures 1 to 6, the fox from your mockups](reference/hero_concepts_1_to_6.webp)
