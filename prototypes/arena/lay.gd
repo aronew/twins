@@ -34,11 +34,8 @@ static func pour(node: Node3D, S: Pile, L: Dictionary) -> void:
 	node.set_meta("heaps", S.heaps); node.set_meta("great", S.great); node.set_meta("great_at", S.great_at)   # what stands where, for the checks: drawn in groups, it cannot be asked later
 	for k: String in S.heaps:
 		for what: String in S.heaps[k]:
-			var list: Array = S.heaps[k][what]; var n: GeometryInstance3D
-			if list.size() == 1: n = MeshInstance3D.new(); n.mesh = S.how.part(what); n.transform = list[0]
-			else:
-				var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = S.how.part(what); mm.instance_count = list.size(); for i in list.size(): mm.set_instance_transform(i, list[i])
-				n = MultiMeshInstance3D.new(); n.multimesh = mm
+			var list: Array = S.heaps[k][what]; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = S.how.part(what); mm.instance_count = list.size(); for i in list.size(): mm.set_instance_transform(i, list[i])
+			var n := MultiMeshInstance3D.new(); n.multimesh = mm   # even for one: a single thing would need its own version of the paint
 			n.material_override = S.how.skin(k, L); n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if k.begins_with("under") or k.begins_with("air") else GeometryInstance3D.SHADOW_CASTING_SETTING_ON; n.lod_bias = .6; node.add_child(n)
 	if S.runes.is_empty(): return
 	if not _sign: _sign = ShaderMaterial.new(); _sign.shader = RUNE; _sign.set_shader_parameter("signs", load("res://models/runes.png")); _square = QuadMesh.new(); _square.size = Vector2.ONE

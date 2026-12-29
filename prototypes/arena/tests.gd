@@ -729,7 +729,7 @@ func _site(look: int, last: String, solid: Array) -> void:
 	check("all %d islands have something great behind the fight" % nodes, none == 0, great); check("  not always the same", great.size() >= Works.GREAT.size() - (1 if look == W.COURT else 0), great); check("  and the same one always stands at the end", not great.has("another end"), great)
 	check("nothing in front hides anyone", tall < 1.0, [snappedf(tall, .01), high]); check("nothing stands across a way", across.is_empty(), across.slice(0, 4)); check("no wall stands on the floor, where you would run through it", inside.is_empty(), inside.slice(0, 4))
 	check("everything you bump into is there to see", bare == 0, bare); check("  and as wide as it looks", loose < .5, [snappedf(loose, .01), which]); check("no single step of building holds up the game", slow < 45, slow)
-	W.enter(W.places[0]); check("it has its own light and sees far", A.cam.far == 260, A.cam.far); A.roost.enter(false); check("  and the old light is back at home", A.cam.far == 180 and not A.sun2.visible, A.cam.far)
+	W.enter(W.places[0]); check("it has its own light and sees far", A.cam.far == 260, A.cam.far); A.roost.enter(false); check("  and the old light is back at home", A.cam.far == 180 and A.sun2.light_energy < .001, A.cam.far)
 ## The stream of Amber Meadow is only looks: it is as shallow as the grass is high, so nothing you walk on may change.
 func _brook() -> void:
 	var W = A.world; var P: Dictionary = W.Level.make(40, 1, 0); W.begin(P); W.work(99999.0); var wet := 0
@@ -867,7 +867,7 @@ func _isle() -> void:
 	go(2.0); for f in A.foes.duplicate(): f.idle = true; f.armour = false; f.hurt(9999, "gun", f.pos + Vector3(0, 0, 1), "spark")
 	go(1.0); check("  they do not come back one by one", A.comebacks.is_empty() and A.foes.is_empty(), A.foes.map(func(f: Node3D) -> String: return "%s %d" % [f.kind, f.hp])); go(2.6); check("  the next group does", A.foes.size() == A.ISLE_WAVES[1].size() and A.wave == 2)
 	A.next_foe(); check("  no boss drops in here", not is_instance_valid(A.boss)); A.try_rides(); check("  and no rides leave", A.rides.on.is_empty())
-	A.practice(); A._camera(0, true); check("the light of the next place is there afterwards", W.look == 0 and A.sun2.visible and A.cam.far == 260.0 and A.sun.rotation_degrees.is_equal_approx(W.sun_of(0)))
+	A.practice(); A._camera(0, true); check("the light of the next place is there afterwards", W.look == 0 and A.sun2.light_energy > .01 and A.cam.far == 260.0 and A.sun.rotation_degrees.is_equal_approx(W.sun_of(0)))
 	A.practice(true); check("it is only built once", W.jobs.is_empty() and W.look == W.RELIC); A.to_isle(); check("the same key brings you home", A.flight.busy()); go(4.0); check("  and you are", A.mode == "home" and W.look == 2)
 
 func _slow() -> void:

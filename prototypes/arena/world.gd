@@ -57,15 +57,20 @@ func setup(arena) -> void:
 	for i in PLANS.size(): areas.append(_area(i))
 	_light_up(); _bits(); tint = (LOOKS[0] as Dictionary).duplicate(); home()
 
-## What home never shows is drawn once behind the first cover, so arriving in a new place does not stutter: a built floor, lantern light, and what floats in the air.
+## What home never shows is drawn once behind the first cover, so arriving in a new place does not stutter: every paint there is, lantern light, and what floats in the air.
+## [many at once, throws a shadow].
+const PAINTS := {"yard": [false, true], "cubes": [true, true], "ivy": [false, true], "cloth": [false, true], "water": [false, false], "fall": [false, false], "shaft": [false, false], "ray": [false, false], "rune": [true, false], "afar": [false, false],
+	"relic_open": [true, true], "cubes_open": [true, true], "land_open": [false, true], "ivy_open": [false, true]}
 var _warmed: Node3D
 func warm(at: Vector3, on: bool) -> void:
 	drift_.visible = on
 	if on:
 		_warmed = stone(WHARF, 5); add_child(_warmed); _warmed.position = at - Vector3(0, 1, 0); (drift_.material_override as ShaderMaterial).set_shader_parameter("focus", at)
-		for q: Shader in OPEN: for sh: Shader in [q, OPEN[q]]:   # every paint, on one thing and on many at once
-			var m := ShaderMaterial.new(); m.shader = sh; var b := BoxMesh.new(); b.size = Vector3.ONE * .1; b.material = m; var n := MeshInstance3D.new(); n.mesh = b; _warmed.add_child(n)
-			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = b; mm.instance_count = 1; mm.set_instance_transform(0, Transform3D()); var k := MultiMeshInstance3D.new(); k.multimesh = mm; _warmed.add_child(k)
+		for k: String in PAINTS:
+			var m := ShaderMaterial.new(); m.shader = load("res://%s.gdshader" % k); var b := BoxMesh.new(); b.size = Vector3.ONE * .1; b.material = m; var n: GeometryInstance3D
+			if PAINTS[k][0]: var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = b; mm.instance_count = 1; mm.set_instance_transform(0, Transform3D()); n = MultiMeshInstance3D.new(); n.multimesh = mm
+			else: n = MeshInstance3D.new(); n.mesh = b
+			n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if PAINTS[k][1] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _warmed.add_child(n)
 	elif _warmed: _warmed.queue_free(); _warmed = null
 
 ## On the way between islands something tall can stand in front of the hero. Then it opens up around them (window.gdshaderinc).
@@ -112,7 +117,7 @@ func place(a: Dictionary, at: Vector2) -> void: a.at = at; a.node.position = Vec
 ## Stand here from now on: this is the ground, these are the edges, these are the things in the way.
 func enter(a: Dictionary) -> void:
 	here = a; look = a.look; dawn = false; if A.echo and A.echo.rig: for m: ShaderMaterial in A.echo.rig.mats.values(): m.set_shader_parameter("rim", Color(.70, .72, 1.0) if dark(look) else A.echo.rig.rim)   # Echo is dark: on a dark floor they need a paler edge
-	var deep: bool = look == RELIC; A.sun.rotation_degrees = sun_of(look); var pair := two(look); A.sun2.visible = pair.size() > 0; if pair.size(): A.sun2.rotation_degrees = pair[1]; A.sun2.light_color = pair[2]; A.sun2.light_energy = pair[3]
+	var deep: bool = look == RELIC; A.sun.rotation_degrees = sun_of(look); var pair := two(look); A.sun2.light_energy = NIGHT; if pair.size(): A.sun2.rotation_degrees = pair[1]; A.sun2.light_color = pair[2]; A.sun2.light_energy = pair[3]
 	A.cam.far = 330.0 if deep else 260.0 if SITES.has(look) else 180.0; A.sky.position.z = -310.0 if deep else -240.0 if SITES.has(look) else -160.0; fit_sky()   # you see much farther there
 	A.islands.clear(); A.outline.clear(); A.blocks.clear(); A.home = Vector3(a.at.x, 0, a.at.y)
 	A.boxes.clear()
@@ -129,7 +134,8 @@ static func two(l: int) -> Array:
 	if SITES.has(l): var s: GDScript = SITES[l]; return [s.SUN, s.SUN2, s.SUN2_C, s.SUN2_K]
 	return []
 static func sun_of(l: int) -> Vector3: var q := two(l); return q[0] if q.size() else Vector3(-44, -38, 0)
-func second() -> float: var q := two(look); return q[3] if q.size() else 0.0
+const NIGHT := .0001   # as good as dark
+func second() -> float: var q := two(look); return q[3] if q.size() else NIGHT
 
 func only(a: Dictionary) -> void: for o in areas: if o != a: o.node.visible = false
 ## Two places to go next, never the one you are in, and never two that look alike.

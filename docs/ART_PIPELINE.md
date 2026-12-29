@@ -278,6 +278,8 @@ What counts is the step between the two. The floors of the meadow and the ruins 
 
 **What it costs.** Without a graphics card, a picture takes 0.42 to 0.50 seconds in all four places. They weigh about the same: 165 to 194 draws and 221,000 to 385,000 triangles on the practice islands. A real graphics card still has to confirm that it runs smoothly.
 
+**No pause when you arrive.** The first time a new paint is drawn, the browser stops to prepare it. In a test browser without a graphics card, flying into Amber Meadow stood still for about 4 seconds, twice. Now every paint is prepared behind the first loading screen, and the longest stop on the way in is 0.4 seconds. The price is a longer first loading screen: 57 seconds instead of 44 in that browser. With a graphics card both should be far shorter, but that is not measured yet.
+
 **What did not change.** Home, the test island and the three boss arenas were compared with the version before, pixel by pixel. Only what is random every time differs, such as the speed lines when Tempest appears.
 
 **Seeing it.** The first run after opening the game begins in Amber Meadow. After that, all four places come in a shuffled order before one comes back. All four are on the practice ground, too.

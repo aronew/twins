@@ -54,7 +54,7 @@ func _warm_up() -> void:
 
 func _light() -> void:
 	sun = DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-44, -38, 0); sun.shadow_enabled = true; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL; sun.directional_shadow_max_distance = 100; sun.shadow_opacity = .82; sun.shadow_blur = .9; add_child(sun)
-	sun2 = DirectionalLight3D.new(); sun2.shadow_enabled = false; sun2.visible = false; add_child(sun2)   # the second light, from the other side: every place can have its own colour of it. So far only the test island does
+	sun2 = DirectionalLight3D.new(); sun2.shadow_enabled = false; sun2.light_energy = World.NIGHT; add_child(sun2)   # the second light, from the other side: every place can have its own colour of it. It is never switched off, only turned down: the graphics card would have to prepare every paint once more
 	var w := WorldEnvironment.new(); env = Environment.new(); env.background_mode = Environment.BG_COLOR; env.background_color = Color(.6, .7, .95); env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.glow_enabled = true; env.glow_intensity = .55; env.glow_strength = .95; env.glow_bloom = .0; env.glow_hdr_threshold = .94; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE; w.environment = env; add_child(w)
 	sky = MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(120, 44); sky.mesh = q; var sm := ShaderMaterial.new(); sm.shader = preload("res://sky.gdshader"); sky.material_override = sm; sky.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; sky.position.z = -160; cam.add_child(sky)
@@ -511,7 +511,7 @@ func show_all(d: float) -> void:
 	for f in foes: f.show_body(fdt)
 	shots.show_all(); armory.show_all(); fam.show_all(); _camera(d); power.show_all(); rides.breathe(frame); flight.show_all(); roost.show_body(frame); hud.queue_redraw(); var up_there: bool = kit.state == kit.NOVA and not kit.thrown
 	var want := 1.0 if twin_t >= 0 and not twin_hit else .85 if echo.dancing else .72 if up_there else .40 if slip_t > 0 else 0.0
-	dim = move_toward(dim, want, d * (7.0 if want > dim else 12.0)); world.breathe(d); sun.light_energy = lerpf(world.tint.sun_k, .06, dim); if sun2.visible: sun2.light_energy = lerpf(world.second(), .05, dim)
+	dim = move_toward(dim, want, d * (7.0 if want > dim else 12.0)); world.breathe(d); sun.light_energy = lerpf(world.tint.sun_k, .06, dim); sun2.light_energy = lerpf(world.second(), minf(world.second(), .05), dim)
 	env.ambient_light_energy = lerpf(world.tint.sky_k, .14, dim); (sky.material_override as ShaderMaterial).set_shader_parameter("dim", dim)
 	post.visible = T.v.fancy == 1 or (T.v.fancy == 2 and not simple); env.glow_enabled = post.visible; var pm := post.material as ShaderMaterial; pm.set_shader_parameter("punch", clampf(punch * .55, 0, 1)); pm.set_shader_parameter("hurt", stain); pm.set_shader_parameter("dim", dim)
 	ink -= d; lines = move_toward(lines, .62 if up_there and kit.st > .12 else 0.0, d * 4.0); if up_there: line_at = kit.palms() + Vector3(0, .9, 0)
