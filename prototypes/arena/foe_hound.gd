@@ -2,7 +2,7 @@ extends "res://foe.gd"
 ## Cog Hound. They hunt in pairs, one on each side of you, and leap at the same moment. Dash out, and they crash into each other. One on its own still bites.
 
 const LEAP := .40; const AROUND := 5.6
-var mate: Node3D; var lead := true; var bit := false; var goal := Vector3.ZERO; var eager := true; var wide := 0.0   # wide: how long they have been getting into place
+var mate: Node3D; var lead := true; var bit := false; var goal := Vector3.ZERO; var eager := true; var wide := 0.0; var veer := 0.0   # wide: how long they have been getting into place. veer: how far its body turns to where it runs, while its eyes stay on you
 
 func paired() -> bool: return is_instance_valid(mate) and not mate.gone and mate.mate == self
 func _find() -> void:
@@ -62,7 +62,11 @@ func _crash() -> void:
 		var back: Vector3 = -f.aim; f.hop = 0; f.wait = 1.8; f.hurt(40, "bowl", at, "bowl"); if f.gone: continue
 		f.daze(2.3); f.wait = 1.8; f.bump = .4; f.push(back * 11.0); f.rig.jolt(back, 16)
 
+func _front() -> Vector3: return facing.rotated(Vector3.UP, veer)
 func show_body(dt: float) -> void:
+	var off := facing.signed_angle_to(_shown, Vector3.UP) if state == MOVE and _shown.length() > 1.4 and not airborne() and dazed <= 0 and stunned <= 0 else 0.0
+	veer = lerpf(veer, clampf(off, -1.25, 1.25) if absf(off) < 2.5 else 0.0, 1.0 - exp(-dt * (6.0 if state == MOVE else 16.0)))
 	super(dt); if gone or waiting(): return
+	rig.head.rotation.y = -veer * .72
 	var k := clampf(st / maxf(wait_for, .01), 0, 1) if state == WARN else 1.0 if state == STRIKE else 0.0; rig.haste = 1.0 + k * 7.0 if dazed <= 0 else .1; rig.bite.rotation.x = lerpf(rig.bite.rotation.x, -.10 - .75 * k, minf(1, dt * 18))
 	if state == STRIKE: rig.body.rotation.x += lerpf(.45, -.35, clampf(st / LEAP, 0, 1))

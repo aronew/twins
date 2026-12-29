@@ -42,7 +42,7 @@ func _think(dt: float) -> void:
 
 func show_body(dt: float) -> void:
 	super(dt); if gone: return
-	var on := state == WARN and st > .12 or state == STRIKE; ray.visible = on; var k := clampf(st / maxf(wait_for, .01), 0, 1) if state == WARN else 1.0 if state == STRIKE else 0.0; rig.haste = 1.0 + 6.0 * k; rig.open_ = k
+	var on := state == WARN and st > .12 or state == STRIKE; ray.visible = on; var k := clampf(st / maxf(wait_for, .01), 0, 1) if state == WARN else 1.0 if state == STRIKE else 0.0; rig.haste = 1.0 + 6.0 * k; rig.open_ = k if dazed <= 0 else -.55
 	if not on: return
-	var a: Vector3 = rig.head.global_transform * Vector3(0, 0, -.12); var b := end + Vector3(0, .35, 0); var x := b - a; var l := x.length(); x /= maxf(l, .01); var y: Vector3 = x.cross(A.cam.global_basis.z).normalized(); var w := .36 if state == WARN else .44 * clampf(st * 12, .3, 1) * clampf((HOLD - st) * 8, .2, 1)
+	var a: Vector3 = rig.head.global_transform * Vector3(0, .11, -.26); var b := end + Vector3(0, .35, 0); var x := b - a; var l := x.length(); x /= maxf(l, .01); var y: Vector3 = x.cross(A.cam.global_basis.z).normalized(); var w := .36 if state == WARN else .44 * clampf(st * 12, .3, 1) * clampf((HOLD - st) * 8, .2, 1)
 	ray.global_transform = Transform3D(Basis(x * l * .5, y * w, x.cross(y)), (a + b) * .5); ray.material_override.set_shader_parameter("power", 1.0 if state == STRIKE else .16 + .10 * k); ray.material_override.set_shader_parameter("ring", Vector4(l, 0, 0, 0))

@@ -6,18 +6,18 @@ extends Node3D
 const T := preload("res://tune.gd"); const Rig := preload("res://rig.gd"); const Fx := preload("res://fx.gd")
 ## health, size, speed, how easily it is pushed
 const KINDS := {"mite": [60.0, .42, 4.6, 1.0], "beetle": [180.0, .75, 2.6, .75], "shell": [500.0, 1.15, 1.7, .16], "pop": [28.0, .50, 3.5, 1.2], "mole": [170.0, .62, 5.0, .6], "reed": [100.0, .46, 2.4, 1.0], "bell": [190.0, .60, 2.5, .8], "kite": [110.0, .60, 5.0, .9], "jelly": [150.0, .62, 3.0, 1.0], "hound": [130.0, .56, 5.6, .9], "toad": [290.0, .72, 0.0, .7], "prism": [180.0, .62, 2.2, .8]}
-const FLIERS := ["kite"]; const METAL := ["hound", "prism"]   # no edge stops these; no blood in those
+const FLIERS := ["kite"]; const METAL := ["hound", "prism"]; const PAPER := ["kite"]   # no edge stops these; no blood in those; and these are paper and sticks
 ## how high the middle of the body is, gems, colour of the bits it breaks into, how many, how high its voice is
 const LOOKS := {"mite": [.38, 2, Color(.34, .30, .52), 5, 1.3], "beetle": [.68, 5, Color(.52, .24, .42), 10, 1.0], "shell": [1.03, 12, Color(.34, .40, .60), 22, .7], "pop": [.62, 2, Color(.80, .74, .96), 9, 1.4], "mole": [.62, 6, Color(.66, .46, .30), 12, .9], "reed": [1.05, 5, Color(.20, .48, .50), 8, 1.2], "bell": [1.0, 8, Color(.88, .84, .76), 14, .85], "kite": [.12, 6, Color(.94, .90, .80), 12, 1.25], "jelly": [1.20, 7, Color(.72, .46, .96), 14, 1.45], "hound": [.62, 4, Color(.80, .58, .30), 10, 1.05], "toad": [.66, 8, Color(.36, .66, .44), 14, .75], "prism": [1.10, 8, Color(.62, .80, 1.0), 16, 1.15]}
 const HINTS := {"pop": "Cut it into its friends", "mole": "Keep moving. A slam digs it out", "reed": "Step off its line, or cut the shot back", "bell": "Dash through its thread", "kite": "Shoot it down", "jelly": "Cut the diamond that leads its chain", "hound": "Dash out, and they crash into each other", "toad": "Cut its bombs, and it gets them back", "prism": "Lead its beam across its friends"}
 const NAMES := {"mite": "Mite", "beetle": "Bristle Beetle", "shell": "Shellback", "pop": "Pop Spore", "mole": "Burrower", "reed": "Reed Sniper", "bell": "Bell Monk", "kite": "Paper Kite", "jelly": "Lantern Jelly", "hound": "Cog Hound", "toad": "Kettle Toad", "prism": "Prism Eye", "bramble": "Bramble", "kasa": "Kasa", "tatsu": "Tatsu", "tempest": "Tempest", "vesper": "Vesper", "aurelion": "Aurelion"}; const BOSSES := ["bramble", "kasa", "tatsu", "tempest", "vesper", "aurelion"]   # the first three are the guards of levels 1, 2 and 4
 const TITLES := {"bramble": "Bramble, the Walking Island", "kasa": "Kasa, the Wandering Blade", "tatsu": "Tatsu, the Dragon Kite", "tempest": "Tempest, the Skybreaker", "vesper": "Vesper, the Stormbell", "aurelion": "Aurelion, the Prism Sovereign"}
 enum {ARRIVE, MOVE, WARN, STRIKE, REST, FALLING}
-var A   # dry, below: made of metal, so it gives sparks and no blood
+var A   # dry, below: made of metal, so it gives sparks and no blood. paper: scraps of it instead of both
 var rig: Node3D; var kind := "mite"; var pos := Vector3.ZERO; var vel := Vector3.ZERO; var vy := 0.0
 var hp := 60.0; var full := 60.0; var r := .42; var give := 1.0
 var state := ARRIVE; var st := 0.0; var wait := 1.0; var facing := Vector3.LEFT; var aim := Vector3.LEFT; var turn := 0; var shots_left := 0; var orbit := 1.0
-var dry := false; var gone := false; var idle := false; var turret := false; var home := Vector3.ZERO; var armour := false
+var dry := false; var paper := false; var gone := false; var idle := false; var turret := false; var home := Vector3.ZERO; var armour := false
 var live := false        # it fights back, in practice
 var gun_in := 0.0; var dazed := 0.0; var stunned := 0.0; var air_t := 0.0; var air_hits := 0; var spiked := false; var spike_dmg := 80.0
 var seen := {}          # who hit it last, when, and from where: this is how a Crossfire is spotted
@@ -27,7 +27,7 @@ var stunt := 0.0; var fizz := 0.0; var gripped := 0.0; var grip_t := 0.0; var gr
 
 var guard := 0.0; var hop := 0.0; var hop_from := Vector3.ZERO; var pace := 1.0; var again := 0
 func setup(arena, kind_: String, at: Vector3, guard_ := 0.0) -> void:
-	A = arena; kind = kind_; guard = guard_; pos = at; home = at; mid = LOOKS[kind][0]; var k: Array = KINDS[kind]; var hard: int = A.run_.hard(); full = k[0] * T.v.foe_hp * (1.0 + .10 * hard); pace = k[2] * (1.0 + .04 * hard); hp = full; r = k[1]; give = k[3]; armour = kind == "shell"; dry = kind in METAL
+	A = arena; kind = kind_; guard = guard_; pos = at; home = at; mid = LOOKS[kind][0]; var k: Array = KINDS[kind]; var hard: int = A.run_.hard(); full = k[0] * T.v.foe_hp * (1.0 + .10 * hard); pace = k[2] * (1.0 + .04 * hard); hp = full; r = k[1]; give = k[3]; armour = kind == "shell"; paper = kind in PAPER; dry = paper or kind in METAL
 	rig = Rig.new(); add_child(rig); if A.world.dark(A.world.look): rig.rim = Color(.72, .86, 1.0); rig.rim_power = 1.0   # brighter edges where the floor is dark
 	rig.build(kind); wait = randf_range(.5, 1.6); orbit = 1.0 if randf() < .5 else -1.0; visible = false; position = pos
 	A.fx.ring(pos, r * 2.4, Fx.VIOLET, .6)
@@ -164,7 +164,8 @@ func die(dir: Vector3, how: String, who := "kit") -> void:
 		var blade := how in ["cut", "slash", "mark", "twin", "kick", "twincut"]; rig.show(); rig.flash(0); visible = true; A.fx.wreck(rig, dir, A.cut_plane if blade else Vector3.ZERO, A.echo.HUE if who == "echo" else Fx.CYAN); visible = false
 		var kc: Color = A.echo.HUE if who == "echo" else Fx.CYAN; A.fx.burst(center(), n * 2, kc, 13 + r * 5, dir, .07); A.fx.burst(center(), n, Fx.WHITE, 8, Vector3.ZERO, .06, 6); A.fx.chips(center(), n if not blade else int(n * .4), c, 5, dir, .12 + r * .10); A.fx.light(pos, kc, 3 + r * 2, .16)
 		var nova: bool = how == "nova" or how == "after"; var at := center(); var floor_ := Vector3(pos.x, 0, pos.z); var size := r * 1.9 + .35; var hue := 1.0 if who == "echo" else 2.0
-		if dry: A.fx.burst(at, 10 + int(r * 16), Fx.GOLD, 12 + r * 5, dir if blade else Vector3.ZERO, .07, 7); A.fx.chips(at, 6 + int(r * 8), Color(.42, .42, .54), 8, dir, .14 + r * .08); A.sfx.at(pos, "clang", .55, .9 - r * .2)
+		if paper: A.fx.scraps(at, 26, 8.0, dir if blade else Vector3.ZERO); A.sfx.at(pos, "slice", .7, .8)
+		elif dry: A.fx.burst(at, 10 + int(r * 16), Fx.GOLD, 12 + r * 5, dir if blade else Vector3.ZERO, .07, 7); A.fx.chips(at, 6 + int(r * 8), Color(.42, .42, .54), 8, dir, .14 + r * .08); A.sfx.at(pos, "clang", .55, .9 - r * .2)
 		elif not nova: A.fx.stain(floor_ + dir * r * .6, .7 + r * 1.5); A.fx.bleed(at, 8 + r * 14, dir if blade else Vector3.ZERO, 9 + r * 4, .07 + r * .035); A.sfx.at(pos, "splat", .8, 1.2 - r * .35, .1, .03)
 		if blade:   # comes apart first, bursts after
 			var side: Vector3 = dir.cross(Vector3.UP); for s: float in [-1.0, 1.0]: A.fx.gush(at, dir + side * s * .8 + Vector3(0, .5, 0), (1.0 + r * 1.3) if not dry else .01, .42)
@@ -340,13 +341,16 @@ func _spit(d: Vector3, diamond: bool, fast := 1.0) -> void: A.shots.foe_fire(pos
 func _touch(extra: float) -> void:
 	A.kit.struck(pos, r + extra + .2, .7, pos)
 
+## Which way its body points. The head may look somewhere else.
+func _front() -> Vector3: return facing
+
 func show_body(dt: float) -> void:
 	if gone: return
 	if waiting():   # drops in from above, fast
 		visible = st > .44; position = pos + Vector3(0, maxf(0, 1 - (st - .44) / .16) * 9, 0)
 		if visible: rig.aloft = true; rig.pose(dt, Vector3.ZERO, 0, 0)
 		return
-	position = pos + Vector3(0, hop, 0); var warn := clampf(st / maxf(wait_for, .01), 0, 1) if state == WARN else 0.0; rig.face(facing, dt, 18)
+	position = pos + Vector3(0, hop, 0); var warn := clampf(st / maxf(wait_for, .01), 0, 1) if state == WARN else 0.0; rig.face(_front(), dt, 18)
 	# tumbles when thrown into the air, leans into being carried
 	var tumble := 0.0
 	if ball.size(): stunt += dt * float(ball.get("spin", 4.0)); tumble = stunt
@@ -364,7 +368,7 @@ func show_body(dt: float) -> void:
 	if aura:
 		aura.visible = gripped > 0 and gripped_look != A.power.ICE_; var h := (r + .55) * minf(1, gripped * 3)
 		if aura.visible: aura.global_transform = Transform3D(A.cam.global_basis.scaled(Vector3(h * 1.35, h * 1.35, h)), center() + A.cam.global_basis.z * (r * 1.1))
-	c.a = 1; rig.tell("pulse", c); rig.eye.set_shader_parameter("color", Fx.PINK if attacking() else Color(1, .42, .10) if dazed <= 0 else Color(.2, .3, .4))
+	c.a = 1; rig.tell("pulse", c); rig.eye.set_shader_parameter("color", Fx.PINK if attacking() else Rig.CALM if dazed <= 0 else Color(.2, .3, .4))
 	if dazed > 0:   # its nerves are sparking
 		rig.head.rotation = Vector3(.35, sin(A.clock * 5) * .35, 0); fizz -= dt
 		if fizz <= 0: fizz = randf_range(.05, .14); A.fx.burst(center() + Vector3(randf() - .5, .5, randf() - .5) * r, 2, Fx.CYAN, 6, Vector3.ZERO, .045, 5)

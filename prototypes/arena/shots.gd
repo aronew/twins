@@ -28,7 +28,8 @@ func fire(p: Vector3, v: Vector3, dmg: float, who: String, from: Vector3, hot: b
 func strike(f: Node3D, p: Vector3, d: Vector3, dmg: float, from: Vector3, who: String, hot: bool, gun := "spark", jumped := false) -> bool:
 	if not f.hurt(dmg, "loaded" if hot else "shot", from, who): return false
 	var small: bool = gun == "hum" or gun == "beam"; var c: Color = Fx.GOLD if hot else Fx.CYAN if who == "kit" else A.echo.HUE
-	if not small or randf() < .35: A.fx.burst(p, 9 if hot else 4 if gun != "long" else 14, c, 15 if hot or gun == "long" else 11, d, .06 if hot else .045); A.fx.bleed(p, 0.0 if f.dry else 5.0 if hot or gun == "long" else 1.6, d, 7.5, .055)
+	if not small or randf() < .35: A.fx.burst(p, 9 if hot else 4 if gun != "long" else 14, c, 15 if hot or gun == "long" else 11, d, .06 if hot else .045); if f.paper: A.fx.scraps(p, 1, 5, d)
+	if not small or randf() < .35: A.fx.bleed(p, 0.0 if f.dry else 5.0 if hot or gun == "long" else 1.6, d, 7.5, .055)
 	if hot and not small: A.power.boom(p, .85, 3.0, .25)
 	elif not small or randf() < .5: A.fx.star(p, .8 if not small else .5, c, .07)
 	A.sfx.hit(f, small, hot, who)

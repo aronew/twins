@@ -53,7 +53,7 @@ func at(where: Vector3, name_: String, loud := 1.0, pitch := 1.0, vary := .06, g
 func hit(f: Node3D, small: bool, hot: bool, who: String) -> void:
 	var size: float = clampf(f.r, .3, 1.6); var up: float = lerpf(1.22, .82, (size - .3) / 1.3); var k: float = (.55 if small else 1.0) * (1.0 if who == "kit" else .55) * float(T.v.hits)
 	if hot: at(f.pos, "hitbig", .95 * k, up)
-	else: at(f.pos, "hard" if f.dry else "hit", k, up, .07, .05)
+	else: at(f.pos, "hard" if f.dry and not f.paper else "hit", k, up, .07, .05)
 
 func _say(name_: String, loud: float, pitch: float, vary: float, gap: float, where: Vector3) -> void:
 	var now := clock

@@ -7,7 +7,7 @@ static var _mesh := {}
 var mats := {}; var parts: Array[MeshInstance3D] = []; var rim := Color(.55, .75, 1.0); var rim_power := .55
 var body: Node3D; var head: Node3D; var plate: Node3D; var legs: Array[Node3D] = []; var eye: ShaderMaterial; var size_ := 1.0
 var drift := 0.0; var wings: Array = []; var tails: Array = []; var _beat := randf() * 6.0   # floats this high; [wing, side, rest angle, how far, how fast]; ribbons and roots that sway
-var wheels: Array = []; var haste := 1.0; var open_ := 0.0; var cap: Node3D; var bite: Node3D; var springs: Array = []; var cargo: Array = []   # [turning part, how fast]; how fast they turn; a jelly's bell, a toad's throat; a hound's jaw, a toad's kettle; legs that jump; bombs in the kettle
+var wheels: Array = []; var haste := 1.0; var open_ := 0.0; var cap: Node3D; var bite: Node3D; var springs: Array = []; var cargo: Array = []; var lids: Array[Node3D] = []; var _lid := 0.0   # [turning part, how fast]; how fast they turn; a jelly's bell, a toad's throat; a hound's jaw, a toad's kettle; legs that jump; bombs in the kettle; eyelids, the upper one first, and how far they are open: 0 bored, 1 wide, -1 shut
 var _walk := 0.0; var _squash := 0.0; var _lean := Vector3.ZERO; var _lean_v := Vector3.ZERO; var _flash := 0.0; var _flash_c := Color.WHITE; var _was := {}
 
 # --- shapes
@@ -98,8 +98,9 @@ func tell(what: String, v: Variant) -> void:
 # --- brush and ink: sculpted and painted by models/make (brush.py is the painter), the line round it is drawn here
 
 const INK := preload("res://ink.gdshader"); const INK_LINE := preload("res://ink_line.gdshader")
-const BODIES := {"beetle": preload("res://models/beetle.glb"), "mite": preload("res://models/mite.glb"), "shell": preload("res://models/shell.glb"), "toad": preload("res://models/toad.glb"), "pop": preload("res://models/pop.glb"), "mole": preload("res://models/mole.glb"), "reed": preload("res://models/reed.glb"), "bell": preload("res://models/bell.glb")}
-const PAINTS := {"beetle": preload("res://models/beetle.png"), "mite": preload("res://models/mite.png"), "shell": preload("res://models/shell.png"), "toad": preload("res://models/toad.png"), "pop": preload("res://models/pop.png"), "mole": preload("res://models/mole.png"), "reed": preload("res://models/reed.png"), "bell": preload("res://models/bell.png")}
+const CALM := Color(1, .42, .10)   # eyes and lamps while nothing happens. body.gdshaderinc knows it as AMBER
+const BODIES := {"beetle": preload("res://models/beetle.glb"), "mite": preload("res://models/mite.glb"), "shell": preload("res://models/shell.glb"), "toad": preload("res://models/toad.glb"), "pop": preload("res://models/pop.glb"), "mole": preload("res://models/mole.glb"), "reed": preload("res://models/reed.glb"), "bell": preload("res://models/bell.glb"), "hound": preload("res://models/hound.glb"), "kite": preload("res://models/kite.glb"), "jelly": preload("res://models/jelly.glb"), "prism": preload("res://models/prism.glb")}
+const PAINTS := {"beetle": preload("res://models/beetle.png"), "mite": preload("res://models/mite.png"), "shell": preload("res://models/shell.png"), "toad": preload("res://models/toad.png"), "pop": preload("res://models/pop.png"), "mole": preload("res://models/mole.png"), "reed": preload("res://models/reed.png"), "bell": preload("res://models/bell.png"), "hound": preload("res://models/hound.png"), "kite": preload("res://models/kite.png"), "jelly": preload("res://models/jelly.png"), "prism": preload("res://models/prism.png")}
 static func _shapes(kind: String) -> Dictionary:
 	if not _mesh.has(kind):
 		var whole: Node = BODIES[kind].instantiate(); var d := {}
@@ -112,40 +113,44 @@ func inked(kind: String, gem := false, line := .044) -> ShaderMaterial:
 	var key := [kind, gem]
 	if mats.has(key): return mats[key]
 	var paint: Texture2D = PAINTS[kind]; var m := ShaderMaterial.new(); m.shader = INK; m.set_shader_parameter("paint", paint); m.set_shader_parameter("rim", rim); m.set_shader_parameter("rim_power", 0.0 if gem else rim_power * (.7 if rim_power < .9 else 1.5))   # on dark floors its edges shine more
-	m.set_shader_parameter("gem", 1.0 if gem else 0.0); m.set_shader_parameter("color", Color(1, .42, .10))
+	m.set_shader_parameter("gem", 1.0 if gem else 0.0); m.set_shader_parameter("color", CALM)
 	var o := ShaderMaterial.new(); o.shader = INK_LINE; o.set_shader_parameter("paint", paint); o.set_shader_parameter("width", line); m.next_pass = o
 	if gem: o.set_shader_parameter("color", Color(.30, .10, .05))
 	mats[key] = m; return m
 
 ## A leg that walks: the foot stays where it stands on the ground until the body has moved on, then it steps after it.
 class Leg:
-	var hip: Vector3; var home: Vector3; var at: Vector3; var from: Vector3; var knee: Vector3; var t := 1.0; var stand := 0.0; var band := 0; var thigh: Node3D; var shin: Node3D
+	var hip: Vector3; var home: Vector3; var at: Vector3; var from: Vector3; var knee: Vector3; var t := 1.0; var stand := 0.0; var band := 0; var phase := 0.0; var thigh: Node3D; var shin: Node3D
 var feet: Array[Leg] = []; var props: Array = []; var aloft := false; var _set := false; var _buck := 0.0; var _drawn := 0.0
-var thigh_ := .55; var shin_ := 1.07; var stride := 1.0; var nod := .50   # how long its legs are, how big its steps are next to a beetle's, how far it throws its head up before it strikes
+var thigh_ := .55; var shin_ := 1.07; var stride := 1.0; var nod := .50; const LOPE := 2.3; const DOWN := .26; var folds := Vector3.ZERO; var gallop := 0.0; var _lope := 0.0; var _bound := 0.0   # from this speed on it runs in leaps, like a dog. The rest: how long its legs are, how big its steps are next to a beetle's, how far it throws its head up before it strikes, which way its knees go if not up and out
 func _step_leg(hip: Vector3, home: Vector3, thigh: Mesh, shin: Mesh, m: ShaderMaterial, band: int) -> void:   # band: the legs of one band step together
 	var f := Leg.new(); f.hip = hip; f.home = home; f.band = band; f.thigh = add(body, thigh, m); f.shin = add(body, shin, m); feet.append(f)
 
 func _tread(dt: float, vel: Vector3, coil: float) -> void:
 	var here := global_transform; var trunk := here * body.transform; var in_body := trunk.affine_inverse(); var busy := [false, false]; var spread := 1.0 + coil * .10; var quick := 1.0 / clampf((.19 - vel.length() * .028 / sqrt(stride)) * sqrt(stride), .06, .30); var lead := (vel * .10).limit_length(.64 * stride)
 	for f in feet: busy[f.band] = busy[f.band] or f.t < 1.0
+	var bounds := gallop > 0 and not aloft and vel.length() > gallop * (1.0 if _bound < .5 else .8); _bound = move_toward(_bound, 1.0 if bounds else 0.0, dt * 6.0); if bounds: _lope = fposmod(_lope + vel.length() * dt / LOPE, 1.0); lead = vel.normalized() * LOPE * DOWN * .5
 	for f in feet:
 		var home := f.home
 		if aloft: var hang := trunk * (home * .72 + Vector3(0, .04 + .10 * stride * sin(_beat * 17.0 + home.x * 3.0 + home.z * 5.0), 0)); f.at = hang + (f.at.lerp(hang, 1.0 - exp(-dt * 26.0)) - hang).limit_length(.40 * stride) if _set else hang; f.t = 1.0; f.from = f.at
 		else:
 			f.at.y = minf(f.at.y, here.origin.y + .35 * stride); var want := here * Vector3(home.x * spread, 0, home.z * spread) + lead; var off := f.at.distance_to(want)
 			if not _set or off > 3.0: f.at = want; f.t = 1.0
+			elif bounds:
+				if f.t >= 1.0 and fposmod(_lope + f.phase, 1.0) >= DOWN and fposmod(_lope + f.phase, 1.0) < .8: f.t = 0.0; f.from = f.at
 			elif f.t >= 1.0 and (off > .95 * stride or (off > .20 * stride or absf(f.at.y - want.y) > .02) and not busy[1 - f.band]): f.t = 0.0; f.from = f.at; busy[f.band] = true
-			if f.t < 1.0: f.t = minf(1.0, f.t + dt * quick); var k := f.t; f.at = f.from.lerp(want, k * k * (3.0 - 2.0 * k)); f.at.y += sin(k * PI) * .26 * stride
+			if f.t < 1.0:   # in a leap each foot is down for a quarter of the time, and swings forward for the rest of it
+				var p := (fposmod(_lope + f.phase, 1.0) - DOWN) / (1.0 - DOWN); f.t = minf(1.0, f.t + dt * quick if not bounds else maxf(f.t + dt * 1.5, p) if p >= 0 else 1.0); var k := f.t; f.at = f.from.lerp(want, k * k * (3.0 - 2.0 * k)); f.at.y += sin(k * PI) * (.26 + .22 * _bound) * stride
 		_crook(f, in_body * f.at); f.stand = move_toward(f.stand, 1.0 if f.t >= 1.0 and not aloft else 0.0, dt * (5.0 if f.t >= 1.0 else 12.0))
 	if coil <= 0 and _drawn > .5: _buck = -.68 * nod   # it throws its head forward as it lets go
 	_drawn = coil; _buck = lerpf(_buck, coil * nod, 1.0 - exp(-dt * 14.0)); if head: head.rotation.x = _buck
 	_set = true; _wash(trunk)
 
-## Thigh and shin, so that the tip of the foot is at `to`. The knee goes up and out.
+## Thigh and shin, so that the tip of the foot is at `to`. The knee goes up and out, or the way it folds.
 func _crook(f: Leg, to: Vector3) -> void:
-	var hip := f.hip; var d := to - hip; var l := clampf(d.length(), absf(shin_ - thigh_) + .04, shin_ + thigh_ - .01); d = d.normalized(); var out := Vector3(signf(hip.x), 0, 0); var up := (Vector3.UP + out * .15); up = (up - d * up.dot(d)).normalized()
+	var hip := f.hip; var d := to - hip; var l := clampf(d.length(), absf(shin_ - thigh_) + .04, shin_ + thigh_ - .01); d = d.normalized(); var out := Vector3(signf(hip.x), 0, 0); var dog := folds != Vector3.ZERO; var up := (Vector3.UP if not dog else folds) + out * .15; up = (up - d * up.dot(d)).normalized()
 	var c := clampf((thigh_ * thigh_ + l * l - shin_ * shin_) / (2.0 * thigh_ * l), -1.0, 1.0); var knee := hip + (d * c + up * sqrt(1.0 - c * c)) * thigh_; f.knee = knee
-	f.thigh.transform = Transform3D(_shank((knee - hip).normalized(), Vector3.UP), hip); f.shin.transform = Transform3D(_shank((hip + d * l - knee).normalized(), out + Vector3(0, .6, 0)), knee)
+	f.thigh.transform = Transform3D(_shank((knee - hip).normalized(), Vector3.UP if not dog else -folds), hip); f.shin.transform = Transform3D(_shank((hip + d * l - knee).normalized(), out + Vector3(0, .6, 0) if not dog else -folds), knee)
 static func _shank(y: Vector3, z: Vector3) -> Basis: var x := y.cross(z).normalized(); return Basis(x, y, x.cross(y))
 
 ## The shadow, brushed on the ground in ink. It goes the way the sun of the place wants it to.
@@ -257,43 +262,37 @@ func _bell() -> void:
 		var hang := joint(w, Vector3(.33 * s, -.36, -.10)); add(hang, m.bell, skin); add(hang, m.clapper, eye); tails.append(hang)
 
 
-## A paper diamond with a beak, folded wings and long ribbons.
+## A swallow folded from paper, on sticks of split bamboo. Bows of paper on a string for a tail.
 func _kite() -> void:
-	size_ = .7; var c := mat(Color(.76, .69, .56)); var dark := mat(Color(.13, .16, .36)); var teal := mat(Color(.08, .50, .56)); eye = mat(Color(1, .42, .10), 1.3); var fold := [[0, -.05], [.62, 0], [0, .16]]
-	add(body, lathe(fold, 4, true), c, Vector3(0, .10, 0), Vector3.ZERO, Vector3(.80, 1, 1.45)); add(body, box(.05, .05, 1.6), dark, Vector3(0, .20, 0)); add(body, lathe([[0, 0], [.20, .02], [0, .08]], 4, true), teal, Vector3(0, .22, .12), Vector3.ZERO, Vector3(.9, 1, 1.3))
+	size_ = .7; brushed = true; trunk_ = Vector3(0, .18, .05); spread_ = Vector2(.34, .74); limb = Vector3(.26, .24, .05); span = 1.35; var skin := inked("kite", false, .034); eye = inked("kite", true, .026); var m := _shapes("kite")
+	add(body, m.body, skin); head = joint(body, Vector3(0, .12, -.74)); add(head, m.head, skin); add(head, m.eyes, eye)
 	for s: float in [-1.0, 1.0]:
-		var w := joint(body, Vector3(.10 * s, .12, 0)); add(w, lathe([[0, -.03], [.56, 0], [0, .06]], 4, true), c, Vector3(.58 * s, 0, .10), Vector3(0, 14 * s, 0), Vector3(1.40, 1, 1.0)); add(w, lathe([[0, -.02], [.30, 0], [0, .08]], 4, true), dark, Vector3(.72 * s, .03, .12), Vector3(0, 14 * s, 0), Vector3(1.25, 1, .80)); add(w, box(1.2, .05, .05), dark, Vector3(.62 * s, .04, -.08), Vector3(0, 10 * s, 0)); wings.append([w, s, .16, .30, 6.0])
-	head = joint(body, Vector3(0, .12, -.74)); add(head, spike(.13, .40, 4), dark, Vector3(0, 0, .06), Vector3(-96, 0, 0)); for s: float in [-1.0, 1.0]: add(head, box(.10, .05, .12), eye, Vector3(.13 * s, .07, .16), Vector3(0, -30 * s, 0))
+		var w := joint(body, Vector3(.10 * s, .12, 0)); add(w, m.wing_l if s < 0 else m.wing_r, skin); wings.append([w, s, .16, .30, 6.0])
+		props.append([w, Vector3(.1 * s, 0, -.05), Vector3(.72 * s, 0, -.18), Vector3(1.26 * s, 0, -.02)]); props.append([w, Vector3(.1 * s, 0, .2), Vector3(.60 * s, 0, .28), Vector3(.84 * s, 0, .62)])
 	var at := body
-	for i in 5:
-		var t := joint(at, Vector3(0, .10 if i == 0 else 0.0, .78 if i == 0 else .34)); add(t, box(.05, .03, .36), dark, Vector3(0, 0, .17)); tails.append(t); at = t
-		for s: float in [-1.0, 1.0]: add(t, lathe([[0, 0], [.09, .10], [0, .24]], 4, true), teal, Vector3(0, 0, .30), Vector3(0, 0, -90 * s), Vector3(1, 1, .4))
+	for i in 5: var t := joint(at, Vector3(0, .18 if i == 0 else 0.0, .94 if i == 0 else .34)); add(t, m.knot, skin); tails.append(t); at = t
+	props.append([head, Vector3(0, .1, .1), Vector3(0, .05, -.2), Vector3(0, 0, -.6)]); props.append([tails[0], Vector3.ZERO, Vector3(0, 0, .5), Vector3(0, 0, 1.4)])
 
-func _stone(c: Color) -> ShaderMaterial: var m := mat(c); m.set_shader_parameter("painted", 1.0); return m
-
-## Out of the neon mockup: a cut-stone bell, a round lens of an eye set in metal, and long glowing arms.
+## A jellyfish that is a paper lantern: silk on hoops with a band of light under it, a ship's lamp for an eye, arms like strings of beads.
 func _jelly() -> void:
-	size_ = .75; drift = 1.02; var steel := mat(Color(.26, .24, .40)); var brass := mat(Color(.86, .62, .26)); var teal := mat(Color(.10, .66, .84), .30); var blue := mat(Color(.16, .82, .92), .55); eye = mat(Color(1, .42, .10), 1.3)
-	var skin := [Color(.62, .30, .92, .16), Color(.84, .46, .96, .20), Color(.42, .40, .98, .16), Color(.95, .62, .98, .22), Color(.50, .28, .88, .14), Color(.70, .52, 1.0, .20)]
-	cap = joint(body, Vector3(0, .06, 0)); add(cap, cut([[.80, -.04], [.76, .22], [.50, .50], [0, .68]], 9, skin), _stone(Color(.6, .4, .9))); add(cap, lathe([[0, .04], [.62, .0], [.80, -.04]], 9, true), steel); add(cap, lathe([[.80, -.06], [.84, .0], [.79, .06], [.75, .0], [.80, -.06]], 9, true), mat(Color(.98, .70, .98), .35))
-	add(body, lathe([[0, -.30], [.22, -.26], [.40, -.02], [.42, .10], [0, .12]], 8, true), steel); head = joint(body, Vector3(0, -.03, -.56)); head.scale = Vector3.ONE * 1.18; add(head, lathe([[0, -.10], [.21, -.08], [.27, .02], [.25, .13], [.15, .16], [.15, .09], [0, .09]], 10, true), brass, Vector3.ZERO, Vector3(-78, 0, 0)); add(head, ball(.145, 9), eye, Vector3(0, .02, -.09), Vector3.ZERO, Vector3(1, 1, .7)); add(head, ball(.055, 6), mat(Color(.10, .06, .16)), Vector3(0, .045, -.18))
+	size_ = .75; drift = 1.02; brushed = true; trunk_ = Vector3(0, .25, 0); spread_ = Vector2(.80, .80); limb = Vector3(.075, .062, .012); span = 1.15; var skin := inked("jelly", false, .040); eye = inked("jelly", true, .026); var m := _shapes("jelly")
+	add(body, m.body, skin); cap = joint(body, Vector3(0, .06, 0)); add(cap, m.cap, skin); add(cap, m.light, eye); head = joint(body, Vector3(0, -.03, -.56)); add(head, m.head, skin); add(head, m.eyes, eye)
 	for i in 6:
-		var a := TAU * (i + .5) / 6; var hold := joint(body, Vector3(cos(a) * .34, -.10, sin(a) * .34)); hold.rotation = Vector3(-sin(a) * .42, 0, cos(a) * .42); var at := hold
-		for k in 3: var t := joint(at, Vector3(0, 0 if k == 0 else -.32, 0)); add(t, lathe([[0, 0], [.105 - k * .025, .01], [.082 - k * .025, .30], [0, .36]], 6, true), teal if (i + k) % 2 else blue, Vector3.ZERO, Vector3(180, 0, 0)); tails.append(t); at = t
+		var a := TAU * (i + .5) / 6; var hold := joint(body, Vector3(cos(a) * .34, -.10, sin(a) * .34)); hold.rotation = Vector3(-sin(a) * .42, 0, cos(a) * .42); var at := hold; props.append([hold, Vector3.ZERO, Vector3(0, -.5, 0), Vector3(0, -.98, 0)])
+		for k in 3: var t := joint(at, Vector3(0, 0 if k == 0 else -.32, 0)); add(t, m["arm%d" % k], skin); tails.append(t); at = t
 
-## Low and long, with a gear for each shoulder and a jaw like a trap.
+## An old clockwork watchdog: a gear on each shoulder, a jaw like a trap, a coiled spring for a waist. The key in its back turns, and turns faster before it leaps.
 func _hound() -> void:
-	size_ = .62; var coat := mat(Color(.30, .31, .50)); var brass := mat(Color(.78, .50, .18)); var dark := mat(Color(.15, .13, .25)); var teal := mat(Color(.07, .44, .52)); var steel := mat(Color(.54, .57, .70)); eye = mat(Color(1, .42, .10), 1.3)
-	for s: float in [-1.0, 1.0]: _leg(Vector3(.22 * s, .60, -.34), .75 * s, s, .40, .10, dark, .075); _leg(Vector3(.18 * s, .56, .46), -.60 * s, s, .40, .14, dark, .070)
-	add(body, lathe([[0, -.62], [.26, -.52], [.35, -.18], [.23, .18], [.19, .48], [0, .60]], 8, true), coat, Vector3(0, .66, .06), Vector3(-90, 0, 0), Vector3(1, 1, 1.05)); add(body, lathe([[.24, .14], [.28, .20], [.24, .30], [.20, .22], [.24, .14]], 8, true), dark, Vector3(0, .66, .06), Vector3(-90, 0, 0))
-	for i in 4: add(body, spike(.12 - i * .012, .40 - i * .05, 4), teal, Vector3(0, .92 - i * .035, -.20 + i * .20), Vector3(34 + i * 7, 0, 0), Vector3(.45, 1, 1))
-	for s: float in [-1.0, 1.0]: var h := joint(body, Vector3(.36 * s, .70, -.26)); h.rotation_degrees.z = -90 * s; var g := joint(h, Vector3.ZERO); add(g, gear(.38, .13, 8), brass); add(g, lathe([[.0, .11], [.17, .10], [.20, .05], [0, .05]], 8, true), dark); add(g, ball(.06, 6), eye, Vector3(0, .10, 0)); wheels.append([g, 3.0 * s])
-	head = joint(body, Vector3(0, .94, -.56)); head.scale = Vector3.ONE * 1.32; add(head, lathe([[0, -.20], [.21, -.14], [.23, .08], [.13, .40], [.10, .50], [0, .52]], 6, true), coat, Vector3(0, .05, 0), Vector3(-90, 0, 0), Vector3(1, 1, .84)); add(head, lathe([[0, 0], [.15, 0], [.13, .10], [.05, .40], [0, .42]], 4, true), brass, Vector3(0, .19, .06), Vector3(-97, 0, 45), Vector3(1, 1, .55)); add(body, lathe([[0, 0], [.19, 0], [.15, .34], [0, .36]], 6, true), dark, Vector3(0, .72, -.34), Vector3(-42, 0, 0))
-	for s: float in [-1.0, 1.0]: add(head, spike(.085, .40, 4), teal, Vector3(.15 * s, .16, .08), Vector3(38, 0, -16 * s), Vector3(1, 1, .5)); add(head, box(.05, .06, .13), eye, Vector3(.17 * s, .10, -.16), Vector3(0, -18 * s, 12 * s))
-	for q: Array in [[-1, -.24], [1, -.24], [-1, -.40], [1, -.40]]: add(head, spike(.035, .13, 4), steel, Vector3(.095 * q[0], -.05, q[1]), Vector3(180, 0, 0))
-	bite = joint(head, Vector3(0, -.09, -.02)); add(bite, lathe([[0, -.04], [.15, 0], [.10, .42], [0, .46]], 5, true), steel, Vector3.ZERO, Vector3(-90, 0, 0), Vector3(1, 1, .42)); for q: Array in [[-1, -.22], [1, -.22], [-1, -.36], [1, -.36]]: add(bite, spike(.032, .12, 4), steel, Vector3(.08 * q[0], .03, q[1]))
-	var at := body
-	for i in 4: var t := joint(at, Vector3(0, .74, .58) if i == 0 else Vector3(0, .03, .19)); add(t, spike(.085 - i * .014, .26, 4), dark if i % 2 else brass, Vector3.ZERO, Vector3(68, 0, 0)); tails.append(t); at = t
+	size_ = .62; thigh_ = .30; shin_ = .44; stride = .62; nod = .06; gallop = 3.2; folds = Vector3(0, 0, 1); trunk_ = Vector3(0, .72, .10); spread_ = Vector2(.33, .74); limb = Vector3(.11, .070, .045); span = 1.05; var skin := inked("hound", false, .038); eye = inked("hound", true, .028); var m := _shapes("hound")
+	add(body, m.body, skin); add(body, m.gems, eye); head = joint(body, Vector3(0, .94, -.56)); add(head, m.head, skin); add(head, m.eyes, eye); bite = joint(head, Vector3(0, -.09, -.02)); add(bite, m.jaw, skin)
+	for s: float in [-1.0, 1.0]:
+		var h := joint(body, Vector3(.42 * s, .70, -.26)); h.rotation_degrees.z = -90 * s; var g := joint(h, Vector3.ZERO); add(g, m.gear, skin); wheels.append([g, 3.0 * s])
+		_step_leg(Vector3(.21 * s, .64, -.32), Vector3(.27 * s, 0, -.46), m.thigh_f, m.shin_f, skin, 0 if s > 0 else 1); _step_leg(Vector3(.17 * s, .62, .54), Vector3(.24 * s, 0, .60), m.thigh_h, m.shin_h, skin, 1 if s > 0 else 0)
+	for i in 4: feet[i].phase = [.40, .02, .54, .14][i]   # hind feet first, then the front ones
+	var k := joint(body, Vector3(0, .98, .46)); k.rotation.x = .30; var turn := joint(k, Vector3.ZERO); add(turn, m.key, skin); wheels.append([turn, 1.4])
+	var at := joint(body, Vector3(0, .82, .78)); at.rotation.x = -.62
+	for i in 3: var t := joint(at, Vector3(0, 0, .21 if i else 0.0)); add(t, m.link if i < 2 else m.tip, skin); tails.append(t); at = t
+	props.append([head, Vector3(0, .1, 0), Vector3(0, .04, -.34), Vector3(0, -.02, -.70)]); props.append([body, Vector3(0, .9, -.4), Vector3(0, 1.28, -.42), Vector3(0, 1.62, -.30)])
 
 ## Fat and low, with a kettle of bombs on its back. The legs it jumps with are joints of their own, and so are its throat, the kettle and each bomb.
 func _toad() -> void:
@@ -303,14 +302,14 @@ func _toad() -> void:
 	bite = joint(body, Vector3(0, .86, .40)); add(bite, m.pot, skin); pane = [bite, Vector3(0, .10, 0), Vector3(.54, 0, 0), Vector3(0, .30, 0), .5]
 	for q: Array in [[.17, .43, -.12], [-.18, .43, -.06], [.03, .45, .18]]: var o := joint(bite, Vector3(q[0], q[1], q[2])); o.rotation = Vector3(q[2] * 2.2, q[0] * 6.0, -q[0] * 2.0); Bombs.shape(self, o, .20); cargo.append(o)
 
-## A cut stone with one eye, a ring of gold round it and four splinters that circle it.
+## A cut stone somebody has set in gold and given an eye. It looks bored, its lid half down, until it opens for its beam.
 func _prism() -> void:
-	size_ = .7; drift = 1.06; var gold := mat(Color(.93, .66, .22)); var dark := mat(Color(.14, .11, .28)); eye = mat(Color(1, .42, .10), 1.3); var skin := [Color(.22, .56, .92, .14), Color(.52, .36, .90, .14), Color(.62, .84, .98, .16), Color(.18, .34, .80, .12), Color(.80, .52, .92, .16), Color(.18, .70, .82, .14)]
-	add(body, cut([[0, -.80], [.44, -.10], [.48, .12], [0, .86]], 6, skin), _stone(Color(.5, .7, 1.0)))
-	head = joint(body, Vector3(0, .06, -.40)); head.scale = Vector3.ONE * 1.25; add(head, lathe([[0, 0], [.32, 0], [.29, .13], [.18, .17], [.18, .09], [0, .09]], 8, true), gold, Vector3.ZERO, Vector3(-90, 0, 0)); add(head, ball(.17, 9), eye, Vector3(0, 0, -.09), Vector3.ZERO, Vector3(1, 1, .7)); add(head, box(.05, .20, .05), dark, Vector3(0, 0, -.20))
-	var hold := joint(body, Vector3(0, .02, .04)); hold.rotation_degrees = Vector3(16, 0, 14); var ring := joint(hold, Vector3.ZERO); add(ring, lathe([[.86, -.05], [.93, 0], [.86, .05], [.79, 0], [.86, -.05]], 20, true), gold); for i in 4: var a := TAU * i / 4; add(ring, spike(.10, .26, 4), gold, Vector3(cos(a) * .88, 0, sin(a) * .88), Vector3(rad_to_deg(sin(a)) * 1.57, 0, -rad_to_deg(cos(a)) * 1.57), Vector3(1, 1, 1))
-	wheels.append([ring, .9]); var o := joint(body, Vector3.ZERO); wheels.append([o, -1.6])
-	for i in 4: var a := TAU * (i + .5) / 4; add(o, cut([[0, -.26], [.10, 0], [0, .30]], 4, [skin[i], skin[i + 1], skin[i + 2]]), _stone(Color(.5, .7, 1.0)), Vector3(cos(a) * .74, .46 if i % 2 else -.42, sin(a) * .74), Vector3(0, i * 40, 14))
+	size_ = .7; drift = 1.06; brushed = true; trunk_ = Vector3.ZERO; spread_ = Vector2(.46, .46); limb = Vector3(.050, .075, .012); span = 1.15; var skin := inked("prism", false, .040); eye = inked("prism", true, .026); var m := _shapes("prism")
+	add(body, m.body, skin); head = joint(body, Vector3(0, .06, -.40)); add(head, m.head, skin); add(head, m.eyes, eye)
+	for up: bool in [true, false]: var l := joint(head, Vector3(0, .02, -.05)); add(l, m.lid_u if up else m.lid_d, skin); lids.append(l)
+	var hold := joint(body, Vector3(0, .02, .04)); hold.rotation_degrees = Vector3(-20, 0, 14); var ring := joint(hold, Vector3.ZERO); add(ring, m.ring, skin); add(ring, m.gems, eye); wheels.append([ring, .9]); var o := joint(body, Vector3.ZERO); add(o, m.shards, skin); wheels.append([o, -1.6])
+	for i in 4: var a := TAU * i / 4; var d := Vector3(cos(a), 0, sin(a)); var e := Vector3(cos(a + .9), 0, sin(a + .9)); props.append([ring, d * .86, e * .92, d.cross(Vector3.UP) * .86])   # its hoop, in the shadow
+	props.append([body, Vector3(0, .3, 0), Vector3(0, .6, 0), Vector3(0, .92, 0)]); props.append([body, Vector3(0, -.3, 0), Vector3(0, -.5, 0), Vector3(0, -.82, 0)])
 
 # --- reacting and moving
 
@@ -328,10 +327,11 @@ func pose(dt: float, vel: Vector3, coil := 0.0, tumble := 0.0) -> void:
 		var a := _walk + (PI if (i + int(i / 2.0)) % 2 else 0.0); var l := legs[i]; var s: float = l.get_meta("side"); l.rotation.y = float(l.get_meta("turn")) + sin(a) * .42 * go * s; l.rotation.z = maxf(0, cos(a)) * .38 * go * s + coil * .25 * s
 	_spring(dt); var q := _squash * .35
 	body.scale = Vector3(1 + q, 1 - q, 1 + q); body.position = Vector3(0, absf(sin(_walk)) * .04 * go - coil * size_ * .22, coil * size_ * .35); body.rotation = _lean + Vector3(tumble + coil * .22, 0, sin(_walk) * .05 * go); _beat += dt
-	body.position.y -= sink
+	body.position.y -= sink; if _bound > 0: body.position.y -= cos((_lope - .08) * TAU * 2.0) * .05 * _bound; body.rotation.x += cos((_lope - .08) * TAU) * .13 * _bound
 	if drift > 0: body.position.y += drift + sin(_beat * 2.6) * .07
 	for w: Array in wings: (w[0] as Node3D).rotation.z = float(w[1]) * (float(w[2]) + sin(_beat * float(w[4]) * (1.0 + go * .6)) * float(w[3]) + coil * .55)
 	roll_wheels(dt)
+	if lids.size(): _lid = lerpf(_lid, -1.0 if open_ <= 0 and fmod(_beat, 3.9) < .11 else open_, 1.0 - exp(-dt * 16.0)); lids[0].rotation.x = lerpf(.42, 1.12, _lid) if _lid > 0 else lerpf(.42, -.10, -_lid); lids[1].rotation.x = -(lerpf(.60, 1.14, _lid) if _lid > 0 else lerpf(.60, .12, -_lid))   # it blinks
 	for i in tails.size(): var t: Node3D = tails[i]; t.rotation = Vector3(sin(_beat * 5.0 - i * .8) * .20 + go * .10, cos(_beat * 3.7 - i * .7) * (.16 + .12 * go), 0)
 	if feet.size(): _tread(dt, vel, coil)
 	elif brushed: _wash(global_transform * body.transform)

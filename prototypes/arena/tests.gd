@@ -1,7 +1,7 @@
 extends Node
 ## Plays every move by itself and checks the result. Run: godot --headless --path . res://tests.tscn
 
-const Bombs := preload("res://bombs.gd"); const Arena := preload("res://arena.gd"); const T := preload("res://tune.gd"); const H := 1.0 / 120
+const Bombs := preload("res://bombs.gd"); const Rig := preload("res://rig.gd"); const Arena := preload("res://arena.gd"); const T := preload("res://tune.gd"); const H := 1.0 / 120
 var A; var bad := 0; var good := 0
 
 func check(what: String, ok: bool, extra: Variant = "") -> void:
@@ -43,7 +43,7 @@ func _ready() -> void:
 	var t0 := Time.get_ticks_msec()
 	# parts can run side by side: -- moves, -- moves _air_and_slams _shared, or -- play dance
 	var a := OS.get_cmdline_user_args()
-	if a.is_empty() or a[0] == "moves": for part: String in a.slice(1) if a.size() > 1 else ["_moving", "_volt", "_tide", "_bloom", "_burst", "_swift", "_twin", "_fused", "_guns", "_armory", "_hands", "_hands2", "_finds", "_blade", "_combos", "_flow", "_air_and_slams", "_styles", "_echo", "_nova", "_shared", "_foes", "_cards", "_rides", "_levels", "_stones", "_purse", "_home", "_run", "_music", "_sound", "_guards", "_bramble", "_kasa", "_tatsu", "_flask", "_slow", "_fields", "_meadow", "_ruins", "_court", "_wharf", "_sight", "_isle", "_quick", "_hero", "_nofall", "_room", "_flights", "_pop", "_mole", "_reed", "_bell", "_kite", "_five", "_jelly", "_hound", "_toad", "_ink", "_ink_more", "_prism", "_late", "_who", "_tempest", "_enraged", "_vesper", "_mines", "_storm", "_king", "_crown", "_apart"]: await call(part)
+	if a.is_empty() or a[0] == "moves": for part: String in a.slice(1) if a.size() > 1 else ["_moving", "_volt", "_tide", "_bloom", "_burst", "_swift", "_twin", "_fused", "_guns", "_armory", "_hands", "_hands2", "_finds", "_blade", "_combos", "_flow", "_air_and_slams", "_styles", "_echo", "_nova", "_shared", "_foes", "_cards", "_rides", "_levels", "_stones", "_purse", "_home", "_run", "_music", "_sound", "_guards", "_bramble", "_kasa", "_tatsu", "_flask", "_slow", "_fields", "_meadow", "_ruins", "_court", "_wharf", "_sight", "_isle", "_quick", "_hero", "_nofall", "_room", "_flights", "_pop", "_mole", "_reed", "_bell", "_kite", "_five", "_jelly", "_hound", "_toad", "_ink", "_ink_more", "_ink_last", "_prism", "_late", "_who", "_tempest", "_enraged", "_vesper", "_mines", "_storm", "_king", "_crown", "_apart"]: await call(part)
 	if a.is_empty() or a[0] == "play": await _soak([a[1]] if a.size() > 1 else ["cross", "dance", "bounce", "thread", "encore", "tag"])
 	if a.is_empty() or a[0] == "journey": await _journey(int(a[1]) if a.size() > 1 else 1)
 	OS.remove_logger(errors); check("no script errors", errors.n == 0, "%d, first: %s" % [errors.n, errors.first])
@@ -998,14 +998,40 @@ func _ink_more() -> void:
 		if k == "pop": go(.2); check("  cut it, and it flies off, spinning", f.lit > 0 and absf(f.rig.body.rotation.x) > .1, [f.lit, f.rig.body.rotation.x])
 		else: check("  cut in half, it falls in two pieces", A.fx.wrecks.size() == n + 1 and A.fx.wrecks[-1][0].size() == 2)
 
+func _ink_last() -> void:
+	await _inked("hound", 4)
+	print("Brush and ink: what is special about the last four"); var code := FileAccess.get_file_as_string("res://body.gdshaderinc"); check("calm eyes keep their painted amber", code.contains("AMBER = vec3(%.1f, %.2f, %.2f)" % [Rig.CALM.r, Rig.CALM.g, Rig.CALM.b]))
+	open_ground(); A.kit.safe = 99; var f := foe("hound", 5, 0, false); go(.2); f.wait = 9; go(.5); var slow: float = f.rig.haste; var shut: float = f.rig.bite.rotation.x; f.wait = 0; await until(func() -> bool: return f.state == f.WARN, 6); go(.5); check("the hound's gears and key spin up before it leaps", f.rig.haste > slow + 3, [slow, f.rig.haste]); check("  and its jaw drops open", f.rig.bite.rotation.x < shut - .4, [shut, f.rig.bite.rotation.x])
+	await until(func() -> bool: return f.state == f.STRIKE, 2); go(.2); check("  in the air, all four feet leave the ground", f.hop > .8 and f.rig.feet.all(func(q) -> bool: return q.at.y > .3), f.rig.feet.map(func(q) -> float: return snappedf(q.at.y, .1))); await until(func() -> bool: return f.state != f.STRIKE, 1); var low: Array = [9.0, 9.0, 9.0, 9.0]
+	for i in 84: go(H); for k in 4: low[k] = minf(low[k], f.rig.feet[k].at.y)
+	check("  and it lands on them", low.max() < .02, low)
+	open_ground(); A.kit.safe = 99; f = foe("hound", 9, 0, false); go(.2); f.wait = 9; A.kit.pos = Vector3(-9, 0, 0); A.kit.last_safe = A.kit.pos; go(.4); var turns := 0; var up_ := 0; var most := 0.0
+	for i in 60:
+		var down: Array = f.rig.feet.map(func(q) -> bool: return q.t >= 1.0); go(H * 2)
+		for k in 4: turns += int(down[k] and f.rig.feet[k].t < 1.0)
+		most = maxf(most, f.rig._bound); up_ += int(f.rig.feet.all(func(q) -> bool: return q.t < 1.0))
+	check("  running, it gallops: a few long leaps a second, not dozens of tiny steps", most > .9 and turns >= 8 and turns <= 17 and up_ > 3, [most, turns, up_])
+	open_ground(); A.kit.safe = 99; f = foe("hound", 5.6, 0, false); f.eager = false; f.wait = 99; var side := 0.0; var eyes := 0.0; go(1.0); for i in 120: go(H); side = maxf(side, absf(f.veer)); eyes = maxf(eyes, absf(f.veer + f.rig.head.rotation.y))
+	check("  circling you, its body turns to where it goes and its eyes stay on you", side > .5 and eyes < .45, [side, eyes])
+	open_ground(); A.kit.safe = 99; f = foe("kite", 6, 0, false); f.wait = 9; go(.5); var lo := 9.0; var hi := -9.0; for i in 60: go(H); lo = minf(lo, f.rig.wings[0][0].rotation.z); hi = maxf(hi, f.rig.wings[0][0].rotation.z)
+	check("the kite beats its wings", hi - lo > .15, [lo, hi]); check("  and is made of paper", f.paper and f.dry); A.fx.bits.clear(); f.hurt(20, "bullet", f.pos + Vector3(-3, 0, 0), "kit"); A.cut_plane = Vector3.UP; var n: int = A.fx.wrecks.size(); f.die(Vector3.RIGHT, "cut")
+	check("  cut in half, it falls in two pieces", A.fx.wrecks.size() == n + 1 and A.fx.wrecks[-1][0].size() == 2); check("  and sheds scraps, but no blood", A.fx.bits.filter(func(b: Array) -> bool: return b[6] == 2).size() > 15 and A.fx.bits.all(func(b: Array) -> bool: return b[6] != 3))
+	open_ground(); A.kit.safe = 99; f = foe("jelly", 7, 0, false); f.wait = 9; lo = 9; hi = 0; for i in 150: go(H); lo = minf(lo, f.rig.cap.scale.y); hi = maxf(hi, f.rig.cap.scale.y)
+	check("the lantern pulses as it swims", hi - lo > .15, [lo, hi]); check("  with six arms of three beads", f.rig.tails.size() == 18, f.rig.tails.size()); var calm: Color = f.rig.eye.get_shader_parameter("color"); f.wait = 0; await until(func() -> bool: return f.state == f.WARN, 6); go(.3); check("  its band of light turns pink before the chains", f.rig.eye.get_shader_parameter("color") == A.Fx.PINK and calm == Rig.CALM)
+	open_ground(); A.kit.safe = 99; f = foe("prism", 7, 0, false); f.wait = 9; go(1.0); var lid := -9.0; for i in 60: go(H); lid = maxf(lid, f.rig.lids[0].rotation.x)
+	check("the stone eye looks bored while it waits", lid > .3 and lid < .6, lid); f.wait = 0; await until(func() -> bool: return f.state == f.WARN, 6); go(.95); check("  and opens wide for its beam", f.rig.lids[0].rotation.x > lid + .4 and f.rig.lids[1].rotation.x < -.9, [f.rig.lids[0].rotation.x, f.rig.lids[1].rotation.x]); await until(func() -> bool: return f.state == f.STRIKE, 2); go(.3)
+	var x: Vector3 = f.ray.global_transform.basis.x; var start: Vector3 = f.ray.global_position - x; check("  the beam starts at the front of the eye", start.distance_to(f.rig.head.global_transform * Vector3(0, .02, -.05)) < .30 and x.normalized().dot(f.facing) > .95, start.distance_to(f.rig.head.global_position)); f.daze(2.0); go(.4); check("  dazed, it is nearly shut", f.rig.lids[0].rotation.x < .25, f.rig.lids[0].rotation.x)
+	for k: String in ["kite", "jelly", "prism"]: open_ground(); f = foe(k, 5, 0); go(.4); check("%s has a brushed shadow, and no old one" % f.NAMES[k], f.rig.wash != null and f.rig.feet.is_empty())
+	for k: String in ["hound", "jelly", "prism"]: open_ground(); f = foe(k, 5, 0); go(.4); n = A.fx.wrecks.size(); A.fx.bits.clear(); A.cut_plane = Vector3.UP; f.die(Vector3.RIGHT, "cut"); check("%s cut in half falls in two pieces" % f.NAMES[k], A.fx.wrecks.size() == n + 1 and A.fx.wrecks[-1][0].size() == 2); check("  %s" % ("with blood" if k == "jelly" else "with sparks and no blood"), A.fx.bits.any(func(b: Array) -> bool: return b[6] == 3) == (k == "jelly"))
+
 func _inked(kind: String, legs: int) -> void:
 	print("Brush and ink: " + kind); open_ground(); A.kit.safe = 99; var f := foe(kind, 6, 0, false); f.wait = 9; go(.6); var feet: Array = f.rig.feet; check("%d legs" % legs, feet.size() == legs, feet.size()); var big: float = f.rig.stride
 	f.idle = true; f.vel = Vector3.ZERO; f.home = f.pos; f.facing = Vector3(-f.pos.x, 0, -f.pos.z).normalized(); go(1.0); var was: Array = feet.map(func(q) -> Vector3: return q.at); go(.5); var slid := 0.0
 	for i in legs: slid = maxf(slid, (feet[i].at as Vector3).distance_to(was[i]))
 	check("standing still, its feet stay where they are", slid < .01, slid); check("and all of them are on the ground", feet.all(func(q) -> bool: return absf(q.at.y) < .01))
-	var creeps := kind == "mole"; f.idle = false; f.wait = 9; A.kit.pos = Vector3(-7, 0, 0) if not creeps else f.pos + Vector3(-1.6, 0, 0); A.kit.last_safe = A.kit.pos; var skate := 0.0; var steps := 0; var least := legs; var from: Vector3 = f.pos; var reach := 0.0
+	var creeps := kind == "mole"; f.idle = false; f.wait = 9; f.state = f.MOVE; f.st = 0; A.kit.pos = Vector3(-7, 0, 0) if not creeps else f.pos + Vector3(-1.6, 0, 0); A.kit.last_safe = A.kit.pos; var skate := 0.0; var steps := 0; var least := legs; var from: Vector3 = f.pos; var reach := 0.0
 	for i in 120:
-		var p := feet.map(func(q) -> Array: return [q.at, q.t]); var p1: Vector3 = f.pos; go(H); var stand := legs if f.pos.distance_to(p1) > 6.0 * H else 0   # at a full run it may leap
+		var p := feet.map(func(q) -> Array: return [q.at, q.t]); var p1: Vector3 = f.pos; go(H); var stand := legs if f.pos.distance_to(p1) > (6.0 if f.rig.gallop <= 0 else f.rig.gallop * .75) * H else 0   # at a full run it may leap
 		for k in legs:
 			var q = feet[k]
 			if q.t >= 1.0 and p[k][1] >= 1.0: skate = maxf(skate, (q.at as Vector3).distance_to(p[k][0])); stand += 1

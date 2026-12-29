@@ -6,7 +6,7 @@ uniform float dusk = 0.0; uniform vec3 dusk_glow : source_color = vec3(0.55, 0.4
 #endif
 #ifdef INK
 uniform sampler2D paint : source_color, filter_linear_mipmap_anisotropic, repeat_disable;     // painted by models/make/brush.py; alpha: the grain of the brush
-uniform float gem = 0.0; const vec3 AMBER = vec3(1.0, 0.147, 0.010); varying float grain;      // crystals and eyes: painted amber, but they take on any other colour they are told
+uniform float gem = 0.0; const vec3 AMBER = vec3(1.0, 0.42, 0.10); varying float grain;      // crystals and eyes: painted amber, but they take on any other colour they are told (told colours arrive here as they were written)
 #endif
 uniform float glow = 0.0;                                   // lights itself
 uniform float painted = 0.0;                                // the colour is in the shape itself, and how much each spot glows
@@ -35,7 +35,7 @@ void fragment() {
 		c = mix(n, dusk_glow, max(lit, tie * 0.6)); g = max(lit * 1.4, max(tie * 0.55, warm * 0.30)); }
 #elif defined(INK)
 	vec4 t = texture(paint, UV); vec3 c = t.rgb; grain = t.a - 0.5; float g = glow;
-	if (gem > 0.5) { float l = dot(c, vec3(0.30, 0.59, 0.11)); float told = smoothstep(0.02, 0.10, distance(color, AMBER)); vec3 other = l < 0.30 ? color * (0.35 + l * 2.2) : mix(color, vec3(1.0), (l - 0.30) * 0.9); c = mix(c * vec3(0.92, 0.80, 0.36), other, told); g += 0.10 + 0.22 * smoothstep(0.42, 0.75, l) + 0.45 * told; }
+	if (gem > 0.5) { float l = dot(c, vec3(0.30, 0.59, 0.11)); float told = smoothstep(0.02, 0.10, distance(color, AMBER)); vec3 other = l < 0.30 ? color * (0.35 + l * 2.2) : mix(color, vec3(1.0), (l - 0.30) * 0.9); c = mix(c * vec3(0.92, 0.80, 0.36), other, told); g += 0.10 + 0.22 * smoothstep(0.42, 0.75, l) + mix(0.38, 0.45, told); }
 	edge *= smoothstep(-0.20, 0.10, grain + 0.35 * edge);
 	float told_ = max(pulse.r, max(pulse.g, pulse.b));   // the paint itself takes on the colour of the warning: pink light alone on green skin would only make it beige
 	if (told_ > 0.001) c = mix(c, pulse / told_ * (0.10 + 1.15 * dot(c, vec3(0.30, 0.59, 0.11))), min(told_ * 0.85, 0.68) * (1.0 - gem));

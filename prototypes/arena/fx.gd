@@ -133,6 +133,10 @@ func chips(p: Vector3, n: int, c: Color, speed := 7.0, dir := Vector3.ZERO, size
 		if bits.size() > 880: return
 		var a := randf() * TAU; var v := Vector3(cos(a), 0, sin(a)) * randf_range(.3, 1.0) * speed + dir * speed * randf_range(.3, 1.1); v.y = randf_range(2, 7); bits.append([p, v, c.darkened(randf() * .4), 0.0, randf_range(.4, .8), size * randf_range(.6, 1.4), 2, randf()])
 
+## Torn paper: cream, dark blue, green and a little red.
+func scraps(p: Vector3, n: int, speed := 6.0, dir := Vector3.ZERO) -> void:
+	for i in n: chips(p, 1, [Color(.96, .88, .68), Color(.96, .88, .68), Color(.14, .30, .72), Color(.24, .74, .70), Color(.86, .24, .30)][i % 5], speed, dir, .15)
+
 func pay(p: Vector3, n: int, kind := 0) -> void:
 	for i in n:
 		if gems.size() < 158: var a := randf() * TAU; gems.append([p + Vector3(0, .7, 0), Vector3(cos(a), randf_range(.2, .9), sin(a)) * randf_range(4, 9), randf() * -.08 * (1.0 if n < 20 else 4.0), kind])

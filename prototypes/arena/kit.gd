@@ -186,7 +186,8 @@ func _land_cut() -> void:
 ## What a blade does where it meets a body: a thin cut of light, sparks thrown along the swing, and a flash on the floor.
 func contact(f: Node3D, d: Vector3, name_: String, c := Fx.CYAN) -> void:
 	var q: Array = Hero.SWINGS[name_]; var along: Vector3 = Basis.looking_at(d, Vector3.UP) * Hero.plane(name_, d) * Vector3(signf(q[2] - q[1]), 0, 0)
-	var out := (along + d * .7).normalized(); var big := 1.0 if c != A.echo.HUE else .62; if f.dry: A.fx.burst(f.center(), int(12 * big), Fx.GOLD, 16, out, .07, 9); A.fx.chips(f.center(), int(5 * big), Color(.55, .42, .30), 8, out, .16); A.sfx.at(f.pos, "clang", .45, .9, .12, .05)
+	var out := (along + d * .7).normalized(); var big := 1.0 if c != A.echo.HUE else .62; if f.paper: A.fx.scraps(f.center(), int(8 * big), 8, out)
+	elif f.dry: A.fx.burst(f.center(), int(12 * big), Fx.GOLD, 16, out, .07, 9); A.fx.chips(f.center(), int(5 * big), Color(.55, .42, .30), 8, out, .16); A.sfx.at(f.pos, "clang", .45, .9, .12, .05)
 	else: A.fx.gush(f.center() - out * f.r * .3, out, (.95 + f.r * .8) * big); A.fx.bleed(f.center(), (5 + f.r * 5) * big * big, out, 9, .062 + f.r * .025); A.sfx.at(f.pos, "splat", .6, 1.25 - f.r * .3, .12, .05)
 	A.fx.slit(f.center(), along, 1.3 + f.r * 1.2, Fx.WHITE if c == Fx.CYAN else c); A.fx.burst(f.center(), 9, c, 15, (along + d * .5).normalized(), .06, 3); A.fx.light(f.pos, c, 2.6, .10)
 
