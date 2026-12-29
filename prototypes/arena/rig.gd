@@ -2,12 +2,12 @@ extends Node3D
 ## Bodies. Forward is -Z. Each one owns its materials, so it can flash, glow, be sliced and burn away on its own.
 ## This file builds and moves the enemies. The hero and the twin add a skeleton in hero.gd.
 
-const BODY := preload("res://body.gdshader"); const LINE := preload("res://outline.gdshader")
+const BODY := preload("res://body.gdshader"); const LINE := preload("res://outline.gdshader"); const Bombs := preload("res://bombs.gd")
 static var _mesh := {}
 var mats := {}; var parts: Array[MeshInstance3D] = []; var rim := Color(.55, .75, 1.0); var rim_power := .55
 var body: Node3D; var head: Node3D; var plate: Node3D; var legs: Array[Node3D] = []; var eye: ShaderMaterial; var size_ := 1.0
 var drift := 0.0; var wings: Array = []; var tails: Array = []; var _beat := randf() * 6.0   # floats this high; [wing, side, rest angle, how far, how fast]; ribbons and roots that sway
-var wheels: Array = []; var claws: Array = []; var haste := 1.0; var curl := .2; var open_ := 0.0; var cap: Node3D; var bite: Node3D; var _c := .2   # [turning part, how fast]; [finger, its second half]; how fast they turn; how far the fingers close; a jelly's bell; a hound's jaw
+var wheels: Array = []; var haste := 1.0; var open_ := 0.0; var cap: Node3D; var bite: Node3D; var springs: Array = []; var cargo: Array = []   # [turning part, how fast]; how fast they turn; a jelly's bell, a toad's throat; a hound's jaw, a toad's kettle; legs that jump; bombs in the kettle
 var _walk := 0.0; var _squash := 0.0; var _lean := Vector3.ZERO; var _lean_v := Vector3.ZERO; var _flash := 0.0; var _flash_c := Color.WHITE; var _was := {}
 
 # --- shapes
@@ -110,7 +110,7 @@ func build(kind: String) -> void:
 		"kite": _kite()
 		"jelly": _jelly()
 		"hound": _hound()
-		"fist": _fist()
+		"toad": _toad()
 		"prism": _prism()
 
 func _leg(at: Vector3, turn: float, side: float, out: float, high: float, m: ShaderMaterial, thick: float) -> void:
@@ -230,17 +230,18 @@ func _hound() -> void:
 	var at := body
 	for i in 4: var t := joint(at, Vector3(0, .74, .58) if i == 0 else Vector3(0, .03, .19)); add(t, spike(.085 - i * .014, .26, 4), dark if i % 2 else brass, Vector3.ZERO, Vector3(68, 0, 0)); tails.append(t); at = t
 
-## A great plated hand with a sign of light on its back. Fingers point to -Z.
-func _fist() -> void:
-	size_ = 1.1; var c := mat(Color(.56, .54, .70)); var under := mat(Color(.28, .19, .42)); var gold := mat(Color(.86, .58, .18)); var teal := mat(Color(.09, .42, .50)); eye = mat(Color(1, .42, .10), 1.3)
-	add(body, lathe([[0, 0], [.84, 0], [.98, .22], [.92, .30], [0, .32]], 4, true), under, Vector3(0, .16, .06), Vector3(0, 45, 0), Vector3(1, 1, 1)); add(body, lathe([[0, 0], [.99, 0], [.90, .18], [.56, .32], [0, .36]], 4, true), c, Vector3(0, .42, .06), Vector3(0, 45, 0))
-	add(body, lathe([[.40, 0], [.46, .05], [.40, .10], [.33, .05], [.40, 0]], 12, true), gold, Vector3(0, .74, .02)); add(body, lathe([[0, 0], [.33, 0], [.26, .06], [0, .08]], 6, true), eye, Vector3(0, .75, .02)); add(body, spike(.12, .30, 4), gold, Vector3(0, .72, -.50), Vector3(-70, 0, 0), Vector3(1, 1, .5))
-	for i in 4:
-		var x := -.51 + i * .34; var k: float = [1.06, 1.24, 1.20, 1.0][i]; var f := joint(body, Vector3(x, .44, -.62)); f.rotation_degrees.y = -x * 34; var held := f
-		add(f, ball(.17, 7), gold); add(f, box(.29, .28, .46 * k), c, Vector3(0, .02, -.26 * k)); add(f, box(.31, .09, .12), gold, Vector3(0, .15, -.10))
-		held = joint(f, Vector3(0, 0, -.52 * k)); add(held, ball(.15, 7), gold); add(held, lathe([[0, 0], [.19, 0], [.17, .26 * k], [.05, .56 * k], [0, .58 * k]], 4, true), c, Vector3.ZERO, Vector3(-90, 0, 45)); claws.append([f, held])
-	var th := joint(body, Vector3(.72, .40, .16)); th.rotation_degrees.y = -58; add(th, ball(.19, 7), gold); add(th, box(.30, .28, .46), c, Vector3(0, 0, -.28)); var tip := joint(th, Vector3(0, 0, -.52)); add(tip, ball(.15, 7), gold); add(tip, lathe([[0, 0], [.20, 0], [.17, .24], [.05, .48], [0, .50]], 4, true), c, Vector3.ZERO, Vector3(-90, 0, 45)); claws.append([th, tip])
-	head = joint(body, Vector3(0, .50, .86)); add(head, lathe([[0, -.10], [.44, -.10], [.52, .06], [.74, .56], [.62, .58], [.50, .30], [0, .24]], 8, true), c, Vector3.ZERO, Vector3(90, 0, 0), Vector3(1, 1, .84)); add(head, lathe([[.70, .50], [.80, .56], [.74, .66], [.62, .58], [.70, .50]], 8, true), gold, Vector3.ZERO, Vector3(90, 0, 0), Vector3(1, 1, .84)); add(head, lathe([[.44, -.12], [.55, -.06], [.50, .04], [.40, -.04], [.44, -.12]], 8, true), gold, Vector3.ZERO, Vector3(90, 0, 0), Vector3(1, 1, .84)); add(head, ball(.40, 8), mat(Color(.62, .40, .98), .7), Vector3(0, 0, .30), Vector3.ZERO, Vector3(1, .84, .6)); add(head, spike(.15, .52, 4), teal, Vector3(0, .50, .20), Vector3(48, 0, 0), Vector3(.5, 1, 1))
+## Fat and low, with a kettle of bombs on its back. The legs it jumps with are joints of their own, and so are its throat, the kettle and each bomb.
+func _toad() -> void:
+	size_ = .9; var skin := mat(Color(.24, .58, .38)); var belly := mat(Color(.93, .84, .62)); var dark := mat(Color(.12, .26, .28)); var brass := mat(Color(.86, .56, .20)); var trim := mat(Color(.36, .24, .46)); eye = mat(Color(1, .42, .10), 1.3)
+	add(body, ball(.62, 14), skin, Vector3(0, .55, 0), Vector3(-14, 0, 0), Vector3(1.12, .80, 1.10)); add(body, ball(.50, 12), belly, Vector3(0, .43, -.24), Vector3.ZERO, Vector3(1.05, .74, .95))
+	head = joint(body, Vector3(0, .72, -.20)); add(head, ball(.44, 14), skin, Vector3(0, .08, -.22), Vector3.ZERO, Vector3(1.26, .62, .95)); add(head, ball(.42, 14), dark, Vector3(0, .015, -.275), Vector3.ZERO, Vector3(1.24, .16, .98))
+	cap = joint(body, Vector3(0, .60, -.46)); add(cap, ball(.40, 12), belly, Vector3(0, 0, 0), Vector3.ZERO, Vector3(1.24, .56, .98))
+	for s: float in [-1.0, 1.0]:
+		add(head, ball(.17, 10), skin, Vector3(.31 * s, .34, -.20)); add(head, ball(.125, 10), eye, Vector3(.33 * s, .37, -.29)); add(head, box(.05, .15, .05), dark, Vector3(.335 * s, .37, -.40))
+		var h := joint(body, Vector3(.58 * s, .42, .30)); springs.append(h); add(h, ball(.36, 10), skin, Vector3(0, -.06, -.02), Vector3(20, 0, 0), Vector3(.62, .80, 1.15)); add(h, ball(.20, 8), belly, Vector3(.12 * s, -.34, -.32), Vector3.ZERO, Vector3(1.0, .40, 1.7))
+		add(body, ball(.15, 8), skin, Vector3(.50 * s, .32, -.50), Vector3(0, 0, 14 * s), Vector3(.9, 1.9, .9)); add(body, ball(.17, 8), belly, Vector3(.56 * s, .07, -.62), Vector3.ZERO, Vector3(1.2, .40, 1.4)); add(body, box(.10, .74, .07), trim, Vector3(.38 * s, .80, -.02), Vector3(-34, 0, 10 * s))
+	bite = joint(body, Vector3(0, .86, .40)); add(bite, lathe([[0, -.26], [.30, -.22], [.50, .04], [.50, .30], [.36, .52], [.36, .58], [.30, .50], [0, .40]], 12), brass); add(bite, lathe([[.34, .52], [.46, .56], [.46, .66], [.34, .70], [.30, .60], [.34, .52]], 12), trim); add(bite, lathe([[.51, .11], [.55, .16], [.51, .22], [.47, .16], [.51, .11]], 12), trim)
+	for q: Array in [[.16, .62, -.10], [-.17, .62, -.04], [.02, .64, .18]]: var o := joint(bite, Vector3(q[0], q[1], q[2])); Bombs.shape(self, o, .20); cargo.append(o)
 
 ## A cut stone with one eye, a ring of gold round it and four splinters that circle it.
 func _prism() -> void:
@@ -270,7 +271,6 @@ func pose(dt: float, vel: Vector3, coil := 0.0, tumble := 0.0) -> void:
 	if drift > 0: body.position.y += drift + sin(_beat * 2.6) * .07
 	for w: Array in wings: (w[0] as Node3D).rotation.z = float(w[1]) * (float(w[2]) + sin(_beat * float(w[4]) * (1.0 + go * .6)) * float(w[3]) + coil * .55)
 	for w: Array in wheels: (w[0] as Node3D).rotate_object_local(Vector3.UP, dt * float(w[1]) * haste)
-	if claws.size(): _c = lerpf(_c, curl, 1.0 - exp(-dt * 16.0)); for f: Array in claws: (f[0] as Node3D).rotation.x = -.10 - _c * 1.25; (f[1] as Node3D).rotation.x = -.18 - _c * 1.45
 	for i in tails.size(): var t: Node3D = tails[i]; t.rotation = Vector3(sin(_beat * 5.0 - i * .8) * .20 + go * .10, cos(_beat * 3.7 - i * .7) * (.16 + .12 * go), 0)
 
 func _spring(dt: float) -> void:

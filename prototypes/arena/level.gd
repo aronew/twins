@@ -3,10 +3,10 @@ extends RefCounted
 ## Only plans, no pictures. world.gd builds the islands, path.gd lays the stones, rides.gd does the rest. The same seed always gives the same level.
 
 const LAST := 6                                   # levels in a run
-const COST := {"mite": 1.0, "beetle": 2.5, "shell": 5.0, "pop": 1.5, "mole": 3.0, "reed": 3.0, "bell": 4.0, "kite": 3.0, "jelly": 4.0, "hound": 2.5, "fist": 6.0, "prism": 4.5}
+const COST := {"mite": 1.0, "beetle": 2.5, "shell": 5.0, "pop": 1.5, "mole": 3.0, "reed": 3.0, "bell": 4.0, "kite": 3.0, "jelly": 4.0, "hound": 2.5, "toad": 4.0, "prism": 4.5}
 ## Who you meet when: the level, and the row of islands in it. From then on they can be anywhere.
-const FIRST := {"pop": [1, 1], "mole": [1, 2], "reed": [2, 1], "bell": [3, 1], "kite": [4, 1], "jelly": [5, 1], "hound": [5, 2], "fist": [6, 1], "prism": [6, 2]}
-static func most(kind: String, n: int) -> int: return {"mite": 99, "beetle": 5 + n / 2, "shell": 1 + n / 2, "pop": 4 + n / 2, "mole": 1 + n / 2, "reed": 1 + n / 3, "bell": 1 + n / 5, "kite": 1 + n / 3, "jelly": 1 + n / 5, "hound": 2 if n < 6 else 4, "fist": 1, "prism": 1 + n / 6}[kind]   # at once, in one wave
+const FIRST := {"pop": [1, 1], "mole": [1, 2], "reed": [2, 1], "bell": [3, 1], "kite": [4, 1], "jelly": [5, 1], "hound": [5, 2], "toad": [3, 2], "prism": [6, 1]}
+static func most(kind: String, n: int) -> int: return {"mite": 99, "beetle": 5 + n / 2, "shell": 1 + n / 2, "pop": 4 + n / 2, "mole": 1 + n / 2, "reed": 1 + n / 3, "bell": 1 + n / 5, "kite": 1 + n / 3, "jelly": 1 + n / 5, "hound": 2 if n < 6 else 4, "toad": 1 + n / 4, "prism": 1 + n / 6}[kind]   # at once, in one wave
 ## Stepping stones: half width, half depth, turn. The last three are big enough for a chest or a few enemies.
 const STONES := [[1.85, 1.65, .2], [2.05, 1.75, .9], [1.70, 1.80, 1.6], [2.30, 1.90, .5], [2.00, 2.05, 2.1], [4.3, 3.7, .3], [3.8, 4.1, 1.2], [4.7, 3.6, 2.0]]
 const ROOM := 1.2                                 # how much wider the islands you fight on are than first drawn. Two quick dashes from the middle should not carry you off
@@ -158,7 +158,7 @@ static func _waves(g: RandomNumberGenerator, n: int, row: int, gate: bool) -> Ar
 		while left >= 1.0 and list.size() < 15:
 			var k: float = g.randf() * float(taste[0] + taste[1] + taste[2]); var kind := "mite" if k < taste[0] else "beetle" if k < taste[0] + taste[1] else "shell"
 			if guests.size() and g.randf() < .32: kind = guests[g.randi() % guests.size()]; if w == 0 and new_.has(kind): kind = "mite"
-			if w == 0 and kind in ["shell", "bell", "fist"]: kind = "beetle"
+			if w == 0 and kind in ["shell", "bell"]: kind = "beetle"
 			var pair := 2 if kind == "hound" else 1
 			if COST[kind] * pair > left or list.count(kind) + pair > most(kind, n): kind = "mite"; pair = 1
 			for i in pair: list.append(kind); left -= COST[kind]

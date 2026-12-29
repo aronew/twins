@@ -56,8 +56,9 @@ Press Tab. The game waits while you drag the sliders, and your numbers are kept.
 | `power.gd` | The three supers, kill bursts, muzzle flashes |
 | `bot.gd` | A computer player, for the showreel and the long-play checks |
 | `foe.gd` | What all enemies share: daze, launch, knockback. Also the Mite, Bristle Beetle and Shellback |
-| `foe_pop.gd`, `foe_mole.gd`, `foe_reed.gd`, `foe_bell.gd`, `foe_kite.gd` | The five you meet in levels 1 to 4: Pop Spore, Burrower, Reed Sniper, Bell Monk, Paper Kite |
-| `foe_jelly.gd`, `foe_hound.gd`, `foe_fist.gd`, `foe_prism.gd` | The four you meet in levels 5 and 6: Lantern Jelly, Cog Hound, Gauntlet, Prism Eye |
+| `foe_pop.gd`, `foe_mole.gd`, `foe_reed.gd`, `foe_bell.gd`, `foe_toad.gd`, `foe_kite.gd` | The six you meet in levels 1 to 4: Pop Spore, Burrower, Reed Sniper, Bell Monk, Kettle Toad, Paper Kite |
+| `bombs.gd` | The Kettle Toad's bombs: in the air, on the floor, and flying back when you cut one |
+| `foe_jelly.gd`, `foe_hound.gd`, `foe_prism.gd` | The three you meet in levels 5 and 6: Lantern Jelly, Cog Hound, Prism Eye |
 | `foe_boss.gd`, `foe_part.gd` | What every boss shares: the soft core, being hit from both sides, falling over, and the pieces you can hit |
 | `foe_guard.gd` | What the three guards share: how they arrive, stagger, get angry and fall |
 | `foe_bramble.gd`, `foe_kasa.gd`, `foe_tatsu.gd`, and `bramble_body.gd`, `kasa_body.gd`, `tatsu_body.gd` | The guards of levels 1, 2 and 4: how each one fights, and its body |

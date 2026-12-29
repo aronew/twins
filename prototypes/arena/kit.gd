@@ -146,8 +146,10 @@ func _start_cut(i: int) -> void:
 	cut_i = i if i < 3 else 0
 	if cut_i == 0: cuts_hit = 0
 	cut_t = 0; cut_done = false; cut_next = false; cut_dir = aim; cutting = null; slide_left = 0; through = null
-	var best := _pick(T.v.cut_reach + T.v.cut_step)
-	if best:   # the blade carries you to them
+	var best := _pick(T.v.cut_reach + T.v.cut_step); var bomb = A.shots.bombs.close(pos, aim, T.v.cut_reach + .9)
+	if bomb:   # a bomb comes before anybody: back it goes
+		var d: Vector3 = bomb.pos - pos; d.y = 0; slide = d.normalized(); slide_left = clampf(d.length() - 1.1, 0, .9)
+	elif best:   # the blade carries you to them
 		var d: Vector3 = best.pos - pos; d.y = 0
 		if d.length() > .05: cut_dir = d.normalized()
 		slide = cut_dir; slide_left = clampf(d.length() - best.r - .85, 0, T.v.cut_step)

@@ -346,7 +346,7 @@ How he was made, and how the next character can be:
 
 ### The enemies: the plan
 
-*A plan. Nothing here is built yet, and no credits are spent.*
+*Where it stands: the Gauntlet is out, the Kettle Toad's fight is in the game with a rough body, and the first sixteen pictures are made (16 credits). Next, you pick one of each.*
 
 ![All twelve enemies as they are today, with the rough shape of the new Kettle Toad](images/enemy_plan.jpg)
 
@@ -402,10 +402,18 @@ The last three are glass, paper and metal. Our own scripts make those cleaner th
 
 We paint every model ourselves in flat colours, so an unpainted one may be enough. If the first proves it, the whole job comes to about 97 instead.
 
+**The first sixteen pictures.** Pick one number from each row. Mixing is fine too, like the back of 6 with the face of 5.
+
+![Pictures 1 to 8: four Mites and four Bristle Beetles](images/enemy_picks_1.jpg)
+
+![Pictures 9 to 16: four Shellbacks and four Kettle Toads](images/enemy_picks_2.jpg)
+
+They come from Seedream 5.5 in Higgsfield, at 1 credit each. Whatever you pick, two things change on the way into the game: the cross on the shield of 9 becomes a plain sign, and the slate shells of 9 and 10 get lighter, so they stand out in Runestone Court.
+
 **In which order**
 
-1. Take the Gauntlet out and build the toad's fight in the rough shape, to see if it is fun. No credits.
-2. Pictures of the first four: Mite, Bristle Beetle, Shellback, Kettle Toad. 16 credits. You pick one of each.
+1. **Done.** Take the Gauntlet out and build the toad's fight in the rough shape, to see if it is fun. No credits.
+2. **Pictures done, your pick is next.** The first four: Mite, Bristle Beetle, Shellback, Kettle Toad. 16 credits.
 3. One model all the way into the game: the Bristle Beetle, because six legs and a glowing crown are the hardest to get right.
 4. If that one is good: the other three, then the rest, each after you have seen its pictures.
 5. The Kite, the Jelly and the Prism Eye from our own scripts.

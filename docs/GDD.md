@@ -144,7 +144,7 @@ The sprint, the quick dashes, the gold criticals and the wider lens (31°, much 
 |---|---|
 | **Mites leap** from up to 6.5 m away. A red circle shows where they land | Standing back is no longer safe |
 | **They run after you** when you leave them behind, up to 1.7x as fast | A sprint buys you a moment, not the whole fight |
-| **They aim where you are going:** beetles, Reed Snipers, Gauntlets, guards and bosses | Run in a straight line and you get hit. Turn, and they miss |
+| **They aim where you are going:** beetles, Reed Snipers, Kettle Toads, guards and bosses | Run in a straight line and you get hit. Turn, and they miss |
 | **One more may attack at once**, and all of them rest a quarter less | Fewer gaps |
 | **A quarter more small enemies** in each wave | More to cut through |
 | **Bullets are 1.2x as fast**, warnings a tenth shorter | The same margins as before, at the new speed |
@@ -478,17 +478,28 @@ Each enemy teaches one thing. A fight becomes interesting when two lessons confl
 | **Burrower** | Level 1 | Digs under the ground, then erupts where you stand | Keep moving, or slam to dig it out dazed |
 | **Reed Sniper** | Level 2 | A long line that follows you, then one fast shot | Cut the shot back at it |
 | **Bell Monk** | Level 3 | Ties a thread to a friend, who can't be hurt | Dash through the thread. Slams, supers and a Crossfire break it too |
+| **Kettle Toad** | Level 3 | Hops about at a distance and lobs bombs where you are going. A circle shows where each one lands and how long you have | Cut the bomb, and it flies back in the toad's face. Three bombs, and it has to sit and refill. Beat it, and the rest roll out among its friends |
 | **Paper Kite** | Level 4 | Circles above, then swoops along a marked lane | Shoot it down, or spike it into its friends |
 | **Lantern Jelly** | Level 5 | Two chains of bullets curve round and meet where you stand. Each is led by a diamond | Cut the diamond, and the whole chain turns round and flies home |
 | **Cog Hound** | Level 5 | Always two. They circle to opposite sides of you and leap together | Dash out late, and they crash into each other |
-| **Gauntlet** | Level 6 | A giant hand. It floats after you and slams down, and shots hardly hurt it up there | Step out from under it. Then it is stuck in the floor. It flattens its friends too. Or be bold: when it clenches, it glints gold, and dash and blade smash it out of the air |
 | **Prism Eye** | Level 6 | Holds a beam that turns after you | Run ahead of it, so it cuts through its friends, or dash through. Rocks stop it |
 
 ![The first five, and a fight in level 4 with several at once](images/new_enemies.jpg)
 
-![Lantern Jelly, Cog Hounds, Gauntlet and Prism Eye](images/late_enemies.jpg)
+![Lantern Jelly, Cog Hounds, Kettle Toad and Prism Eye](images/late_enemies.jpg)
 
-**The last four are rehearsals.** Vesper sends curved streams of bullets, and the Lantern Jelly teaches you to read a curve. Aurelion slams with giant hands and sweeps the floor with light, and the Gauntlet and the Prism Eye teach you both, one at a time. When you reach the boss, you already know what to do.
+![The Kettle Toad throws, the bomb is cut and flies back, it bursts in the toad's face, and later on three come in a row](images/kettle_toad.jpg)
+
+**The Kettle Toad's bombs** are the first thing in the game that belongs to whoever touches it last:
+
+- Stand in the circle when one bursts and you lose a heart. Its friends get hurt too.
+- Cut it, dash through it with the blade, or let a slam set it off, and it is yours. It turns cyan and hurts only them.
+- Shoot it four times and it goes off early, also for you.
+- One of yours sets off every bomb near it, all along the row.
+- From level 4 on the toad throws three in a row across your path. From level 5 on some of them bounce once more, toward you.
+- There are never so many in the air that you have nowhere to stand.
+
+**Three of them are rehearsals.** Tempest, Vesper and Aurelion all mark circles on the floor, and the Kettle Toad teaches you to leave one in time. Vesper sends curved streams of bullets, and the Lantern Jelly teaches you to read a curve. Aurelion sweeps the floor with light, and the Prism Eye teaches you to run ahead of it. When you reach the boss, you already know what to do.
 
 The first time you meet one, its name and a short hint appear at the top. It always comes in the second wave, so there is room to look at it. From then on it can turn up anywhere.
 
@@ -521,7 +532,7 @@ The tables below are the full plan for each world.
 | Enemy | Attack | What it teaches |
 |---|---|---|
 | **Cog Hound** (built) | Bites in pairs from both sides | They crossfire *you* |
-| **Gauntlet** (built) | Floats after you, then slams | Wait for it to miss |
+| **Kettle Toad** (built, and it comes earlier) | Lobs bombs in a high arc | Leave the spot you stand on, or send it back |
 | **Prism Eye** (built) | A beam that turns after you | Lead it across its friends |
 | **Mirror Post** | Bends beams around the arena | Turn it and use it yourself |
 | **Solar Drone** | Slow, dense rings | Find the gap early |

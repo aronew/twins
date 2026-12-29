@@ -1,7 +1,7 @@
 extends Node
 ## Plays every move by itself and checks the result. Run: godot --headless --path . res://tests.tscn
 
-const Arena := preload("res://arena.gd"); const T := preload("res://tune.gd"); const H := 1.0 / 120
+const Bombs := preload("res://bombs.gd"); const Arena := preload("res://arena.gd"); const T := preload("res://tune.gd"); const H := 1.0 / 120
 var A; var bad := 0; var good := 0
 
 func check(what: String, ok: bool, extra: Variant = "") -> void:
@@ -43,7 +43,7 @@ func _ready() -> void:
 	var t0 := Time.get_ticks_msec()
 	# parts can run side by side: -- moves, -- moves _air_and_slams _shared, or -- play dance
 	var a := OS.get_cmdline_user_args()
-	if a.is_empty() or a[0] == "moves": for part: String in a.slice(1) if a.size() > 1 else ["_moving", "_volt", "_tide", "_bloom", "_burst", "_swift", "_twin", "_fused", "_guns", "_armory", "_hands", "_hands2", "_finds", "_blade", "_combos", "_flow", "_air_and_slams", "_styles", "_echo", "_nova", "_shared", "_foes", "_cards", "_rides", "_levels", "_stones", "_purse", "_home", "_run", "_music", "_sound", "_guards", "_bramble", "_kasa", "_tatsu", "_flask", "_slow", "_fields", "_meadow", "_ruins", "_court", "_wharf", "_sight", "_isle", "_quick", "_hero", "_nofall", "_room", "_flights", "_pop", "_mole", "_reed", "_bell", "_kite", "_five", "_jelly", "_hound", "_fist", "_prism", "_late", "_who", "_tempest", "_enraged", "_vesper", "_mines", "_storm", "_king", "_crown", "_apart"]: await call(part)
+	if a.is_empty() or a[0] == "moves": for part: String in a.slice(1) if a.size() > 1 else ["_moving", "_volt", "_tide", "_bloom", "_burst", "_swift", "_twin", "_fused", "_guns", "_armory", "_hands", "_hands2", "_finds", "_blade", "_combos", "_flow", "_air_and_slams", "_styles", "_echo", "_nova", "_shared", "_foes", "_cards", "_rides", "_levels", "_stones", "_purse", "_home", "_run", "_music", "_sound", "_guards", "_bramble", "_kasa", "_tatsu", "_flask", "_slow", "_fields", "_meadow", "_ruins", "_court", "_wharf", "_sight", "_isle", "_quick", "_hero", "_nofall", "_room", "_flights", "_pop", "_mole", "_reed", "_bell", "_kite", "_five", "_jelly", "_hound", "_toad", "_prism", "_late", "_who", "_tempest", "_enraged", "_vesper", "_mines", "_storm", "_king", "_crown", "_apart"]: await call(part)
 	if a.is_empty() or a[0] == "play": await _soak([a[1]] if a.size() > 1 else ["cross", "dance", "bounce", "thread", "encore", "tag"])
 	if a.is_empty() or a[0] == "journey": await _journey(int(a[1]) if a.size() > 1 else 1)
 	OS.remove_logger(errors); check("no script errors", errors.n == 0, "%d, first: %s" % [errors.n, errors.first])
@@ -773,13 +773,13 @@ func _quick() -> void:
 	_to_isle(); go(.2, {"dash_p": 1, "move": Vector3.RIGHT}); go(.3, {"move": Vector3.RIGHT}); go(.05, {"move": Vector3.RIGHT, "blade_p": 1}); go(.8, {"move": Vector3.RIGHT}); check("  a cut ends it too", absf(A.kit.vel.length() - T.v.run) < .1, A.kit.vel.length())
 	_to_isle(); go(.15, {"dash_p": 1, "move": Vector3.RIGHT}); go(.15, {"dash_p": 1, "move": Vector3.LEFT}); check("two dashes are gone", A.kit.charges < .3, A.kit.charges); go(.36); check("  and the first is back a third of a second later", A.kit.charges >= 1, A.kit.charges)
 	# a dodge out of anything
-	for kind: String in ["mite", "shell", "pop", "mole", "fist", "hound"]:
+	for kind: String in ["mite", "shell", "pop", "mole", "hound"]:
 		var got := 0; var hearts := 0; var tries := 0; var hits := 0
 		for i in 6:
 			_to_isle(); A.kit.safe = 0; A.slipped = -9.0; tries += 1; var f := foe(kind, A.kit.pos.x + 2.2, A.kit.pos.z, false); f.live = true; f.wait = 0; var t := 0.0; hearts = A.kit.hearts; var done := false
 			while t < 7.0 and A.crit_t <= 0:
 				# the moment before the blow lands: dash away
-				var due: bool = {"mite": f.state == f.STRIKE, "hound": f.state == f.STRIKE and f.st > .10, "fist": f.state == f.STRIKE and f.st > .04}.get(kind, f.state == f.WARN and f.wait_for - f.st < .05 or f.state == f.STRIKE); var gap: float = Vector2(f.pos.x - A.kit.pos.x, f.pos.z - A.kit.pos.z).length()
+				var due: bool = {"mite": f.state == f.STRIKE, "hound": f.state == f.STRIKE and f.st > .10}.get(kind, f.state == f.WARN and f.wait_for - f.st < .05 or f.state == f.STRIKE); var gap: float = Vector2(f.pos.x - A.kit.pos.x, f.pos.z - A.kit.pos.z).length()
 				if f.gone: break
 				if due and gap < (5.0 if kind != "mite" else 1.9) and A.kit.state == A.kit.FREE and A.kit.charges >= 1 and not done: go(H, {"dash_p": 1, "move": (A.kit.pos - f.pos).normalized() if gap > .1 else Vector3.LEFT}); done = kind != "mite"
 				else: go(H)
@@ -973,16 +973,35 @@ func _hound() -> void:
 		open_ground(); f = foe("hound", 5.6 * cos(turn * PI / 4), 5.6 * sin(turn * PI / 4), false); g = foe("hound", -f.pos.x, -f.pos.z, false); f.wait = .1; g.wait = .1; A.kit.safe = 99; slow = maxf(slow, await until(func() -> bool: return f.state == f.WARN and g.state == g.WARN, 8))
 	check("  from any side they leap before long", slow < 3.5, slow)
 
-func _fist() -> void:
-	print("Gauntlet"); open_ground(); var f := foe("fist", 6, 0, false); f.wait = 9; A.kit.safe = 99; go(1.2); check("it hangs in the air and follows you", f.pos.y > 2 and Vector2(f.pos.x, f.pos.z).length() < 5.4, f.pos); f.pos = Vector3(0, 2.5, -60); go(.2); check("  over the edge too", f.state != f.FALLING and not f.gone)
-	open_ground(); f = foe("fist", 3); go(1.2); var n: float = f.hp; f.hurt(50, "shot", Vector3.ZERO, "kit"); check("up there shots hardly hurt it", f.hp > n - 14, n - f.hp); n = f.hp; f.hurt(50, "slam", Vector3.ZERO, "kit"); check("  a slam does", f.hp <= n - 40, n - f.hp)
-	open_ground(); f = foe("fist", 3, 0, false); f.wait = 0; A.kit.safe = 99; var a := foe("beetle", 1.4); var b := foe("mite", -.6, 1.0); var c := foe("mite", 0, 6); await until(func() -> bool: return f.state == f.WARN, 6); check("it marks where it comes down", f.warned.size() > 0 and f.wait_for >= .63, f.wait_for); var h: int = A.kit.hearts; var hp: float = a.hp; go(.5); A.kit.pos = Vector3(-5, 0, 0); A.kit.safe = 0
-	await until(func() -> bool: return f.dazed > 0, 2); check("  step out from under it, and it is stuck in the floor", f.dazed > 1.5 and f.pos.y < .2 and A.kit.hearts == h, [f.dazed, f.pos.y]); check("  it flattens its own friends", a.hp < hp - 100 and b.gone, [a.hp, b.hp]); check("  not those further off", c.hp == c.full)
-	n = f.hp; f.hurt(50, "cut", Vector3(-3, 0, 0), "kit"); check("  now it takes full blows", f.hp <= n - 50, n - f.hp); go(2.6); check("  then it goes up again", f.gone or f.pos.y > 1.4, f.pos.y)
-	open_ground(); f = foe("fist", 2, 0, false); f.wait = 0; h = A.kit.hearts; await until(func() -> bool: return A.kit.hearts < h, 6); check("stay, and it hits you", A.kit.hearts == h - 1)
-	open_ground(); f = foe("fist", 3); go(1.2); go(.8, {"dash_p": 1, "blade_p": 1, "move": Vector3.RIGHT, "at": f.pos}); check("dash and blade do nothing to it while it only hovers", f.pos.y > 1.8 and f.dazed <= 0, [f.pos.y, f.dazed]); f.daze(1.0); check("  nor does anything small", f.pos.y > 1.8 and f.dazed <= 0)
-	open_ground(); f = foe("fist", 2.0, 0, false); f.wait = 0; A.kit.safe = 99; await until(func() -> bool: return f.state == f.WARN, 6); await until(func() -> bool: return f.ripe(), 2); n = f.hp; go(.5, {"dash_p": 1, "blade_p": 1, "move": Vector3(f.pos.x - A.kit.pos.x + .01, 0, 0).normalized(), "at": f.pos}); check("but once it clenches, they smash it out of the air", f.gone or f.pos.y < 1 and f.dazed > .8 and f.hp <= n - 100, [f.pos.y, f.dazed, n - f.hp])
-	open_ground(); f = foe("fist", 3); go(1.2); check("nothing throws it about", not f.launch(9) and not f.light())
+func _toad() -> void:
+	print("Kettle Toad"); open_ground(); var f := foe("toad", 6, 0, false); f.wait = 9; A.kit.safe = 99; var up_ := 0.0; var slid := 0.0; for i in 240: var p0: Vector3 = f.pos; go(H); up_ = maxf(up_, f.hop); if f.hop <= .01: slid = maxf(slid, Vector2(f.pos.x - p0.x, f.pos.z - p0.z).length())
+	check("it hops, and never slides along the floor", up_ > .7 and slid < .15, [up_, slid])
+	open_ground(); f = foe("toad", 6, 0, false); f.wait = 0; A.kit.safe = 99; await until(func() -> bool: return f.state == f.WARN, 5); check("it swells up before it throws", f.wait_for >= .52, f.wait_for); await until(func() -> bool: return A.shots.bombs.list.size() > 0, 2); var b = A.shots.bombs.list[0]; check("  the circle is there as soon as it throws", b.mark.size() and Vector2(b.to.x, b.to.z).length() < 1.0, b.to); var t := await until(func() -> bool: return b.s == Bombs.LIE, 3); check("  it flies for a good while", t > .7 and t < 1.2, t); t = await until(func() -> bool: return b.done, 3); check("  and lies there before it bursts", t > .55, t)
+	open_ground(); f = foe("toad", 6, 0, false); f.wait = 0; var h: int = A.kit.hearts; await until(func() -> bool: return A.kit.hearts < h, 6); check("stand there and it hits you", A.kit.hearts == h - 1, A.kit.hearts)
+	open_ground(); f = foe("toad", 6, 0, false); f.wait = 0; h = A.kit.hearts; await until(func() -> bool: return A.shots.bombs.list.size() > 0 and A.shots.bombs.list[0].s == Bombs.LIE, 6); b = A.shots.bombs.list[0]; await until(func() -> bool: return b.done, 2, {"move": Vector3(0, 0, 1)}); check("  walk out of the circle and it does not", A.kit.hearts == h and b.done, A.kit.pos)
+	open_ground(); f = foe("toad", 6, 0, false); f.wait = 0; h = A.kit.hearts; await until(func() -> bool: return A.shots.bombs.list.size() > 0 and A.shots.bombs.list[0].s == Bombs.LIE, 6); b = A.shots.bombs.list[0]; await until(func() -> bool: return b.left() < .07, 2); go(.12, {"dash_p": 1, "move": Vector3(0, 0, 1)}); check("  dash out at the last moment and it is a dodge", A.kit.hearts == h and A.crit_t > 1.5, [A.kit.hearts, A.crit_t])
+	# back it goes
+	open_ground(); f = foe("toad", 6, 0, false); f.wait = 0; await until(func() -> bool: return A.shots.bombs.list.size() > 0 and A.shots.bombs.list[0].s == Bombs.LIE, 6); b = A.shots.bombs.list[0]; var m := foe("mite", 1.9, 0); h = A.kit.hearts; var n: float = f.hp; go(.12, {"blade_p": 1, "at": f.pos}); check("a cut sends it back", b.s == Bombs.HOME and b.yours and b.goal == f, [b.s, b.yours]); check("  even with an enemy right in front of you", is_instance_valid(m)); m.pos = Vector3(0, 0, 9); f.wait = 9; await until(func() -> bool: return b.done, 2); go(.1); check("  the toad gets it in the face", f.hp < n - 120 and f.dazed > .5 and A.kit.hearts == h, [n - f.hp, f.dazed])
+	open_ground(); f = foe("toad", 7, 0, false); f.wait = 0; A.kit.pos = Vector3(-3, 0, 0); await until(func() -> bool: return A.shots.bombs.list.size() > 0 and A.shots.bombs.list[0].s == Bombs.LIE, 6); b = A.shots.bombs.list[0]; A.kit.pos = b.pos * Vector3(1, 0, 1) + Vector3(-2.6, 0, 0); go(.4, {"dash_p": 1, "blade_p": 1, "move": Vector3.RIGHT, "at": f.pos}); check("  the dash with the blade does it too", b.yours, [b.s, b.done])
+	open_ground(); b = A.shots.bombs.lob(Vector3(4, 1, 0), Vector3.ZERO, null, .2, 1.0); await until(func() -> bool: return b.s == Bombs.LIE, 2); var a := foe("beetle", 6, 1.0); a.wait = 9; n = a.hp; go(.12, {"blade_p": 1, "at": Vector3(6, 0, .6)}); await until(func() -> bool: return b.done, 2); check("  if the thrower is gone it goes where you point", a.hp < n - 100, n - a.hp)
+	# friends, shots, slams
+	open_ground(); a = foe("beetle", 1.2, 0); var c := foe("mite", -1.0, .6); n = a.hp; h = int(c.hp); A.kit.pos = Vector3(0, 0, 6); b = A.shots.bombs.lob(Vector3(4, 1, 0), Vector3.ZERO, null, .2, 1.0); await until(func() -> bool: return b.done, 3); go(.1); check("a burst hurts its own friends", a.hp < n - 50 and (c.gone or c.hp < h - 30), [n - a.hp])
+	open_ground(); A.kit.pos = Vector3(-5, 0, 0); b = A.shots.bombs.lob(Vector3(4, 1, 0), Vector3.ZERO, null, .2, 1.0); a = foe("beetle", 1.0, .5); n = a.hp; await until(func() -> bool: return b.s == Bombs.LIE, 1); b.fuse = 9; t = await until(func() -> bool: return b.done, 3, {"fire": true, "at": Vector3.ZERO}); check("shoot it and it goes off early, and it is yours", b.done and b.yours and t < 1.2 and a.hp < n - 100, [t, n - a.hp])
+	open_ground(); b = A.shots.bombs.lob(Vector3(4, 1, 0), Vector3(1, 0, 0), null, .2, 1.0); await until(func() -> bool: return b.s == Bombs.LIE, 1); b.fuse = 9; h = A.kit.hearts; A.kit.aim_at = Vector3(.5, 0, 0); A.kit.start_slam(); go(.7); check("a slam sets them off, for you", b.done and b.yours and A.kit.hearts == h)
+	var q: Array = []; open_ground(); for i in 4: q.append(A.shots.bombs.lob(Vector3(4, 1, 0), Vector3(-3 + i * 2, 0, 0), null, .2, 1.0)); q[i].fuse = 9
+	A.kit.pos = Vector3(0, 0, 7); go(.3); A.shots.bombs._yours(q[0], "kit"); A.shots.bombs.burst(q[0]); go(.8); check("one sets off the next, all along the row", q.all(func(o) -> bool: return o.done))
+	# the kettle
+	open_ground(); f = foe("toad", 6, 0, false); f.wait = 0; A.kit.safe = 99; var thrown := {}; for i in 840: go(H); f.wait = minf(f.wait, .2); A.shots.bombs.list.map(func(o) -> void: thrown[o] = true); if f.stock <= 0: break
+	check("three, and the kettle is empty", thrown.size() == 3, thrown.size()); await until(func() -> bool: return f.filling, 2); t = await until(func() -> bool: return f.stock >= 3, 6); check("  then it sits and fills it up again", t > 1.6 and f.hop < .01 and f.state != f.WARN, t)
+	open_ground(); f = foe("toad", 3, 0); a = foe("beetle", 4.8, .8); c = foe("mite", 3.4, 2.0); go(.3); n = a.hp; h = A.kit.hearts; A.kit.safe = 0; f.hurt(9999, "shot", Vector3.ZERO, "kit"); check("beat it, and the kettle tips over", f.gone and A.shots.bombs.list.size() == 3 and A.shots.bombs.list.all(func(o) -> bool: return o.yours), A.shots.bombs.list.size()); go(1.2); check("  the bombs roll out among its friends", a.hp < n - 100 and (not is_instance_valid(c) or c.gone or c.hp < 0) and A.kit.hearts == h, [n - (a.hp if is_instance_valid(a) else 0.0)])
+	open_ground(); f = foe("toad", 3, 0); f.stock = 0; go(.2); f.hurt(9999, "shot", Vector3.ZERO, "kit"); check("  an empty one leaves nothing", f.gone and A.shots.bombs.list.is_empty())
+	open_ground(); f = foe("toad", 1.4, 0, false); f.wait = 9; go(.7); check("too near, and it leaps back", f.pos.length() > 3.0, f.pos.length())
+	# later on
+	open_ground(); A.run_.on = true; A.run_.n = 4; f = foe("toad", 6, 0, false); f.wait = 0; A.kit.safe = 99; await until(func() -> bool: return f.state == f.STRIKE and f.shots_left == 0, 6, {"move": Vector3(0, 0, .5)}); go(.05); q = A.shots.bombs.list.duplicate(); var z: Array = q.map(func(o) -> float: return o.to.z); z.sort(); check("from level 4 on, three in a row", q.size() == 3 and z[2] - z[0] > 4 and z[1] - z[0] > 1.6, z)
+	open_ground(); A.run_.on = true; A.run_.n = 5; f = foe("toad", 6, 0, false); f.wait = 0; A.kit.safe = 99; await until(func() -> bool: return f.state == f.STRIKE and f.shots_left == 0, 6); go(.05); q = A.shots.bombs.list.filter(func(o) -> bool: return o.hops == 1); check("from level 5 on, some bounce on toward you", q.size() >= 1); if q.size(): b = q[0]; var l0: float = b.to.distance_to(A.kit.pos); await until(func() -> bool: return b.s == Bombs.LIE, 4); check("  and come closer with it", b.to.distance_to(A.kit.pos) <= maxf(1.0, l0), [l0, b.to.distance_to(A.kit.pos)])
+	open_ground(); A.run_.on = true; A.run_.n = 6; for i in 4: foe("toad", 7 * cos(i * 1.57), 7 * sin(i * 1.57), false).wait = .1
+	A.kit.safe = 99; var most := 0; var off := 0; for i in 900: go(H); most = maxi(most, A.shots.bombs.list.size()); for o in A.shots.bombs.list: if o.s == Bombs.LIE and A.ground(o.pos) < 0: off += 1
+	check("four of them never fill the air", most <= 9, most); check("  and no bomb lies past an edge", off == 0, off); A.shots.clear(); go(.1); check("  all gone when the fight is", A.shots.bombs.list.is_empty() and A.shots.bombs._spare.size() <= 14 and A.shots.bombs._spare.all(func(o: Node3D) -> bool: return not o.visible), A.shots.bombs._spare.size())
 
 func _prism() -> void:
 	print("Prism Eye"); open_ground(); var f := foe("prism", 8, 0, false); f.wait = 0; A.kit.safe = 99; await until(func() -> bool: return f.state == f.WARN, 5); go(.85); check("it shows a line first, beside you and not on you", f.wait_for >= .72 and A.off_line(A.kit.pos, f.pos, f.end) > 2.0, [f.wait_for, A.off_line(A.kit.pos, f.pos, f.end)])
@@ -997,9 +1016,9 @@ func _prism() -> void:
 
 func _five() -> void:
 	print("All of them"); fresh(); var f := foe("beetle", 3.0); f.launch(9); go(.25); f.spike(Vector3(4, 0, 0)); f.hang(.2); go(.5); check("nothing holds up one that is being smashed down", f.pos.y <= .01 and f.pos.x < 6, f.pos)
-	_all_of(["pop", "mole", "reed", "bell", "kite"])
+	_all_of(["pop", "mole", "reed", "bell", "toad", "kite"])
 
-func _late() -> void: print("The late ones, everywhere"); await _all_of(["jelly", "hound", "fist", "prism"])
+func _late() -> void: print("The late ones, everywhere"); await _all_of(["jelly", "hound", "prism"])
 func _all_of(kinds: Array) -> void:
 	var f: Node3D
 	for k: String in kinds:
@@ -1022,10 +1041,10 @@ func _who() -> void:
 					if w.has("bell") and w.size() < 4: over += 1
 					if w.count("hound") % 2: lone += 1
 					if l == 5: rows5 += 1; new5 += 1 if w.has("jelly") or w.has("hound") else 0
-					if l == 6: rows6 += 1; new6 += 1 if w.has("fist") or w.has("prism") else 0
-	check("each new one waits for its level", first.pop == 11 and first.mole == 12 and first.reed == 21 and first.bell == 31 and first.kite == 41 and first.jelly == 51 and first.hound == 52 and first.fist == 61 and first.prism == 62, first); check("  never too many at once", over == 0, over); check("  and all of them turn up often", many.values().min() > 100, many)
+					if l == 6: rows6 += 1; new6 += 1 if w.has("prism") else 0
+	check("each new one waits for its level", first.pop == 11 and first.mole == 12 and first.reed == 21 and first.bell == 31 and first.toad == 32 and first.kite == 41 and first.jelly == 51 and first.hound == 52 and first.prism == 61, first); check("  never too many at once", over == 0, over); check("  and all of them turn up often", many.values().min() > 100, many)
 	var sure := true
-	for s in 30: for q: Array in [["pop", 1, 1], ["mole", 1, 2], ["reed", 2, 1], ["bell", 3, 1], ["kite", 4, 1], ["jelly", 5, 1], ["hound", 5, 2], ["fist", 6, 1], ["prism", 6, 2]]: for o: Dictionary in Level.make(s, q[1], 0).nodes: if o.row == q[2]: sure = sure and o.waves.any(func(w: Array) -> bool: return w.has(q[0]))
+	for s in 30: for q: Array in [["pop", 1, 1], ["mole", 1, 2], ["reed", 2, 1], ["bell", 3, 1], ["toad", 3, 2], ["kite", 4, 1], ["jelly", 5, 1], ["hound", 5, 2], ["prism", 6, 1]]: for o: Dictionary in Level.make(s, q[1], 0).nodes: if o.row == q[2]: sure = sure and o.waves.any(func(w: Array) -> bool: return w.has(q[0]))
 	check("  whichever way you go, you meet the new one", sure); check("  hounds always come in twos", lone == 0, lone); check("  level 5 and level 6 feel new", float(new5) / rows5 > .45 and float(new6) / rows6 > .45, [float(new5) / rows5, float(new6) / rows6])
 
 ## The first boss, at the end of level 3. only: the one attack it uses.

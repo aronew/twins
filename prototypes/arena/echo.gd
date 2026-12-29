@@ -193,7 +193,7 @@ func _cut_on(dt: float) -> void:
 		struck = true; var sw: String = ["cut0", "cut1", "air0"][blow]; var n := 0; A.fx.slash(pos + Vector3(0, high, 0), facing, sw, 2.25 if blow < 2 else 2.6, HUE, .19, .95)
 		for f: Node3D in A.in_arc(pos, facing, 1.9, 2.2 if blow < 2 else TAU): if _hit(f, facing, sw, 1.0 if blow < 2 else 1.6): n += 1; f.push((facing if blow < 2 else (f.pos - pos).normalized()) * (1.0 if blow < 2 else 5.0 if A.style != "thread" else -1.5))   # with the wire out, Echo pulls them in instead
 		if n: A.sfx.play("cut", .5, 1.2 + blow * .1, .08, .03)
-		if A.style == "bounce": A.shots.cut_back(pos, facing, 2.4)
+		if A.style == "bounce": A.shots.cut_back(pos, facing, 2.4, "echo")
 	if act_t < (.125 if blow < 2 else .20): return
 	if blow < 2 and is_instance_valid(prey) and not prey.gone and not (A.style == "cross" and A.kit.firing): _cut_at(blow + 1)
 	else: _rest(.02)

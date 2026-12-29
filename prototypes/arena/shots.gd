@@ -3,12 +3,13 @@ extends Node3D
 
 const T := preload("res://tune.gd"); const Fx := preload("res://fx.gd")
 var A
-var mine: Array = []; var theirs: Array = []
+var mine: Array = []; var theirs: Array = []; var bombs := preload("res://bombs.gd").new()   # bombs: what a Kettle Toad throws
 ## how each gun's bullet is drawn: half its length, half its width, which shape, how much of it trails behind
 const DRAWN := {"spark": [1.05, .25, 0, .4], "clap": [.95, .25, 0, .4], "long": [2.6, .46, 1, .7], "hum": [.62, .15, 0, .4], "stone": [.80, .34, 2, .55], "petal": [.42, .24, 3, .4]}
 var _mm := MultiMeshInstance3D.new(); var _sh := MultiMeshInstance3D.new()
 
 func _ready() -> void:
+	bombs.A = A; add_child(bombs)
 	for q: Array in [[_mm, 700], [_sh, 900]]:
 		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = q[0] == _mm; mm.instance_count = 0
 		if q[0] == _mm: var m := QuadMesh.new(); m.size = Vector2(2, 2); mm.mesh = m
@@ -48,6 +49,7 @@ func rain(p: Vector3, d: Vector3, fast := 1.0, who: Node3D = null) -> void:
 	if theirs.size() < 600: theirs.append([p, d * A.bullets() * fast, 7.0, 0, 2, false, who, false, 1.22])
 
 func step(dt: float, foe_dt: float) -> void:
+	bombs.step(dt, foe_dt)
 	var kit = A.kit; var echo = A.echo
 	var i := mine.size() - 1
 	while i >= 0:
@@ -81,6 +83,7 @@ func step(dt: float, foe_dt: float) -> void:
 		if not dead:
 			for e: Array in theirs:
 				if e[3] == 1 and b[0].distance_squared_to(Vector3(e[0].x, b[0].y, e[0].z)) < .30: dead = true; e[4] -= 1; A.fx.burst(e[0], 3, Fx.WHITE, 4); A.sfx.at(e[0], "hard", .7, 1.4); break
+		if not dead and bombs.list.size() and bombs.shot(b[0], b[7], b[5]): dead = true
 		if dead: mine[i] = mine[-1]; mine.pop_back()
 		i -= 1
 	i = theirs.size() - 1
@@ -121,8 +124,8 @@ func _send_back(e: Array, from: Vector3) -> void:
 			var back: Vector3 = home.pos - o[0] if home else -o[1]; back.y = 0; o[1] = back.normalized() * 19.0; o[3] = 4; o[2] = 1.4; A.fx.burst(o[0], 4, Fx.CYAN, 9, o[1].normalized(), .05)
 
 ## A blade meets a diamond: back it goes. Round ones ignore the blade.
-func cut_back(p: Vector3, dir: Vector3, reach: float) -> bool:
-	var any := false
+func cut_back(p: Vector3, dir: Vector3, reach: float, by := "kit") -> bool:
+	var any: bool = bombs.cut(p, dir, reach, by)
 	for e: Array in theirs:
 		if e[3] != 1: continue
 		var d: Vector3 = e[0] - p; d.y = 0
@@ -130,14 +133,17 @@ func cut_back(p: Vector3, dir: Vector3, reach: float) -> bool:
 	return any
 
 func cut_line(a: Vector3, b: Vector3) -> void:
+	bombs.cut_line(a, b)
 	for e: Array in theirs:
 		if e[3] == 1 and A.off_line(e[0], a, b) < 1.1: _send_back(e, a); A.sfx.play("clang", .8, 1.25); A.did("return", e[0])
 
 func clear_near(p: Vector3, r: float) -> void:
+	bombs.sweep(p, r)
 	for e: Array in theirs:   # only marked here: this can be called while the list is being walked
 		if e[3] != 4 and e[2] > 0 and e[0].distance_to(p) < r: A.fx.burst(e[0], 2, Fx.WHITE, 3); e[2] = -1.0
 
-func show_all() -> void:
+func show_all(dt := .0166) -> void:
+	bombs.show_all(dt)
 	var cam: Camera3D = A.cam; var b := cam.global_basis; var n := 0; var mm := _mm.multimesh; var sm := _sh.multimesh; var s := 0
 	for e: Array in theirs:
 		var r: float = (.56 if e[3] == 0 else .70 if not e[7] else .84) * (1.0 if e.size() < 9 else float(e[8]))
@@ -151,7 +157,8 @@ func show_all() -> void:
 	mm.visible_instance_count = n
 	for f: Node3D in A.foes:
 		if not f.gone and not f.waiting() and A.ground(f.pos) >= 0: sm.set_instance_transform(s, Transform3D(Basis().scaled(Vector3.ONE * f.r * 1.25), Vector3(f.pos.x, .035, f.pos.z))); s += 1
+	for o in bombs.list: if A.ground(o.pos) >= 0: sm.set_instance_transform(s, Transform3D(Basis().scaled(Vector3.ONE * (.36 + .05 * o.pos.y)), Vector3(o.pos.x, .04, o.pos.z))); s += 1
 	if A.ground(A.kit.pos) >= 0: sm.set_instance_transform(s, Transform3D(Basis().scaled(Vector3.ONE * .55), Vector3(A.kit.pos.x, .04, A.kit.pos.z))); s += 1
 	sm.visible_instance_count = s
 
-func clear() -> void: mine.clear(); theirs.clear()
+func clear() -> void: mine.clear(); theirs.clear(); bombs.clear()

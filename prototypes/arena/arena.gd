@@ -179,7 +179,7 @@ func shock(p: Vector3, r: float, dmg: float, how: String, pop: float, big: bool,
 	var c := Fx.GOLD if big else Fx.CYAN; cut_plane = Vector3.ZERO
 	fx.ring(p, r * 1.25, Fx.WHITE if not big else c, .30 if not big else .40); fx.cracks(p, r * (.9 if not big else 1.0), c, 1.3); fx.puff(p, 9 if not big else 18, Color(.56, .64, .86), r * 2.6); fx.chips(p, 10 if not big else 24, Color(.32, .42, .56), r * 1.9, Vector3.ZERO, .16 if not big else .26); fx.burst(p + Vector3(0, .1, 0), 14 if not big else 34, c, r * 6, Vector3.ZERO, .07, 5); fx.light(p, c, 5 if not big else 9, .2, 8 if not big else 13)
 	sfx.at(p, "meteor" if big else "slam", 1.0, 1.0, .05, .05); if big: power.boom(p + Vector3(0, .5, 0), r * .42, 3.0, .2)
-	kick(Vector3(0, 0, .30 if not big else .55)); freeze(.055 if not big else .09, true); rumble(.7 if not big else 1.0, .15); punch = maxf(punch, .8 if not big else 1.5); shots.clear_near(p, r); var n := 0
+	kick(Vector3(0, 0, .30 if not big else .55)); freeze(.055 if not big else .09, true); rumble(.7 if not big else 1.0, .15); punch = maxf(punch, .8 if not big else 1.5); shots.bombs.set_off(p, r, who); shots.clear_near(p, r); var n := 0
 	for f: Node3D in foes: if not f.gone: f.tremor(p, r)
 	for f: Node3D in near(p, r):
 		if f == not_me or f.ball.size() or f.spiked: continue
@@ -324,14 +324,14 @@ func killed(f: Node3D) -> void:
 
 # --- practice and fights
 
-const KINDS_ := {"pop": preload("res://foe_pop.gd"), "mole": preload("res://foe_mole.gd"), "reed": preload("res://foe_reed.gd"), "bell": preload("res://foe_bell.gd"), "kite": preload("res://foe_kite.gd"), "jelly": preload("res://foe_jelly.gd"), "hound": preload("res://foe_hound.gd"), "fist": preload("res://foe_fist.gd"), "prism": preload("res://foe_prism.gd"), "bramble": preload("res://foe_bramble.gd"), "kasa": preload("res://foe_kasa.gd"), "tatsu": preload("res://foe_tatsu.gd"), "tempest": preload("res://foe_tempest.gd"), "vesper": preload("res://foe_vesper.gd"), "aurelion": preload("res://foe_aurelion.gd")}
+const KINDS_ := {"pop": preload("res://foe_pop.gd"), "mole": preload("res://foe_mole.gd"), "reed": preload("res://foe_reed.gd"), "bell": preload("res://foe_bell.gd"), "kite": preload("res://foe_kite.gd"), "jelly": preload("res://foe_jelly.gd"), "hound": preload("res://foe_hound.gd"), "toad": preload("res://foe_toad.gd"), "prism": preload("res://foe_prism.gd"), "bramble": preload("res://foe_bramble.gd"), "kasa": preload("res://foe_kasa.gd"), "tatsu": preload("res://foe_tatsu.gd"), "tempest": preload("res://foe_tempest.gd"), "vesper": preload("res://foe_vesper.gd"), "aurelion": preload("res://foe_aurelion.gd")}
 var boss: Node3D   # the big one, while it is here
 func spawn(kind: String, at: Vector3, idle := false, turret := false, guard := 0.0) -> Node3D:
 	var f: Node3D = KINDS_.get(kind, Foe).new(); add_child(f); f.setup(self, kind, at, guard); f.idle = idle; f.turret = turret; foes.append(f)
 	if mode == "fight" and guard <= 0 and Foe.HINTS.has(kind) and not met.has(kind) and hud.quiet(): met[kind] = true; hud.say(Foe.NAMES[kind], Foe.HINTS[kind])   # the first time you see one
 	return f
 var met := {}; var rival := -1
-const RIVALS := ["pop", "mole", "reed", "bell", "kite", "jelly", "hound", "fist", "prism", "mite", "beetle", "shell", "bramble", "kasa", "tatsu", "tempest", "vesper", "aurelion"]
+const RIVALS := ["pop", "mole", "reed", "bell", "toad", "kite", "jelly", "hound", "prism", "mite", "beetle", "shell", "bramble", "kasa", "tatsu", "tempest", "vesper", "aurelion"]
 ## Practice: brings out one enemy that fights back, and each time a different kind.
 func next_foe() -> void:
 	if mode != "practice" or rides.busy() or flight.busy() or world.look == world.RELIC: return
@@ -509,7 +509,7 @@ func show_all(d: float) -> void:
 	frame = d if frozen <= 0 and not cards.open else 0.0; var dt := frame if twin_t < 0 else 0.0
 	kit.show_body(dt); echo.show_body(dt); var fdt := dt * foe_time()
 	for f in foes: f.show_body(fdt)
-	shots.show_all(); armory.show_all(); fam.show_all(); _camera(d); power.show_all(); rides.breathe(frame); flight.show_all(); roost.show_body(frame); hud.queue_redraw(); var up_there: bool = kit.state == kit.NOVA and not kit.thrown
+	shots.show_all(dt); armory.show_all(); fam.show_all(); _camera(d); power.show_all(); rides.breathe(frame); flight.show_all(); roost.show_body(frame); hud.queue_redraw(); var up_there: bool = kit.state == kit.NOVA and not kit.thrown
 	var want := 1.0 if twin_t >= 0 and not twin_hit else .85 if echo.dancing else .72 if up_there else .40 if slip_t > 0 else 0.0
 	dim = move_toward(dim, want, d * (7.0 if want > dim else 12.0)); world.breathe(d); sun.light_energy = lerpf(world.tint.sun_k, .06, dim); sun2.light_energy = lerpf(world.second(), minf(world.second(), .05), dim)
 	env.ambient_light_energy = lerpf(world.tint.sky_k, .14, dim); (sky.material_override as ShaderMaterial).set_shader_parameter("dim", dim)
