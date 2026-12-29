@@ -70,7 +70,7 @@ Press Tab. The game waits while you drag the sliders, and your numbers are kept.
 | `hero.gd` | Kit and Echo's body: every pose and swing, worked out in code, and the model's bones that follow it |
 | `models/hero.glb`, `models/hero.png`, `clothes.gdshader` | His model, his painted clothes, and how they catch light (or glow, on Echo) |
 | `models/make/hero.py` | Makes both from the raw model in `art/hero/`. Needs Blender's Python (`bpy`), numpy, numba, scipy and Pillow |
-| `rig.gd` | Shared body parts, and the enemies' bodies. Eight are sculpted: Bristle Beetle, Mite, Shellback, Kettle Toad, Pop Spore, Burrower, Reed Sniper and Bell Monk. Those with legs really stand and step. The other four are still put together from simple shapes |
+| `rig.gd` | Shared body parts, and the enemies' bodies. All twelve kinds are sculpted, and those with legs really stand and step |
 | `models/beetle`, `mite`, `shell`, `toad`, `pop`, `mole`, `reed`, `bell`, `hound`, `kite`, `jelly`, `prism` (`.glb`, `.png`) | The bodies in brush and ink: the shapes, and the painting that covers them. The picture's alpha is the grain of the brush |
 | `models/make/brush.py`, and `beetle.py`, `mite.py`, `shell.py`, `toad.py`, `pop.py`, `mole.py`, `reed.py`, `bell.py`, `hound.py`, `kite.py`, `jelly.py`, `prism.py` beside it | The painter (strokes, ink lines) for every body in this style, and the shapes of the twelve. `python toad.py` makes both files of the toad. Needs `bpy`, numpy, numba, scipy and OpenCV |
 | `body.gdshaderinc`, `body.gdshader`, `ink.gdshader` | How bodies catch light: shared part, the plain ones, and the painted ones, whose shadow ends in bristles |
