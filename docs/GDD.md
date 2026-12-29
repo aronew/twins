@@ -762,7 +762,7 @@ Simple shapes, finished motion: [`prototypes/arena`](../prototypes/arena/README.
 
 - You asked for a look that can stand next to Windblown, so there is now a [test island](ART_PIPELINE.md#the-test-island): sculpted ruins, a fallen guardian, water and wind. You liked it, so [Runestone Court](ART_PIPELINE.md#runestone-court-rebuilt) got the same treatment as a sample, and then [the other three places](ART_PIPELINE.md#the-other-three-places-rebuilt) did.
 - The sounds of the first fight were made from simple tones. Now every sound in the game is a real one with several takes, and every place, guard and boss has a finished track.
-- The enemies were good, but they looked made in code. You picked **brush and ink** out of five styles: a heavy, torn ink line, brush strokes you can see, and shadows of ink. The Bristle Beetle, the Mite, the Shellback and the Kettle Toad are drawn that way now, and the others follow. [How it works, and what comes next](ART_PIPELINE.md#the-style-brush-and-ink).
+- The enemies were good, but they looked made in code. You picked **brush and ink** out of five styles: a heavy, torn ink line, brush strokes you can see, and shadows of ink. Eight of the twelve enemies are drawn that way now, and the other four follow. [How it works, and what comes next](ART_PIPELINE.md#the-style-brush-and-ink).
 
 **What stands in for something better:** all the art.
 

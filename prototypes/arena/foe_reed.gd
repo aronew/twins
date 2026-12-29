@@ -35,13 +35,12 @@ func _sight(d: Vector3) -> float:
 	return out
 
 func show_body(dt: float) -> void:
+	var on: bool = state == WARN and not gone and stunned <= 0 and dazed <= 0; rig.sink = .42 * minf(1, st * 5) if on and again == 0 else rig.sink if on or state == STRIKE else move_toward(rig.sink, 0, dt * 2.4)   # it crouches to aim, on feet that stay where they are, and stays down until the shot is out
 	super(dt)
-	var on: bool = state == WARN and not gone and stunned <= 0 and dazed <= 0
 	if on and not beam:
 		beam = MeshInstance3D.new(); beam.mesh = A.fx._quad; var m := ShaderMaterial.new(); m.shader = Fx.SH; m.set_shader_parameter("mode", 11); m.set_shader_parameter("tint", Fx.PINK); m.render_priority = 2; beam.material_override = m; beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; beam.top_level = true; add_child(beam)
-	if on and rig.visible: rig.body.position.y -= .34 * minf(1, st * 5)   # it crouches to aim
 	if not beam: return
 	beam.visible = on
 	if not on: return
-	var l := _sight(facing); var a: Vector3 = pos + facing * .9 + Vector3(0, .62, 0); var b: Vector3 = pos + facing * l + Vector3(0, .62, 0); var x := facing; var y: Vector3 = x.cross(A.cam.global_basis.z).normalized()
-	beam.global_transform = Transform3D(Basis(x * (l - .9) * .5, y * .16, x.cross(y)), (a + b) * .5); beam.material_override.set_shader_parameter("t", clampf(st / wait_for, 0, 1)); beam.material_override.set_shader_parameter("power", l)
+	var l := _sight(facing); var a: Vector3 = rig.head.global_transform * Vector3(0, -.045, -1.08); var b: Vector3 = pos + facing * l + Vector3(0, .66, 0); var x: Vector3 = b - a; l = maxf(x.length(), .1); x /= l; var y: Vector3 = x.cross(A.cam.global_basis.z).normalized()   # from the mouth of its pipe
+	beam.global_transform = Transform3D(Basis(x * l * .5, y * .16, x.cross(y)), (a + b) * .5); beam.material_override.set_shader_parameter("t", clampf(st / wait_for, 0, 1)); beam.material_override.set_shader_parameter("power", l)

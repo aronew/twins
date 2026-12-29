@@ -2,7 +2,7 @@ extends "res://foe.gd"
 ## Pop Spore. It drifts up to you, swells, and bursts. Any blow lights it instead of killing it, and sends it flying: into its friends, if you aim well.
 
 const REACH := 2.4; const BLAST := 110.0
-var lit := 0.0; var yours := false; var by := "kit"
+var lit := 0.0; var roll := 0.0; var yours := false; var by := "kit"
 
 func attacking() -> bool: return state == WARN and lit <= 0
 func light() -> bool: return lit <= 0
@@ -23,7 +23,7 @@ func die(dir: Vector3, how: String, who := "kit") -> void:
 
 func step(dt: float) -> void:
 	if lit <= 0 or gone: super(dt); return
-	st += dt; lit -= dt; var to := pos + vel * dt; stunt += dt * 14; hop = move_toward(hop, .35 if vel.length() > 1 else 0.0, dt * 4)
+	st += dt; lit -= dt; var to := pos + vel * dt; roll += dt * 14; hop = move_toward(hop, .35 if vel.length() > 1 else 0.0, dt * 4)
 	for f: Node3D in A.foes:
 		if f != self and not f.gone and not f.waiting() and Vector2(f.pos.x - to.x, f.pos.z - to.z).length() < r + f.r + .1: pos = to; burst(); return
 	if lit <= 0 or A.ground(to) < 0 or A.push_out(to, r * .8).distance_to(to) > .02: burst(); return
@@ -58,4 +58,4 @@ func show_body(dt: float) -> void:
 	super(dt)
 	if gone or waiting(): return
 	var k := clampf(st / maxf(wait_for, .01), 0, 1) if state == WARN else 0.0; rig.scale = Vector3.ONE * (1.0 + (.42 * k * k + .05 * sin(A.clock * 40) * k if lit <= 0 else .16 + .06 * sin(A.clock * 60)))
-	if lit > 0: rig.tell("pulse", (A.echo.HUE if by == "echo" else Fx.CYAN) * (.7 + .4 * sin(A.clock * 50))); rig.body.rotation.x = -stunt
+	if lit > 0: rig.tell("pulse", (A.echo.HUE if by == "echo" else Fx.CYAN) * (.7 + .4 * sin(A.clock * 50))); rig.body.rotation.x = -roll

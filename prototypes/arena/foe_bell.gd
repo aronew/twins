@@ -62,7 +62,8 @@ func _think(dt: float) -> void:
 		REST: if st > .3: state = MOVE; st = 0
 
 func show_body(dt: float) -> void:
-	super(dt); if gone: return
+	var k := clampf(st / maxf(wait_for, .01), 0, 1) if state == WARN else .5 if cast > 0 else 0.0; rig.haste = lerpf(rig.haste, 0.0 if dazed > 0 else 1.0 + 14.0 * k, 1.0 - exp(-dt * 8.0)); super(dt)   # its halo spins up before the bells ring
+	if gone: return
 	for q: Array in links:
 		if not is_instance_valid(q[0]): continue
 		var a := center() + Vector3(0, .35, 0); var b: Vector3 = q[0].center(); var x := b - a; var l := x.length(); x /= maxf(l, .01); var y: Vector3 = x.cross(A.cam.global_basis.z).normalized(); q[1].global_transform = Transform3D(Basis(x * l * .5, y * .13, x.cross(y)), (a + b) * .5); q[1].material_override.set_shader_parameter("power", l)

@@ -346,7 +346,7 @@ How he was made, and how the next character can be:
 
 ### The enemies: the plan
 
-*Where it stands: you chose the art style, **brush and ink**, on December 29, 2026. The four enemies you meet most have it in the game: the Bristle Beetle, the Mite, the Shellback and the Kettle Toad. Eight are left.*
+*Where it stands: you chose the art style, **brush and ink**, on December 29, 2026. Eight of the twelve enemies have it in the game: the Bristle Beetle, Mite, Shellback, Kettle Toad, Pop Spore, Burrower, Reed Sniper and Bell Monk. The four you meet last are left: Paper Kite, Lantern Jelly, Cog Hound and Prism Eye.*
 
 ![All twelve enemies as they are today, with the rough shape of the new Kettle Toad](images/enemy_plan.jpg)
 
@@ -368,10 +368,10 @@ How he was made, and how the next character can be:
 | **Bristle Beetle**, done | A broad beetle with a shield over its neck, a curved horn and a crown of amber crystals on its back. It rears its head before it fires |
 | **Shellback**, done | A hulking tortoise that pushes half a broken castle gate in front of it and peers over the broken edge. The glowing core on its back stays open |
 | **Kettle Toad**, done | A fat green toad with warts and heavy eyelids. On its back it carries a striped pot full of blue bombs, tied on with a strap |
-| Pop Spore | A floating seed pod with puffed cheeks. Its seams glow wider as it swells |
-| Burrower | An armadillo with shovel paws and a spiral drill for a nose |
-| Reed Sniper | A thin heron of an insect, on stilts, looking down a long hollow reed |
-| Bell Monk | A real floating robe with folds, an empty hood, and two bronze bells on long sleeves |
+| **Pop Spore**, done | A floating seed pod, ribbed like a pumpkin and full of pale thorns, with an angry face cut into it. Light shows through slits all round, and two leaves flap on top |
+| **Burrower**, done | A mole built like a miner: rust-red fur, armour like roof tiles down its back, hands like shovels and a drill for a nose that really turns. Under the floor you see broken slabs and the tip of the drill, like a fin |
+| **Reed Sniper**, done | A grasshopper grown from bamboo. It walks on four canes, has leaves for wings, and one big eye that squints down a long blowpipe |
+| **Bell Monk**, done | A pleated robe with nobody in it: two eyes in the dark of a violet hood, a gold bell in each sleeve, a rope belt with paper charms. Its halo is one stroke of a brush, a circle left open |
 | Cog Hound | A lean wolf of dark plates with pale edges, a gear in each shoulder and a jaw like a trap |
 | Paper Kite | Real folded paper with a painted face, a small cousin of Tatsu |
 | Lantern Jelly | A cut glass bell with light inside, a small cousin of Vesper |
@@ -413,25 +413,28 @@ You picked number 1. This is what makes it what it is:
 
 ![The Mite, the Shellback and the Kettle Toad. Left: the old bodies. Right: in brush and ink. Each time calm, about to strike, and dazed](images/brush_three.jpg)
 
+![The Pop Spore, the Burrower, the Reed Sniper and the Bell Monk. Left: the old bodies. Right: in brush and ink. Each time calm, about to strike, and dazed](images/brush_four.jpg)
+
 **How it is made.** All in our own code, with no credits:
 
-- `models/make/beetle.py`, `mite.py`, `shell.py` and `toad.py` sculpt the bodies from a few big, slanted planes. The toad is soft, so it is one smooth skin, and its strokes run on across it.
+- `models/make/` has one small file for each body (`beetle.py`, `toad.py`, `bell.py` and so on). It sculpts the body from a few big, slanted planes. The toad and the spore are soft, so theirs is one smooth skin, and the strokes run on across it.
 - `models/make/brush.py` is the painter. It lays thousands of strokes on those planes, each inside its own plane and along the shape, then inks the edges and draws in cracks, warts and seams. What comes out is one picture for the whole body.
 - `ink.gdshader` lights it. The grain of the brush is stored in the picture, so the shadow ends in bristles wherever the light comes from.
 - `ink_line.gdshader` draws the line round it, and `ink_wash.gdshader` the shadow on the ground.
-- Their feet really stand on the ground and take steps: three and three for the beetle and the Shellback, crosswise for the Mite. Before, the legs only waved. The toad hops, and each foot casts its own shadow.
+- Their feet really stand on the ground and take steps: three and three for the beetle and the Shellback, crosswise for the Mite and the Reed Sniper. The sniper crouches to aim without moving a foot. Before, the legs only waved. The toad hops, and each foot casts its own shadow.
 - A warning soaks into the paint itself. Pink light alone would have made the green toad beige.
 
-A full fight takes fewer draw calls than before (twelve Mites: 711 instead of 867), and we could measure no difference in speed. The four bodies together add about 3 MB to the download.
+A full fight takes fewer draw calls than before (twelve Mites: 711 instead of 867, twelve Burrowers: 521 instead of 935). Twelve of one kind at once take up to a quarter longer to draw on our test machine, which has no graphics card. We have not measured it on a real one. The eight bodies together add about 5 MB to the download.
 
 **In which order**
 
 1. **Done.** The Gauntlet is out, and the Kettle Toad's fight is in the game with a rough body.
 2. **Done.** Five pictures of one fight in five styles. 3.75 credits.
 3. **Done.** The Bristle Beetle in brush and ink, in the game.
-4. **Done, for you to look at.** The Mite, the Shellback and the Kettle Toad.
-5. The other eight enemies, a few at a time, with the same painter.
-6. The hero and Echo, so they belong to the same drawing, then the guards and bosses, then the islands. The rocks and trees need the line and the strokes too, but much quieter, so that whoever moves stands out.
+4. **Done.** The Mite, the Shellback and the Kettle Toad.
+5. **Done, for you to look at.** The Pop Spore, the Burrower, the Reed Sniper and the Bell Monk.
+6. The last four: the Cog Hound, and the Paper Kite, Lantern Jelly and Prism Eye, which should look like small cousins of Tatsu, Vesper and Aurelion.
+7. The hero and Echo, so they belong to the same drawing, then the guards and bosses, then the islands. The rocks and trees need the line and the strokes too, but much quieter, so that whoever moves stands out.
 
 If one of them does not work in our own sculpting, a model from Higgsfield can take its place and be painted the same way. It costs 6.75 credits unpainted, and we ask you first.
 

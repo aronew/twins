@@ -5,9 +5,7 @@ const REACH := 2.05
 var under := false; var mound: Node3D; var rocks := Rig.new(); var step_t := 0.0; var lost := 0.0
 
 func setup(arena, kind_: String, at: Vector3, guard_ := 0.0) -> void:
-	super(arena, kind_, at, guard_); wait = .7; add_child(rocks); mound = rocks; mound.visible = false; var m := rocks.mat(Color(.34, .30, .40)); var hot := rocks.mat(AMBER, 1.2)
-	rocks.add(mound, Rig.lathe([[0, 0], [.46, .02], [.30, .16], [0, .22]], 7, true), hot)
-	for i in 7: var a := TAU * i / 7; rocks.add(mound, Rig.spike(.20 + .05 * (i % 3), .52 + .16 * (i % 2), 4), m, Vector3(cos(a) * .46, -.04, sin(a) * .46), Vector3(rad_to_deg(sin(a)) * .55, i * 40, -rad_to_deg(cos(a)) * .55))
+	super(arena, kind_, at, guard_); wait = .7; add_child(rocks); mound = rocks; mound.visible = false; rocks.rim = rig.rim; rocks.rim_power = rig.rim_power; rocks.furrow()
 
 func waiting() -> bool: return state == ARRIVE or under
 func waiting_no_more() -> void: under = false; super()
@@ -58,10 +56,16 @@ func _by_you(to: Vector3) -> Vector3:
 	return k
 
 func show_body(dt: float) -> void:
-	super(dt)
+	var idle_ := 1.0 if state != MOVE or wait > .5 else 9.0   # the drill runs up before it goes down, and slows once it is out of breath
+	rig.haste = lerpf(rig.haste, 0.0 if dazed > 0 or stunned > 0 else 16.0 if state == STRIKE else idle_, 1.0 - exp(-dt * 6.0)); super(dt)
 	if gone: return
 	if state == ARRIVE: return
 	visible = true; rig.visible = not under; mound.visible = under
+	if state == STRIKE and st < .40:   # out of the ground nose first, arms wide, and down on all fours
+		var t := st / .40; rig.body.rotation.x += lerpf(1.15, -.30, t)
+		for w: Array in rig.wings: (w[0] as Node3D).rotation.z += float(w[1]) * .75 * sin(t * PI)
 	if not under: return
-	position = pos; var k := clampf(st / maxf(wait_for, .01), 0, 1) if state == WARN else 0.0; var s := minf(1, st * 5 if state == MOVE else 1.0) * (1.0 + k * .35)
-	mound.position.y = -.12 + .08 * absf(sin(A.clock * 17)) + k * .12; mound.rotation = Vector3(sin(A.clock * 23) * .09, A.clock * (1.0 + k * 9), cos(A.clock * 19) * .09); mound.scale = Vector3(s, s * (1 + k * .5), s); rocks.tell("pulse", Fx.PINK * k * .9 if fmod(st, .1) < .06 else Color.BLACK)
+	position = pos; var k := clampf(st / maxf(wait_for, .01), 0, 1) if state == WARN else 0.0; var s := minf(1, st * 5 if state == MOVE else 1.0) * (1.0 + k * .30)
+	mound.position.y = -.10 + .07 * absf(sin(A.clock * 17)) + k * .10; mound.rotation = Vector3(sin(A.clock * 23) * .07, 0, cos(A.clock * 19) * .07); mound.scale = Vector3(s, s * (1 + k * .35), s); rocks.body.rotate_y(dt * (1.0 + k * 9))
+	rocks.haste = 10.0 + 14.0 * k; rocks.roll_wheels(dt); rocks.head.position.y = .06 + .30 * k; rocks.head.rotation = Vector3(facing.z, 0, -facing.x) * (.42 if state == MOVE else 0.0)   # the drill leans the way it goes, and stands up straight when it stops
+	rocks.eye.set_shader_parameter("color", Fx.PINK if state == WARN else AMBER); rocks.tell("pulse", Fx.PINK * k * .9 if state == WARN and fmod(st, .1) < .06 else Color.BLACK)
