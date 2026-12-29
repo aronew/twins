@@ -210,15 +210,32 @@ Light comes from the same side in every painting, or the pieces won't sit togeth
 
 The most important asset in the game. Budget more care here than anywhere else.
 
-**Where it stands:** there are twelve concept pictures, made in Higgsfield (12 credits). Numbers 1 to 6 are the fox from your mockups. Numbers 7 to 12 are the white fox who is in the game now, with wide ninja trousers. **You pick one, and parts can be mixed.** The pick becomes a 3D model (about 20 credits) with a skeleton (5 credits). After that it moves with the animations the game already has, and its colours come from our own palette, flat and clean.
+**Where it stands: he is in the game.** You picked number 10, "Street Ninja", from twelve concept pictures. Echo is the same model in night colours.
+
+![The hero standing and running, and Echo, as the game draws them](reference/hero_in_game.webp)
+
+How he was made, and how the next character can be:
+
+1. **Pictures:** twelve ideas in Higgsfield (12 credits). Numbers 1 to 6 are the fox from your mockups, 7 to 12 the white fox with wide ninja trousers.
+2. **Model:** the picked picture became a 3D model in one go (19.75 credits). It is kept untouched in [`art/hero/`](../art/hero/).
+3. **Our own script** ([`models/make/hero.py`](../prototypes/arena/models/make/hero.py)) turns it into a game character in about 15 seconds. It halves the triangles to 9,500, makes head and hands bigger, closes the hands round the guns, and gives him 25 bones. Higgsfield's skeleton (5 credits) was not needed, and would not have had the springy parts.
+4. **Colours:** every spot becomes one of eight colours from our palette, flat. Thin glowing lines and the eyes are marked, so Echo's can shine.
+5. **Movement:** all the moves from before work on him, because the new bones follow the old joints.
+
+**What makes his clothes look like cloth.** Real weave would only shimmer at the size he has on screen. So it is done the way anime does it:
+
+- Nothing shines. Light falls on him in two flat steps.
+- Folds are drawn on: dark wedges that hang from the belt and rise from the gathered calves and cuffs, each with a light edge.
+- The wide part of each trouser leg and sleeve has a bone of its own. It stays behind when he dashes, swings past when he stops, and fills with air when he is fast.
+- The two ends of the scarf are real cloth.
+
+The twelve ideas, for later outfits or a second player:
 
 ![Pictures 1 to 6, the fox from your mockups](reference/hero_concepts_1_to_6.webp)
 
 ![Pictures 7 to 12, the white fox with ninja trousers](reference/hero_concepts_7_to_12.webp)
 
-To judge one, shrink it until it is as big as Kit is on screen. The one you still recognise is the right one.
-
-If it ever has to be made by hand instead:
+If a character ever has to be made by hand instead:
 
 1. **Krita:** front, side, and back drawings, plus five expressions.
 2. **Blender:** model by hand with clean, even geometry. Big head, big ears, small body, and hands large enough to read.
@@ -286,7 +303,7 @@ Your three mockups use three different HUD styles. I suggest the octagon frames 
 
 ### AI-generated assets
 
-**Higgsfield** can take a character or a piece of the world from a picture to a model. Prices looked up on December 28, 2026, nothing generated yet:
+**Higgsfield** can take a character or a piece of the world from a picture to a model. Prices looked up on December 28, 2026. So far it made the hero's twelve pictures and his model, 31.75 credits in all:
 
 | Step | Credits |
 |---|---|
@@ -300,8 +317,8 @@ The way I'd use it:
 
 1. **Picture first.** Concepts in our colours, next to each other, until one is right. This is the cheapest step, so this is where to be picky.
 2. **Places:** keep our own sculpting, because it gives clean pieces that fit together. Use the generator for the paint on them, and for special pieces that are hard to describe, such as faces and creatures.
-3. **Characters and enemies:** picture, light model, skeleton. Then our own movement, timing and effects on top, because that is what makes them feel good.
-4. **One before many.** One character goes the whole way and moves in the game. I would start with Kit: always on screen, on two legs, which automatic skeletons usually handle best, and first on the list in [section 6](#6-what-still-separates-us-from-the-mockups). Eight pictures, one model and a skeleton come to about 33 credits, and about 20 more if the first model has to be done again. The colours we do ourselves, flat, from our palette. Only then the rest.
+3. **Characters and enemies:** picture, then light model, then our own bones, flat colours and folds. Then our own movement, timing and effects on top, because that is what makes them feel good.
+4. **One before many.** One character goes the whole way and moves in the game. That was Kit, and he is done: always on screen, and first on the list in [section 6](#6-what-still-separates-us-from-the-mockups). Twelve pictures and one model came to 31.75 credits. Bones, colours and cloth came from our own script. The next characters can go the same way.
 
 Two cautions:
 
@@ -314,7 +331,7 @@ Two cautions:
 
 In the order I'd close them:
 
-1. **The hero.** It now reads as the same character, but your mockup has a more expressive face, finer lines, and drawn detail on the poncho and guns. It needs a proper model by hand, with painted textures.
+1. **The hero.** Done for the game: he is now a real model with painted clothes. The look test still shows the old one.
 2. **Hand-drawn effects.** Muzzle flashes, impacts, and the dash streaks are simple shapes. The mockup's are drawn.
 3. **Beetle detail.** The shape is right. It needs painted panels and highlights.
 4. **A real run cycle.** The clip swings the legs with code. Proper animation will change how the whole game feels.

@@ -59,7 +59,9 @@ Press Tab. The game waits while you drag the sliders, and your numbers are kept.
 | `foe_aurelion.gd`, `aurelion_body.gd` | The final boss: how he fights, and his body |
 | `throne.gd`, `sections.gd` | His platform and the towers round it, and how the platform comes apart, drifts, falls and closes again |
 | `shots.gd` | All bullets |
-| `hero.gd` | Kit and Echo's body: every pose and swing, worked out in code |
+| `hero.gd` | Kit and Echo's body: every pose and swing, worked out in code, and the model's bones that follow it |
+| `models/hero.glb`, `models/hero.png`, `clothes.gdshader` | His model, his painted clothes, and how they catch light (or glow, on Echo) |
+| `models/make/hero.py` | Makes both from the raw model in `art/hero/`. Needs Blender's Python (`bpy`), numpy, numba, scipy and Pillow |
 | `rig.gd` | Shared body parts, and the enemies' bodies |
 | `fx.gd` | Slashes, shockwaves, sparks, blood, scars on the floor, enemies coming apart |
 | `sfx.gd`, `sounds/` | Who may make a sound, when and from where, and the sounds themselves |

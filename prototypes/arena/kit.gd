@@ -323,7 +323,7 @@ func _aim_meteor() -> void:
 
 # --- the super: up, a ball of power grows overhead while the world crawls, and down it goes
 
-func palms() -> Vector3: return (rig.limbs[1].global_transform * Vector3(0, .26, 0) + rig.limbs[3].global_transform * Vector3(0, .26, 0)) * .5
+func palms() -> Vector3: return (rig.hands[0].global_position + rig.hands[1].global_position) * .5
 
 func _start_nova() -> void:
 	b_nova = 0; A.pay_nova(); state = NOVA; st = 0; from = A.back_on(A.push_out(Vector3(pos.x, 0, pos.z), .4)); thrown = false; diving = false; slashing = false; missed = false; meteor = false; launched = null; safe = maxf(safe, 1.2)

@@ -18,41 +18,98 @@ var swing := ""; var swing_t := 9.0; var swing_len := .3; var tilt := 0.0; var r
 var empty: Array = [false, false]; var mood := "run"; var mood_k := 0.0; var firing := false; var _v := Vector3.ZERO; var _acc := Vector3.ZERO; var _ear := Vector3.ZERO; var _ear_v := Vector3.ZERO; var _time := 0.0
 var _chain: Array = [[], []]; var blade_glow: ShaderMaterial
 
+## The model: models/make/hero.py makes it. Its bones all hang loose; each one follows a joint of ours, so every move below works on it.
+const MODEL := preload("res://models/hero.glb"); const CLOTHES := preload("res://clothes.gdshader"); const PAINT := preload("res://models/hero.png")
+static var J: Dictionary = preload("res://models/hero_joints.json").data
+var skin: MeshInstance3D; var bones: Skeleton3D; var hands: Array[Node3D] = []; var puffs: Array[Node3D] = []; var _at: Array[Node3D] = []; var _fit: Array[Transform3D] = []; var _bone_of: Array[int] = []; var _loose: Array = []
+var _bind: Array[Basis] = []; var _long: Array[float] = []; var _root: Array[Vector3] = []   # upper arm, lower arm, thigh, shin (right, then left): how each lies in the model, how long it is; and where arms and legs start
+static func jp(k: String, s := 1.0) -> Vector3: var a: Array = J[k]; return Vector3(a[0] * s, a[1], a[2])
+static func _v3(a: Array) -> Vector3: return Vector3(a[0], a[1], a[2])
+
 func build(_kind: String) -> void:
-	rim = Color(.62, .80, 1.0) if not twin else Color(.46, .42, 1.0); rim_power = .50 if not twin else 1.7
+	rim = Color(.62, .80, 1.0) if not twin else Color(.46, .42, 1.0); rim_power = .42 if not twin else 1.7
 	var ink := Color(.05, .10, .20); var col := func(c: Color) -> ShaderMaterial: return mat(ink.lerp(c, .06) if twin else c)
-	var fur: ShaderMaterial = col.call(Color(.78, .75, .80)); var coat: ShaderMaterial = col.call(Color(.06, .42, .47)); var trim: ShaderMaterial = col.call(Color(.98, .56, .16)); var dark: ShaderMaterial = col.call(Color(.12, .13, .24)); var steel: ShaderMaterial = col.call(Color(.33, .38, .52)); var red := mat(Color(.95, .16, .20)) if not twin else mat(Color(.36, .26, 1.0), .75)
+	var trim: ShaderMaterial = col.call(Color(.98, .56, .16)); var dark: ShaderMaterial = col.call(Color(.12, .13, .24)); var steel: ShaderMaterial = col.call(Color(.33, .38, .52)); var red := mat(Color(.95, .16, .20)) if not twin else mat(Color(.36, .26, 1.0), .75)
 	var glow := mat(Color(.20, .85, 1.0) if not twin else Color(.55, .48, 1.0), 1.5); blade_glow = mat(Color(.80, .97, 1.0), 1.7)
-	body = joint(self, Vector3.ZERO); hip = joint(body, REST[0]); chest = joint(hip, Vector3(0, .10, 0)); head = joint(chest, Vector3(0, .47, -.01))
-	add(hip, lathe([[0, -.13], [.12, -.10], [.155, 0], [.13, .10], [0, .12]]), dark, Vector3.ZERO, Vector3.ZERO, Vector3(1, 1, .82)); add(hip, lathe([[.13, .04], [.165, .05], [.16, .10], [.12, .11]]), trim, Vector3.ZERO, Vector3.ZERO, Vector3(1, 1, .84))
-	add(chest, lathe([[0, -.02], [.125, 0], [.145, .10], [.205, .27], [.19, .36], [.09, .43], [0, .45]]), coat, Vector3.ZERO, Vector3.ZERO, Vector3(1, 1, .74)); add(chest, box(.05, .34, .04), trim, Vector3(0, .20, -.135), Vector3(-7, 0, 0))
-	for s: float in [-1.0, 1.0]: add(chest, lathe([[0, 0], [.10, .0], [.12, -.16], [.07, -.24], [0, -.24]], 8), coat, Vector3(.09 * s, .02, .10), Vector3(26, 0, 8 * s), Vector3(1, 1.25, .4))   # coat tails
-	add(chest, lathe([[0, -.06], [.11, -.04], [.125, .02], [.07, .09], [0, .10]], 10), trim, Vector3(.235, .34, 0), Vector3(0, 0, -28))   # one shoulder guard
-	add(chest, lathe([[.10, -.04], [.175, -.02], [.18, .05], [.11, .09]], 12), red, Vector3(0, .42, .0), Vector3(-8, 0, 0), Vector3(1, 1, .92))
-	add(head, lathe([[0, -.03], [.10, 0], [.185, .08], [.232, .20], [.215, .32], [.13, .415], [0, .44]], 16), fur, Vector3.ZERO, Vector3.ZERO, Vector3(1, 1, .98)); add(head, lathe([[0, -.05], [.105, 0], [.075, .10], [.03, .165], [0, .175]], 10), fur, Vector3(0, .125, -.17), Vector3(-84, 0, 0), Vector3(1, 1, .82)); add(head, ball(.032, 8), dark, Vector3(0, .15, -.34))
-	for s: float in [-1.0, 1.0]:
-		add(head, ball(.055, 8), dark if not twin else glow, Vector3(.105 * s, .215, -.185), Vector3(0, -24 * s, -26 * s), Vector3(1.25, .62, .5))
-		var ear := joint(head, Vector3(.115 * s, .36, .03)); ear.rotation = Vector3(.62, 0, -.30 * s); ears.append(ear)
-		add(ear, lathe([[0, -.04], [.085, 0], [.098, .14], [.055, .40], [0, .58]], 10), fur, Vector3.ZERO, Vector3.ZERO, Vector3(1, 1, .42)); add(ear, lathe([[0, .02], [.055, .06], [.06, .16], [.03, .36], [0, .46]], 8), trim, Vector3(0, 0, -.022), Vector3.ZERO, Vector3(1, 1, .42))
-	for q: Array in [[.0, .40, .10, 124.0, .40, 0.0], [.10, .33, .11, 136.0, .30, 10.0], [-.10, .33, .11, 136.0, .30, -10.0]]: add(head, lathe([[0, -.05], [.085, .02], [.075, .14], [0, q[4]]], 8), fur, Vector3(q[0], q[1], q[2]), Vector3(q[3], 0, q[5]), Vector3(1, 1, .55))   # fur swept down the neck
-	var soft := mat(ink.lerp(Color(.78, .75, .80), .06) if twin else Color(.78, .75, .80), 0.0, false); var tip := mat(ink.lerp(Color(.98, .56, .16), .06) if twin else Color(.98, .56, .16), 0.0, false)
-	var at: Node3D = hip; var where := Vector3(0, .02, .10)
-	for i in 4:   # a tail that lags behind
-		var t := joint(at, where); tail.append(t); at = t; where = Vector3(0, .15, 0); var a: float = [.045, .085, .115, .095][i]; var b: float = [.085, .115, .095, .0][i]; add(t, lathe([[0, -.03], [a, 0], [(a + b) * .52, .08], [b, .15], [0, .17 if i < 3 else .24]], 10), soft if i < 3 else tip)
-	# upper arm, lower arm, thigh, shin: right then left. Made one long unit tall, stretched to length
-	for s: float in [1.0, -1.0]:
-		limbs.append(_bone([[0, -.03], [.062, 0], [.068, .10], [.05, .25], [0, .27]], coat)); var low := _bone([[0, -.03], [.05, 0], [.055, .08], [.082, .15], [.072, .22], [0, .25]], dark); add(low, ball(.062, 8), fur, Vector3(0, .26, 0)); limbs.append(low)
-	for s: float in [1.0, -1.0]:
-		limbs.append(_bone([[0, -.05], [.092, 0], [.098, .12], [.068, .36], [0, .39]], dark)); var shin := _bone([[0, -.05], [.066, 0], [.085, .10], [.078, .24], [.09, .33], [0, .37]], fur); add(shin, lathe([[.075, .06], [.092, .07], [.094, .11], [.08, .12]], 10), trim); limbs.append(shin)
-		limbs.append(joint(body, Vector3.ZERO)); add(limbs[-1], lathe([[0, -.12], [.07, -.09], [.085, .02], [.066, .14], [0, .19]], 10), dark, Vector3(0, .0, -.03), Vector3(-90, 0, 0), Vector3(1, 1, .72))
-	for i in 2:
-		guns.append(joint(body, Vector3.ZERO)); carries.append("")
-	_metal = [steel, dark, glow, trim]; for i in 2: arm(i, "spark")
+	body = joint(self, Vector3.ZERO); hip = joint(body, jp("hip")); chest = joint(hip, jp("chest") - jp("hip")); head = joint(chest, jp("head") - jp("chest"))
+	for i in 2: ears.append(joint(head, _v3(J.ear[i]) - jp("head")))
+	for i in 4: tail.append(joint(hip if i == 0 else tail[-1], _v3(J.tail[i]) - (jp("hip") if i == 0 else _v3(J.tail[i - 1]))))
+	for i in 10: limbs.append(joint(body, Vector3.ZERO))   # upper and lower arm, right then left; thigh, shin and foot, right then left
+	for i in 2: hands.append(joint(body, Vector3.ZERO))
+	for i in 4: puffs.append(joint(body, Vector3.ZERO)); _loose.append([Vector3.ZERO, Vector3.ZERO, Vector3.INF])   # trouser legs, then sleeves: [how far off, how fast, where it was]
+	_dress(steel, dark, glow, trim)
 	sword = joint(body, Vector3.ZERO); add(sword, box(.045, .045, .26), dark, Vector3(0, 0, .02)); add(sword, box(.05, .17, .05), trim, Vector3(0, 0, -.12)); add(sword, lathe([[0, 0], [.055, .02], [.062, .72], [.045, 1.02], [0, 1.24]], 4, true), blade_glow, Vector3(0, 0, -.14), Vector3(-90, 0, 0), Vector3(.30, 1, 1)); sword.visible = false
 	scarf = MeshInstance3D.new(); scarf.mesh = ImmediateMesh.new(); scarf.material_override = red; scarf.top_level = true; add_child(scarf)
 	for c in 2: for i in 9: _chain[c].append([Vector3.ZERO, Vector3.ZERO])
 
-func _bone(p: Array, m: ShaderMaterial) -> Node3D: var j := joint(body, Vector3.ZERO); add(j, lathe(p, 10), m); return j
+func _dress(steel: ShaderMaterial, dark: ShaderMaterial, glow: ShaderMaterial, trim: ShaderMaterial) -> void:
+	var m := ShaderMaterial.new(); m.shader = CLOTHES; m.set_shader_parameter("clothes", PAINT); m.set_shader_parameter("rim", rim); m.set_shader_parameter("rim_power", rim_power); m.set_shader_parameter("dusk", 1.0 if twin else 0.0)
+	var o := ShaderMaterial.new(); o.shader = LINE; o.set_shader_parameter("color", Color(.05, .04, .11)); o.set_shader_parameter("width", .011); m.next_pass = o; mats["clothes"] = m
+	var whole: Node = MODEL.instantiate(); bones = whole.find_children("*", "Skeleton3D", true, false)[0]; skin = whole.find_children("*", "MeshInstance3D", true, false)[0]
+	bones.get_parent().remove_child(bones); bones.owner = null; body.add_child(bones); bones.transform = Transform3D.IDENTITY; skin.material_override = m; skin.custom_aabb = AABB(Vector3(-1.6, -.6, -1.6), Vector3(3.2, 3.6, 3.2)); parts.append(skin); whole.free()
+	# stand exactly as the model stands, and note how each bone sits on its joint
+	for i in 2:
+		var s := 1.0 - 2.0 * i; var q: Array = [jp("arm", s), jp("elbow", s), jp("hand", s), jp("leg", s), jp("knee", s), jp("ankle", s)]
+		for k in [0, 1, 3, 4]: _bind.append(_along((q[k + 1] - q[k]).normalized())); _long.append(q[k].distance_to(q[k + 1]))
+		_root.append(q[0] - jp("chest")); _root.append(q[3] - jp("hip")); _reach(i, 0, Basis(), q[0], q[1], q[2]); _reach(i, 1, Basis(), q[3], q[4], q[5])
+		limbs[6 + i * 3].transform = Transform3D(Basis(), q[5]); hands[i].transform = Transform3D(limbs[i * 2 + 1].basis, q[2])
+	for i in 4: puffs[i].transform = _hang(i)
+	_at = [hip, chest, head, ears[0], ears[1], tail[0], tail[1], tail[2], tail[3], limbs[0], limbs[1], hands[0], limbs[2], limbs[3], hands[1], limbs[4], limbs[5], limbs[6], limbs[7], limbs[8], limbs[9], puffs[0], puffs[1], puffs[2], puffs[3]]
+	for i in _at.size(): _bone_of.append(bones.find_bone(J.bones[i])); _fit.append(_in_body(_at[i]).affine_inverse() * bones.get_bone_global_rest(_bone_of[i]))
+	for i in 2: guns.append(joint(body, Vector3.ZERO)); carries.append("")
+	_metal = [steel, dark, glow, trim]; for i in 2: arm(i, "spark")
+
+func _in_body(n: Node3D) -> Transform3D:
+	var t := n.transform; var p: Node3D = n.get_parent()
+	while p != body: t = p.transform * t; p = p.get_parent()
+	return t
+
+static func _along(y: Vector3) -> Basis: var x := y.cross(Vector3.BACK).normalized(); return Basis(x, y, x.cross(y))
+## Turn a bone the shortest way from how it lies in the model to y, as seen from the part it hangs on. So sleeves never wring.
+static func _turn(on: Basis, lies: Basis, y: Vector3) -> Basis: return on * Basis(Quaternion(lies.y, (on.transposed() * y).normalized())) * lies
+
+## An arm (0) or a leg (1), from a over the elbow or knee to b.
+func _reach(i: int, leg: int, on: Basis, a: Vector3, m: Vector3, b: Vector3) -> void:
+	var q := i * 4 + leg * 2; var n := i * 2 if leg == 0 else 4 + i * 3; limbs[n].transform = Transform3D(_turn(on, _bind[q], (m - a).normalized()), a)
+	limbs[n + 1].transform = Transform3D(_turn(limbs[n].basis * _bind[q].transposed(), _bind[q + 1], (b - m).normalized()), m)
+
+## The closed hand: thumb side towards up, knuckles towards out. The forearm turns half of the way with it.
+func _grip(i: int, at: Vector3, up: Vector3, out: Vector3) -> void:
+	var s := 1.0 - 2.0 * i; var low := limbs[i * 2 + 1]; var lies := _bind[i * 4 + 1]; var th := up.normalized(); out = out - th * out.dot(th); if out.length() < .1: out = low.basis.y - th * low.basis.y.dot(th)
+	out = out.normalized(); var t0 := Vector3(0, 0, -1); var d0 := lies.y; d0 = (d0 - t0 * d0.dot(t0)).normalized()
+	var b := Basis(th, out, th.cross(out)) * Basis(t0, d0, t0.cross(d0)).transposed() * lies; hands[i].transform = Transform3D(b, at)
+	var y := low.basis.y; var from := low.basis.x; var to := b.x - y * b.x.dot(y); if to.length() > .2: low.basis = Basis(y, from.signed_angle_to(to.normalized(), y) * .5) * low.basis
+
+## Where a trouser leg or a sleeve would hang if cloth had no weight.
+func _hang(i: int) -> Transform3D:
+	if i > 1: var low := limbs[(i - 2) * 2 + 1]; return Transform3D(low.basis, low.position + low.basis.y * .075)
+	var a := limbs[4 + i * 3]; var b := limbs[5 + i * 3]; return Transform3D(Basis(a.basis.get_rotation_quaternion().slerp((b.basis * _bind[i * 4 + 3].transposed() * _bind[i * 4 + 2]).get_rotation_quaternion(), .5)), b.position)
+
+## Cloth is late: it stays behind when he goes, swings past when he stops, and fills with air when he is fast.
+func _billow(dt: float, sp: float) -> void:
+	var g := body.global_transform; var air := 1.0 + clampf(sp / 14.0, 0, 1) * .10
+	for i in 4:
+		var t := _hang(i); var q: Array = _loose[i]; var w := g * t.origin; var most := .085 if i < 2 else .045
+		if q[2] == Vector3.INF or w.distance_to(q[2]) > 3.0: q[0] = Vector3.ZERO; q[1] = Vector3.ZERO; q[2] = w
+		q[0] = (q[0] - (w - q[2]) * .42).limit_length(most); q[2] = w; q[1] += (-q[0] * 520.0 - q[1] * 17.0) * dt; q[0] = (q[0] + q[1] * dt).limit_length(most)
+		puffs[i].transform = Transform3D(t.basis.scaled_local(Vector3(air, 1, air)), t.origin + g.basis.inverse() * q[0])
+
+## His body as a still shape in the pose of this moment: corners and which way they face, seen from him.
+func frozen() -> Array:
+	var a := skin.mesh.surface_get_arrays(0); var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var ns: PackedVector3Array = a[Mesh.ARRAY_NORMAL]; var bs: PackedInt32Array = a[Mesh.ARRAY_BONES]; var ws: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+	var m: Array[Transform3D] = []; var s := skin.skin; var on := body.transform
+	for i in s.get_bind_count(): var b := s.get_bind_bone(i); m.append(on * bones.get_bone_global_pose(b if b >= 0 else bones.find_bone(s.get_bind_name(i))) * s.get_bind_pose(i))
+	var v := PackedVector3Array(); var n := PackedVector3Array()
+	for i in vs.size():
+		var p := Vector3.ZERO; var q := Vector3.ZERO
+		for k in 4:
+			var w := ws[i * 4 + k]; if w > .01: var t := m[bs[i * 4 + k]]; p += t * vs[i] * w; q += t.basis * ns[i] * w
+		v.append(p); n.append(q.normalized())
+	var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]; var out := [PackedVector3Array(), PackedVector3Array()]; for i in ix: out[0].append(v[i]); out[1].append(n[i])
+	return out
+
+func _pose_bones() -> void:
+	for i in _at.size(): bones.set_bone_pose(_bone_of[i], _in_body(_at[i]) * _fit[i])
 
 func kick(which: int) -> void: recoil[which % 2] = 1.0
 func muzzle(which: int) -> Vector3: return guns[which % 2].global_transform * Vector3(0, .07, -float(Armory.BARREL[carries[which % 2]]))
@@ -91,7 +148,7 @@ func arm(i: int, id: String) -> void:
 		_:
 			add(g, box(.062, .10, .30), steel, Vector3(0, .055, -.13)); add(g, box(.072, .035, .24), dark, Vector3(0, .115, -.13)); add(g, box(.076, .02, .20), glow, Vector3(0, .078, -.13)); add(g, lathe([[0, 0], [.028, 0], [.024, .07], [0, .07]], 8), steel, Vector3(0, .07, -.28), fwd)
 
-func sword_hand() -> Vector3: return limbs[1].global_transform * Vector3(0, .26, 0)
+func sword_hand() -> Vector3: return hands[0].global_position
 func strike(name_: String, sec := .30, d := Vector3.ZERO) -> void: swing = name_; swing_t = 0; swing_len = sec; tilt = tilt_of(name_, d if d != Vector3.ZERO else -global_basis.z)
 func swinging() -> bool: return swing != "" and swing_t < swing_len
 ## Where the blade is, t seconds into a swing: 0 at the start, 1 when it has come all the way round.
@@ -119,7 +176,7 @@ func animate(dt: float, vel: Vector3, spin := 0.0) -> void:
 		"slam": _to([Vector3(0, .90, 0), Vector3(-.2, 0, 0), Vector3(.25, 0, 0), Vector3(.1, 0, 0), Vector3(.12, 1.72, .12), Vector3(-.10, 1.66, .10), Vector3(.14, .40, .34), Vector3(-.14, .52, -.20)], 30)
 		"land": _to([Vector3(0, .42, -.10), Vector3(-.62, .25, 0), Vector3(-.30, 0, 0), Vector3(.55, 0, 0), Vector3(.30, .42, -.62), Vector3(-.58, .80, .42), Vector3(.24, .05, .46), Vector3(-.20, .05, -.36)], 40)
 		"air": _to([Vector3(0, .82, 0), Vector3(-.3, 0, 0), want[CHEST], want[HEAD], want[HR], want[HL], Vector3(.14, .30, .42), Vector3(-.16, .50, -.24)], 26)
-		"nova": _to([Vector3(0, .90, .04), Vector3(.22, 0, 0), Vector3(.34, 0, 0), Vector3(.18, 0, 0), Vector3(.25, 1.76, -.02), Vector3(-.25, 1.76, -.02), Vector3(.15, .50, -.30), Vector3(-.13, .20, .34)], 26)
+		"nova": _to([Vector3(0, .90, .04), Vector3(.22, 0, 0), Vector3(.34, 0, 0), Vector3(.18, 0, 0), Vector3(.44, 1.72, .02), Vector3(-.44, 1.72, .02), Vector3(.15, .50, -.30), Vector3(-.13, .20, .34)], 26)
 		"hurl": _to([Vector3(0, .92, .10), Vector3(-.55, 0, 0), Vector3(-.80, 0, 0), Vector3(.75, 0, 0), Vector3(.17, .66, -.62), Vector3(-.17, .66, -.62), Vector3(.14, .46, .52), Vector3(-.16, .66, .40)], 44)
 		"draw": _to([Vector3(0, .50, .10), Vector3(-.30, -.7, 0), Vector3(-.42, -.45, 0), Vector3(.45, .9, 0), Vector3(-.26, .74, .14), Vector3(-.34, .72, .24), Vector3(.26, .05, -.42), Vector3(-.22, .05, .50)], 26)
 	var on := swinging(); var hand := Basis()
@@ -130,16 +187,20 @@ func animate(dt: float, vel: Vector3, spin := 0.0) -> void:
 	hip.position = now[HIP]; hip.rotation = now[HIPR] + _lean * .5; chest.rotation = now[CHEST] + _lean * .5; head.rotation = now[HEAD]
 	var up := hip.transform * chest.transform
 	for i in 2:
-		var s := 1.0 - 2.0 * i; var a := up * Vector3(.205 * s, .335, 0); var r := _bend(a, now[HR + i], .25, .26, Vector3(.7 * s, -1, .55)); _lay(limbs[i * 2], a, r[0]); _lay(limbs[i * 2 + 1], r[0], r[1])
+		var s := 1.0 - 2.0 * i; var a := up * _root[i * 2]; var r := _bend(a, now[HR + i], _long[i * 4], _long[i * 4 + 1], Vector3(.7 * s, -1, .55)); _reach(i, 0, up.basis, a, r[0], r[1])
 		var g := guns[i]; var kick_ := pow(recoil[i], 1.6); g.position = r[1]; g.rotation = Vector3(lerpf(-.55, 0, aim_k) + kick_ * .75, 0, 0) if not on else Vector3(-.4, 0, 0); g.visible = not (on and i == 0) and not mood in ["draw", "nova", "hurl"]; if loose[i]: loose[i].visible = not empty[i]; loose[i].rotation.y = _time * 5.0
-		var b := hip.transform * Vector3(.085 * s, -.04, 0); var f: Array = _bend(b, now[FR + i], .37, .36, Vector3(.18 * s, .1, -1)); var foot := limbs[4 + i * 3 + 2]; _lay(limbs[4 + i * 3], b, f[0]); _lay(limbs[4 + i * 3 + 1], f[0], f[1]); foot.position = f[1]; foot.rotation = Vector3(-clampf((now[FR + i].y - .05) * 2.2, 0, 1.1) * (1.0 if now[FR + i].z > -.1 else -.3), hip.rotation.y * .6, 0)
+		if on and i == 0: _grip(0, r[1], -hand.z, r[1] - r[0])
+		elif g.visible: _grip(i, r[1], g.basis.y, -g.basis.z)
+		else: hands[i].transform = Transform3D(limbs[i * 2 + 1].basis, r[1])
+		var foot := limbs[6 + i * 3]; foot.rotation = Vector3(-clampf((now[FR + i].y - .05) * 2.2, 0, 1.1) * (1.0 if now[FR + i].z > -.1 else -.3), hip.rotation.y * .6, 0)
+		var b := hip.transform * _root[i * 2 + 1]; var heel := foot.basis * Vector3(0, float(J.ankle[1]) - .05, 0); var f: Array = _bend(b, now[FR + i] + heel, _long[i * 4 + 2], _long[i * 4 + 3], Vector3(.18 * s, .1, -1)); _reach(i, 1, hip.basis, b, f[0], f[1]); foot.position = f[1]
 	sword.visible = on or mood == "slam" or mood == "draw"
-	if sword.visible: sword.position = limbs[1].transform * Vector3(0, .26, 0); sword.basis = hand if on else Basis.from_euler(Vector3(1.9, 0, 0)) if mood == "slam" else Basis.from_euler(Vector3(.25, PI - .5, 0)); sword.scale = Vector3.ONE * minf(1, .4 + swing_t * 14) if on else Vector3.ONE
+	if sword.visible: sword.position = hands[0].position; sword.basis = hand if on else Basis.from_euler(Vector3(1.9, 0, 0)) if mood == "slam" else Basis.from_euler(Vector3(.25, PI - .5, 0)); sword.scale = Vector3.ONE * minf(1, .4 + swing_t * 14) if on else Vector3.ONE
 	_ear_v += (-_ear * 260 - _ear_v * 13 + Vector3(acc.z, 0, -acc.x).limit_length(60) * -1.6) * dt; _ear = (_ear + _ear_v * dt).limit_length(.7)
-	for i in 2: ears[i].rotation = Vector3(.62 + go * .38, 0, -.30 * (1.0 if i == 1 else -1.0)) + Vector3(-_ear.x, 0, _ear.z)
+	for i in 2: ears[i].rotation = Vector3(.10 + go * .42 - _ear.x, 0, _ear.z)
 	_wag = lerpf(_wag, clampf(angle_difference(_yaw, global_rotation.y) / maxf(dt, .001) * .06, -.6, .6), 1 - exp(-dt * 12)); _yaw = global_rotation.y
-	for i in 4: var k := .5 + i * .3; tail[i].rotation = Vector3((2.05 - go * .45 if i == 0 else -.20) + sin(_time * 3.0 - i * .8) * .07 + sin(_walk * 2 - i * .9) * .12 * go - _ear.x * .35 * k, 0, _wag * k + cos(_walk - i * .8) * .16 * go + sin(_time * 2.1 - i * .7) * .06)
-	_cloth(dt)
+	for i in 4: var k := .5 + i * .3; tail[i].rotation = Vector3((-go * .30 if i == 0 else 0.0) + sin(_time * 3.0 - i * .8) * .07 + sin(_walk * 2 - i * .9) * .12 * go - _ear.x * .35 * k, 0, _wag * k + cos(_walk - i * .8) * .16 * go + sin(_time * 2.1 - i * .7) * .06)
+	_billow(dt, sp); _pose_bones(); _cloth(dt)
 
 func _to(p: Array, k: float) -> void:
 	for i in p.size(): want[i] = p[i]
@@ -174,13 +235,9 @@ func _bend(a: Vector3, t: Vector3, l1: float, l2: float, pole: Vector3) -> Array
 	var d := t - a; var l := clampf(d.length(), .06, l1 + l2 - .004); var n := d.normalized() if d.length() > .001 else Vector3.DOWN; var x := (l1 * l1 - l2 * l2 + l * l) / (2 * l); var h := sqrt(maxf(0, l1 * l1 - x * x)); var p := pole - n * pole.dot(n)
 	return [a + n * x + (p.normalized() if p.length() > .001 else Vector3.RIGHT) * h, a + n * l]
 
-func _lay(n: Node3D, a: Vector3, b: Vector3) -> void:
-	var y := (b - a).normalized(); var x := y.cross(Vector3.BACK); if x.length() < .05: x = y.cross(Vector3.RIGHT)
-	x = x.normalized(); n.transform = Transform3D(Basis(x, y, x.cross(y)), a)
-
 ## Two long scarf ends: points that lag behind, held a fixed distance apart.
 func _cloth(dt: float) -> void:
-	var root := chest.global_transform * Vector3(0, .42, .14); var back := global_basis.z; var m: ImmediateMesh = scarf.mesh; m.clear_surfaces(); scarf.global_transform = Transform3D.IDENTITY
+	var root := chest.global_transform * Vector3(0, .44, .115); var back := global_basis.z; var m: ImmediateMesh = scarf.mesh; m.clear_surfaces(); scarf.global_transform = Transform3D.IDENTITY
 	if not is_visible_in_tree(): return
 	for c in 2:
 		var ch: Array = _chain[c]; var gap := .125 - c * .02; var off := global_basis.x * (.05 - .10 * c)

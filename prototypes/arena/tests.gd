@@ -43,7 +43,7 @@ func _ready() -> void:
 	var t0 := Time.get_ticks_msec()
 	# parts can run side by side: -- moves, -- moves _air_and_slams _shared, or -- play dance
 	var a := OS.get_cmdline_user_args()
-	if a.is_empty() or a[0] == "moves": for part: String in a.slice(1) if a.size() > 1 else ["_moving", "_volt", "_tide", "_bloom", "_burst", "_swift", "_twin", "_fused", "_guns", "_armory", "_hands", "_hands2", "_finds", "_blade", "_combos", "_flow", "_air_and_slams", "_styles", "_echo", "_nova", "_shared", "_foes", "_cards", "_rides", "_levels", "_stones", "_purse", "_home", "_run", "_music", "_sound", "_guards", "_bramble", "_kasa", "_tatsu", "_flask", "_slow", "_fields", "_isle", "_quick", "_nofall", "_room", "_flights", "_pop", "_mole", "_reed", "_bell", "_kite", "_five", "_jelly", "_hound", "_fist", "_prism", "_late", "_who", "_tempest", "_enraged", "_vesper", "_mines", "_storm", "_king", "_crown", "_apart"]: await call(part)
+	if a.is_empty() or a[0] == "moves": for part: String in a.slice(1) if a.size() > 1 else ["_moving", "_volt", "_tide", "_bloom", "_burst", "_swift", "_twin", "_fused", "_guns", "_armory", "_hands", "_hands2", "_finds", "_blade", "_combos", "_flow", "_air_and_slams", "_styles", "_echo", "_nova", "_shared", "_foes", "_cards", "_rides", "_levels", "_stones", "_purse", "_home", "_run", "_music", "_sound", "_guards", "_bramble", "_kasa", "_tatsu", "_flask", "_slow", "_fields", "_isle", "_quick", "_hero", "_nofall", "_room", "_flights", "_pop", "_mole", "_reed", "_bell", "_kite", "_five", "_jelly", "_hound", "_fist", "_prism", "_late", "_who", "_tempest", "_enraged", "_vesper", "_mines", "_storm", "_king", "_crown", "_apart"]: await call(part)
 	if a.is_empty() or a[0] == "play": await _soak([a[1]] if a.size() > 1 else ["cross", "dance", "bounce", "thread", "encore", "tag"])
 	if a.is_empty() or a[0] == "journey": await _journey(int(a[1]) if a.size() > 1 else 1)
 	OS.remove_logger(errors); check("no script errors", errors.n == 0, "%d, first: %s" % [errors.n, errors.first])
@@ -735,6 +735,31 @@ func _keeping_up() -> void:
 	fresh(); A.kit.safe = 0; f = foe("mite", 5.2, 0, false); f.live = true; f.wait = 0; until(func() -> bool: return f.leaping, 2.0); until(func() -> bool: return f.state == f.STRIKE, 2.0, {"move": Vector3.BACK}); until(func() -> bool: return not f.leaping, 1.0, {"move": Vector3.FORWARD}); check("  turn round, and it lands beside you", A.kit.safe <= 0, A.kit.pos.distance_to(f.pos))
 	fresh(); f = foe("beetle", 6.0, 0, false); A.kit.vel = Vector3(0, 0, 9); var a: Vector3 = f.ahead(.5); check("they aim ahead of you", absf(a.z - A.kit.pos.z - 4.5 * T.v.lead) < .05, a.z); A.kit.vel = Vector3.ZERO; check("  and straight at you if you stand still", f.ahead(.5).distance_to(A.kit.pos) < .01)
 	f = foe("mite", 3.0, 0, false); f.leaping = true; f.state = f.WARN; f.stun(.3); check("a blow stops the leap", not f.leaping)
+
+## The hero: a model with bones, moved by the same joints as ever.
+func _hero() -> void:
+	print("The hero"); fresh(); var Hero: GDScript = load("res://hero.gd"); var h: Node3D = Hero.new(); A.add_child(h); h.build("kit"); var worst := 0.0
+	for i in h._at.size(): worst = maxf(worst, (h._in_body(h._at[i]) * h._fit[i]).origin.distance_to(h.bones.get_bone_global_rest(h._bone_of[i]).origin))
+	check("every bone has a joint", h._at.size() == h.bones.get_bone_count() and h._bone_of.min() >= 0, h.bones.get_bone_count()); check("  and nothing is bent when he stands as he was made", worst < .001, worst)
+	h.firing = true; for i in 40: h.animate(1.0 / 60, Vector3.ZERO)
+	worst = 0.0; for i in 2: worst = maxf(worst, h.hands[i].position.distance_to(h.guns[i].position))
+	check("his hands are where the guns are", worst < .03, worst); check("  thumb up, knuckles forward", (h.hands[0].basis * h._bind[1].transposed() * Vector3.FORWARD).dot(h.guns[0].basis.y) > .95)
+	worst = 0.0; var well := true
+	for m: String in ["run", "dash", "leap", "zip", "fall", "slam", "land", "air", "nova", "hurl", "draw"]:
+		for vel: Vector3 in [Vector3.ZERO, Vector3(0, 0, -10), Vector3(9, 0, 3), Vector3(0, 0, 9)]:
+			h.mood = m; h.mood_k = .5; for i in 14: h.animate(1.0 / 60, vel)
+			for i in h._at.size(): var t: Transform3D = h.bones.get_bone_pose(i); well = well and t.is_finite() and absf(t.basis.determinant() - 1.0) < .35; worst = maxf(worst, (h._in_body(h._at[i]).origin - h.hip.position).length())
+	check("no pose pulls him apart", well and worst < 1.7, worst)
+	h.mood = "run"; h.firing = false; for i in 60: h.animate(1.0 / 60, Vector3.ZERO)
+	var calm: float = maxf(h._loose[0][0].length(), h._loose[1][0].length()); for i in 4: h.position.x += .4; h.animate(1.0 / 60, Vector3(24, 0, 0))
+	var late: Vector3 = h._loose[0][0]; check("his trousers stay behind when he dashes off", late.x < -.03 and calm < .01, [calm, late.x]); for i in 70: h.animate(1.0 / 60, Vector3.ZERO)
+	check("  and hang still again after", h._loose[0][0].length() < .01, h._loose[0][0].length())
+	A.fx.ghost(h); var g: Array = A.fx.ghosts.filter(func(q: Array) -> bool: return q.size() > 4 and q[4].visible)[0]; var was: Transform3D = g[4].get_bone_global_pose(h._bone_of[2]); h.mood = "land"; for i in 30: h.animate(1.0 / 60, Vector3.ZERO)
+	check("an afterimage keeps the pose it was left in", g[4].get_bone_global_pose(h._bone_of[2]).is_equal_approx(was) and not h.bones.get_bone_global_pose(h._bone_of[2]).is_equal_approx(was)); A.fx.step(9.0, Vector3.ZERO); check("  and is gone soon after", not g[4].visible)
+	var still: Array = h.frozen(); var lo := 9.0; var hi := -9.0; for p: Vector3 in still[0]: lo = minf(lo, p.y); hi = maxf(hi, p.y)
+	check("a still copy of him crouches as he does", still[0].size() == still[1].size() and lo > -.12 and hi > 1.0 and hi < 1.75, [lo, hi])
+	h.flash(1.0, Color.WHITE); h.animate(1.0 / 60, Vector3.ZERO); check("a hit flashes him, clothes and all", h.mats["clothes"].get_shader_parameter("flash") > .5)
+	check("Echo wears the same clothes in the dark", A.echo.rig.skin.mesh == h.skin.mesh and A.echo.rig.mats["clothes"].get_shader_parameter("dusk") == 1.0 and h.mats["clothes"].get_shader_parameter("dusk") == 0.0); h.free()
 
 func _isle() -> void:
 	print("The test island"); fresh(); var W = A.world; var I = W.Isle

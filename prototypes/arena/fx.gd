@@ -136,9 +136,20 @@ func ghost(rig: Node3D, c := CYAN, life := .22) -> void:
 	var k := 0; var kids: Array = g[0].get_children()
 	for p: MeshInstance3D in rig.parts:
 		if k >= kids.size(): break
-		if p.is_visible_in_tree(): var n: MeshInstance3D = kids[k]; n.mesh = p.mesh; n.global_transform = p.global_transform; n.visible = true; k += 1
+		if p.is_visible_in_tree() and p.skin == null: var n: MeshInstance3D = kids[k]; n.mesh = p.mesh; n.global_transform = p.global_transform; n.visible = true; k += 1
 	for i in range(k, kids.size()): kids[i].visible = false
+	_still(g, rig)
 	g[0].visible = true; g[1].set_shader_parameter("tint", c); g[1].set_shader_parameter("k", 1.0); g[2] = 0.0; g[3] = life
+
+## The body itself has bones: each afterimage keeps a set of its own, which stays as it was.
+func _still(g: Array, rig: Node3D) -> void:
+	var has: bool = "bones" in rig and rig.bones != null
+	if g.size() < 5:
+		if not has: return
+		var b := Skeleton3D.new(); for i in rig.bones.get_bone_count(): b.add_bone(rig.bones.get_bone_name(i)); b.set_bone_rest(i, rig.bones.get_bone_rest(i))
+		var n := MeshInstance3D.new(); n.mesh = rig.skin.mesh; n.skin = rig.skin.skin; n.material_override = g[1]; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.custom_aabb = rig.skin.custom_aabb; b.add_child(n); add_child(b); n.skeleton = NodePath(".."); g.append(b)
+	g[4].visible = has
+	if has: g[4].global_transform = rig.bones.global_transform; for i in rig.bones.get_bone_count(): g[4].set_bone_pose(i, rig.bones.get_bone_pose(i))
 
 ## The enemy comes apart. With a cut direction it falls in two along the blade; without one it is blown away whole.
 func wreck(rig: Node3D, dir: Vector3, cut := Vector3.ZERO, hot := CYAN) -> void:
@@ -171,7 +182,7 @@ func step(dt: float, home: Vector3) -> void:
 		else: a[1].set_shader_parameter("t", a[2] / a[3])
 		i -= 1
 	for g: Array in ghosts:
-		if g[2] < g[3]: g[2] += dt; g[1].set_shader_parameter("k", 1.0 - g[2] / g[3]); if g[2] >= g[3]: g[0].visible = false
+		if g[2] < g[3]: g[2] += dt; g[1].set_shader_parameter("k", 1.0 - g[2] / g[3]); if g[2] >= g[3]: g[0].visible = false; if g.size() > 4: g[4].visible = false
 	for l: Array in lamps:
 		if l[1] > 0: l[1] -= dt; l[0].light_energy = l[3] * maxf(0, l[1] / l[2]); if l[1] <= 0: l[0].visible = false
 	i = wrecks.size() - 1
@@ -230,6 +241,6 @@ func _streak(mm: MultiMesh, n: int, p: Vector3, v: Vector3, w: float, l: float, 
 func clear() -> void:
 	for a: Array in live: a[0].queue_free()
 	for w: Array in wrecks: for q: Array in w[0]: q[0].queue_free()
-	for g: Array in ghosts: g[2] = 9.0; g[0].visible = false
+	for g: Array in ghosts: g[2] = 9.0; g[0].visible = false; if g.size() > 4: g[4].visible = false
 	for l: Array in lamps: l[1] = 0.0; l[0].visible = false
 	live.clear(); bits.clear(); gems.clear(); wrecks.clear(); soon.clear(); _dry()

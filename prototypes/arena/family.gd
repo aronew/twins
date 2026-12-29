@@ -204,6 +204,7 @@ func _bake() -> void:
 		var v := PackedVector3Array(); var nn := PackedVector3Array(); var inv: Transform3D = rig.global_transform.affine_inverse()
 		for p: MeshInstance3D in rig.parts:
 			if not p.mesh or not p.is_visible_in_tree(): continue
+			if p == rig.skin: var still: Array = rig.frozen(); v.append_array(still[0]); nn.append_array(still[1]); continue
 			var t: Transform3D = inv * p.global_transform
 			for s in p.mesh.get_surface_count():
 				var a: Array = p.mesh.surface_get_arrays(s); var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var ns: PackedVector3Array = a[Mesh.ARRAY_NORMAL]; var ix: Variant = a[Mesh.ARRAY_INDEX]
