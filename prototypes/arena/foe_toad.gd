@@ -57,7 +57,8 @@ func die(dir: Vector3, how: String, who := "kit") -> void:
 func show_body(dt: float) -> void:
 	super(dt); if gone or waiting(): return
 	var w := clampf(st / maxf(wait_for, .01), 0, 1) if state == WARN else 0.0; recoil = move_toward(recoil, 0, dt * 4.0); var air := sin(clampf(1.0 - hopping / LEAP, 0, 1) * PI) if hopping > 0 else 0.0
-	rig.cap.scale = Vector3.ONE * (1.0 + .75 * w * w + .06 * sin(A.clock * (3.0 if state != WARN else 30.0))); rig.bite.rotation.x = .28 - recoil * .55 + w * .35 + (.10 * sin(A.clock * 9.0) if filling else 0.0); rig.head.rotation.x -= w * .25
+	rig.cap.scale = Vector3.ONE * (1.0 + .75 * w * w + .06 * sin(A.clock * (3.0 if state != WARN else 30.0))); rig.bite.rotation.x = .28 - recoil * .55 + w * .35 + (.10 * sin(A.clock * 9.0) if filling else 0.0); rig.head.rotation.x += w * .16; rig.cap.position.y = .60 - .10 * w * w
 	for i in rig.cargo.size(): rig.cargo[i].visible = i < stock
 	for l: Node3D in rig.springs: l.rotation.x = air * 1.15
 	rig.body.position.y -= .10 if filling else 0.0; rig.body.rotation.x += -air * .30
+	for l: Node3D in rig.springs: l.position.y = .42; var low: Transform3D = rig.body.transform * l.transform; l.position.y += maxf(0, .02 - minf((low * Vector3(0, -.40, -.30)).y, (low * Vector3(0, -.40, .24)).y))   # it crouches: its hind feet stay on the ground

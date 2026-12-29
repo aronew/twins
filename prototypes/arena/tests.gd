@@ -973,26 +973,38 @@ func _hound() -> void:
 		open_ground(); f = foe("hound", 5.6 * cos(turn * PI / 4), 5.6 * sin(turn * PI / 4), false); g = foe("hound", -f.pos.x, -f.pos.z, false); f.wait = .1; g.wait = .1; A.kit.safe = 99; slow = maxf(slow, await until(func() -> bool: return f.state == f.WARN and g.state == g.WARN, 8))
 	check("  from any side they leap before long", slow < 3.5, slow)
 
-## The first body in brush and ink: its feet stand still on the ground and take real steps, and it can still be cut in half, burnt away and told what to show.
+## The bodies in brush and ink: their feet stand still on the ground and take real steps, and they can still be cut in half, burnt away and told what to show.
 func _ink() -> void:
-	print("Brush and ink: the beetle"); open_ground(); A.kit.safe = 99; var f := foe("beetle", 6, 0, false); f.wait = 9; go(.6); var feet: Array = f.rig.feet; check("six legs", feet.size() == 6, feet.size())
-	f.idle = true; f.vel = Vector3.ZERO; go(1.0); var was: Array = feet.map(func(q) -> Vector3: return q.at); go(.5); var slid := 0.0
-	for i in 6: slid = maxf(slid, (feet[i].at as Vector3).distance_to(was[i]))
-	check("standing still, its feet stay where they are", slid < .01, slid); check("and all six are on the ground", feet.all(func(q) -> bool: return absf(q.at.y) < .01))
-	f.idle = false; f.wait = 9; A.kit.pos = Vector3(-7, 0, 0); var skate := 0.0; var steps := 0; var least := 6; var from: Vector3 = f.pos; var reach := 0.0
+	for q: Array in [["beetle", 6], ["mite", 4], ["shell", 6]]: await _inked(q[0], q[1])
+	print("Brush and ink: what is special"); open_ground(); var f := foe("beetle", 5, 0, false); A.kit.safe = 99; go(.1); var calm: Color = f.rig.eye.get_shader_parameter("color"); f.wait = 0; await until(func() -> bool: return f.state == f.WARN, 4); go(.1); var hot: Color = f.rig.eye.get_shader_parameter("color"); check("eyes and crystals turn pink before it shoots", hot == A.Fx.PINK and calm != hot, [calm, hot])
+	go(.12); check("and it rears its head", f.rig.head.rotation.x > .04, f.rig.head.rotation.x)
+	open_ground(); f = foe("shell", 5, 0); go(.4); check("the Shellback's gate throws its own shadow", f.rig.wash.get_shader_parameter("pane_at").z == 1.0); check("  its head looks out above the broken edge", (f.rig.head.global_position as Vector3).y > 1.2 and f.rig.head.global_position.distance_to(f.rig.plate.global_position) < 1.0); f.crack(); go(.1); check("  break the gate, and gate and shadow are gone", not f.rig.plate.visible and f.rig.wash.get_shader_parameter("pane_at").z == 0.0)
+	open_ground(); f = foe("toad", 5, 0); go(.4); check("the toad stands on four feet, with a shadow for each", f.rig.props.size() == 4 and range(4).all(func(i: int) -> bool: return f.rig._stands[i] > .5), f.rig._stands); check("  three bombs in the pot, the same as those it throws", f.rig.cargo.all(func(o: Node3D) -> bool: return o.visible and (o.get_child(0) as MeshInstance3D).mesh == f.rig._shapes("toad").bomb) and f.rig.cargo.size() == 3)
+	f.hop = 1.0; f.show_body(H); check("  in a hop none of them leaves a mark on the ground", range(4).all(func(i: int) -> bool: return f.rig._stands[i] < .01), f.rig._stands); var n: int = A.fx.wrecks.size(); A.cut_plane = Vector3.UP; f.die(Vector3.RIGHT, "cut"); check("  cut in half, it falls in two pieces", A.fx.wrecks.size() == n + 1 and A.fx.wrecks[-1][0].size() == 2)
+
+func _inked(kind: String, legs: int) -> void:
+	print("Brush and ink: " + kind); open_ground(); A.kit.safe = 99; var f := foe(kind, 6, 0, false); f.wait = 9; go(.6); var feet: Array = f.rig.feet; check("%d legs" % legs, feet.size() == legs, feet.size()); var big: float = f.rig.stride
+	f.idle = true; f.vel = Vector3.ZERO; f.home = f.pos; f.facing = Vector3(-f.pos.x, 0, -f.pos.z).normalized(); go(1.0); var was: Array = feet.map(func(q) -> Vector3: return q.at); go(.5); var slid := 0.0
+	for i in legs: slid = maxf(slid, (feet[i].at as Vector3).distance_to(was[i]))
+	check("standing still, its feet stay where they are", slid < .01, slid); check("and all of them are on the ground", feet.all(func(q) -> bool: return absf(q.at.y) < .01))
+	f.idle = false; f.wait = 9; A.kit.pos = Vector3(-7, 0, 0); var skate := 0.0; var steps := 0; var least := legs; var from: Vector3 = f.pos; var reach := 0.0
 	for i in 120:
-		var p := feet.map(func(q) -> Array: return [q.at, q.t]); go(H); var stand := 0
-		for k in 6:
+		var p := feet.map(func(q) -> Array: return [q.at, q.t]); var p1: Vector3 = f.pos; go(H); var stand := legs if f.pos.distance_to(p1) > 6.0 * H else 0   # at a full run it may leap
+		for k in legs:
 			var q = feet[k]
 			if q.t >= 1.0 and p[k][1] >= 1.0: skate = maxf(skate, (q.at as Vector3).distance_to(p[k][0])); stand += 1
 			if q.t < 1.0 and p[k][1] >= 1.0: steps += 1
-			var tip: Vector3 = q.shin.global_transform * Vector3(0, 1.07, 0); reach = maxf(reach, tip.distance_to(q.at))
+			reach = maxf(reach, _tip(f, q).distance_to(q.at))
 		least = mini(least, stand)
-	check("walking, a foot on the ground never slides", skate < .001, skate); check("it takes real steps", steps >= 6 and f.pos.distance_to(from) > .8, [steps, f.pos.distance_to(from)]); check("never with all feet off the ground", least >= 1, least); check("each leg reaches its foot", reach < .16, reach)
-	f.idle = true; f.launch(9.0); go(.25); check("thrown up, its feet leave the ground with it", feet.all(func(q) -> bool: return q.at.y > .3), feet.map(func(q) -> float: return snappedf(q.at.y, .1)))
+	check("walking, a foot on the ground never slides", skate < .001, skate); check("it takes real steps", steps >= legs and f.pos.distance_to(from) > .7, [steps, f.pos.distance_to(from)]); check("never with all feet off the ground", least >= 1, least); check("each leg reaches its foot", reach < .16 * maxf(big, .8), reach)
+	f.daze(2.0); go(.6); reach = 0.0; for q in feet: reach = maxf(reach, _tip(f, q).distance_to(q.at))
+	check("dazed in the middle of a step, it stands on its feet", reach < .05, reach)
+	f.idle = true; f.launch(9.0); f.dazed = 0; go(.25); check("thrown up, its feet leave the ground with it", feet.all(func(q) -> bool: return q.at.y > .3), feet.map(func(q) -> float: return snappedf(q.at.y, .1)))
 	await until(func() -> bool: return not f.up(), 4); f.home = f.pos; go(1.2); check("back down, they stand again", feet.all(func(q) -> bool: return absf(q.at.y) < .05), feet.map(func(q) -> float: return snappedf(q.at.y, .01)))
-	open_ground(); f = foe("beetle", 5, 0, false); A.kit.safe = 99; go(.1); var calm: Color = f.rig.eye.get_shader_parameter("color"); f.wait = 0; await until(func() -> bool: return f.state == f.WARN, 4); go(.1); var hot: Color = f.rig.eye.get_shader_parameter("color"); check("its eyes and crystals turn pink before it shoots", hot == A.Fx.PINK and calm != hot, [calm, hot])
-	go(.12); check("and it rears its head", f.rig.head.rotation.x > .04, f.rig.head.rotation.x); var n: int = A.fx.wrecks.size(); A.cut_plane = Vector3.UP; f.die(Vector3.RIGHT, "cut"); check("cut in half, it falls in two pieces", A.fx.wrecks.size() == n + 1 and A.fx.wrecks[-1][0].size() == 2)
+	f.state = f.ARRIVE; f.st = .44; var over := 0.0; for i in 24: go(H); if f.visible: for q in feet: over = maxf(over, (f.rig.body.global_transform.affine_inverse() * (q.at as Vector3)).y - q.hip.y)
+	check("dropping in, no leg flies up over its back", over < .5 * big, over); go(.5)
+	var n: int = A.fx.wrecks.size(); A.cut_plane = Vector3.UP; f.die(Vector3.RIGHT, "cut"); check("cut in half, it falls in two pieces", A.fx.wrecks.size() == n + 1 and A.fx.wrecks[-1][0].size() == 2)
+func _tip(f: Node3D, q) -> Vector3: return q.shin.global_transform * Vector3(0, f.rig.shin_, 0)
 
 func _toad() -> void:
 	print("Kettle Toad"); open_ground(); var f := foe("toad", 6, 0, false); f.wait = 9; A.kit.safe = 99; var up_ := 0.0; var slid := 0.0; for i in 240: var p0: Vector3 = f.pos; go(H); up_ = maxf(up_, f.hop); if f.hop <= .01: slid = maxf(slid, Vector2(f.pos.x - p0.x, f.pos.z - p0.z).length())

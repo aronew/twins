@@ -11,7 +11,8 @@ void vertex() {
 	vec3 n = normalize(COLOR.rgb * 2.0 - 1.0); vec3 v = normalize(MODELVIEW_NORMAL_MATRIX * n); float far = -(MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).z; float dot_ = PROJECTION_MATRIX[3][3] > 0.5 ? 0.0 : 2.0 * far / (PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y);   // the sun looks on too, to make the shadows: for it the line keeps its real width
 	float side = dot(normalize(v.xy + vec2(1e-4)), vec2(0.55, -0.835));
 	float k = COLOR.a * mix(0.55, 1.45, side * 0.5 + 0.5) * mix(0.70, 1.30, h(floor(VERTEX * 37.0)));
-	VERTEX += n * max(width * k, dot_ * least * sqrt(COLOR.a) * mix(0.7, 1.4, side * 0.5 + 0.5)); NORMAL = n; w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float big = max(length(MODEL_MATRIX[1].xyz), 0.02);   // a small bomb has as heavy a line as a big one
+	VERTEX += n * max(width * k * min(1.0, 0.5 + 0.5 * big), dot_ * least * sqrt(COLOR.a) * mix(0.7, 1.4, side * 0.5 + 0.5)) / big; NORMAL = n; w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 void fragment() {
 	if (sliced > 0.5 && dot(w, slice.xyz) < slice.w || burn > 0.02) discard;

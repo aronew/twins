@@ -354,7 +354,7 @@ func show_body(dt: float) -> void:
 	else: stunt = 0
 	if spiked: tumble = 1.2
 	rig.aloft = pos.y + hop > .12 or ball.size() > 0
-	rig.pose(dt, _shown if not airborne() else Vector3.ZERO, warn if state == WARN else .35 if dazed > 0 or tangled > 0 else 0.0, tumble)
+	rig.pose(dt, _shown if not airborne() and dazed <= 0 and stunned <= 0 else Vector3.ZERO, warn if state == WARN else .35 if dazed > 0 or tangled > 0 else 0.0, tumble)
 	var c := Color.BLACK
 	if state == WARN: c = Fx.PINK * (.25 + .9 * warn * warn) if fmod(st, .10) < .06 or warn < .6 else Color.BLACK
 	elif state == STRIKE and not kind in ["beetle", "reed", "bell"]: c = Fx.PINK * .8

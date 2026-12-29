@@ -97,61 +97,74 @@ func tell(what: String, v: Variant) -> void:
 
 # --- brush and ink: sculpted and painted by models/make (brush.py is the painter), the line round it is drawn here
 
-const INK := preload("res://ink.gdshader"); const INK_LINE := preload("res://ink_line.gdshader"); const BEETLE := preload("res://models/beetle.glb"); const BEETLE_PAINT := preload("res://models/beetle.png")
-static func _shapes(kind: String, from: PackedScene) -> Dictionary:
+const INK := preload("res://ink.gdshader"); const INK_LINE := preload("res://ink_line.gdshader")
+const BODIES := {"beetle": preload("res://models/beetle.glb"), "mite": preload("res://models/mite.glb"), "shell": preload("res://models/shell.glb"), "toad": preload("res://models/toad.glb")}
+const PAINTS := {"beetle": preload("res://models/beetle.png"), "mite": preload("res://models/mite.png"), "shell": preload("res://models/shell.png"), "toad": preload("res://models/toad.png")}
+static func _shapes(kind: String) -> Dictionary:
 	if not _mesh.has(kind):
-		var whole := from.instantiate(); var d := {}
+		var whole: Node = BODIES[kind].instantiate(); var d := {}
 		for n: Node in whole.get_children(): d[String(n.name)] = (n as MeshInstance3D).mesh
 		_mesh[kind] = d; whole.free()
 	return _mesh[kind]
 
-func inked(key: String, paint: Texture2D, gem := false) -> ShaderMaterial:
-	var m := ShaderMaterial.new(); m.shader = INK; m.set_shader_parameter("paint", paint); m.set_shader_parameter("rim", rim); m.set_shader_parameter("rim_power", 0.0 if gem else rim_power * (.7 if rim_power < .9 else 1.5))   # on dark floors its edges shine more
+## The painted material of one kind. gem: for its eyes and crystals, which take on the colour they are told. line: how heavy the ink line round it is, in metres.
+func inked(kind: String, gem := false, line := .044) -> ShaderMaterial:
+	var key := [kind, gem]
+	if mats.has(key): return mats[key]
+	var paint: Texture2D = PAINTS[kind]; var m := ShaderMaterial.new(); m.shader = INK; m.set_shader_parameter("paint", paint); m.set_shader_parameter("rim", rim); m.set_shader_parameter("rim_power", 0.0 if gem else rim_power * (.7 if rim_power < .9 else 1.5))   # on dark floors its edges shine more
 	m.set_shader_parameter("gem", 1.0 if gem else 0.0); m.set_shader_parameter("color", Color(1, .42, .10))
-	var o := ShaderMaterial.new(); o.shader = INK_LINE; o.set_shader_parameter("paint", paint); m.next_pass = o
+	var o := ShaderMaterial.new(); o.shader = INK_LINE; o.set_shader_parameter("paint", paint); o.set_shader_parameter("width", line); m.next_pass = o
 	if gem: o.set_shader_parameter("color", Color(.30, .10, .05))
 	mats[key] = m; return m
 
 ## A leg that walks: the foot stays where it stands on the ground until the body has moved on, then it steps after it.
 class Leg:
 	var hip: Vector3; var home: Vector3; var at: Vector3; var from: Vector3; var knee: Vector3; var t := 1.0; var stand := 0.0; var band := 0; var thigh: Node3D; var shin: Node3D
-var feet: Array[Leg] = []; var aloft := false; var _set := false; var _buck := 0.0; var _drawn := 0.0
-const THIGH := .55; const SHIN := 1.07
-func _step_leg(hip: Vector3, home: Vector3, thigh: Mesh, shin: Mesh, m: ShaderMaterial) -> void:
-	var f := Leg.new(); f.hip = hip; f.home = home; f.band = feet.size() % 2; f.thigh = add(body, thigh, m); f.shin = add(body, shin, m); feet.append(f)
+var feet: Array[Leg] = []; var props: Array = []; var aloft := false; var _set := false; var _buck := 0.0; var _drawn := 0.0
+var thigh_ := .55; var shin_ := 1.07; var stride := 1.0; var nod := .50   # how long its legs are, how big its steps are next to a beetle's, how far it throws its head up before it strikes
+func _step_leg(hip: Vector3, home: Vector3, thigh: Mesh, shin: Mesh, m: ShaderMaterial, band: int) -> void:   # band: the legs of one band step together
+	var f := Leg.new(); f.hip = hip; f.home = home; f.band = band; f.thigh = add(body, thigh, m); f.shin = add(body, shin, m); feet.append(f)
 
 func _tread(dt: float, vel: Vector3, coil: float) -> void:
-	var here := global_transform; var trunk := here * body.transform; var in_body := trunk.affine_inverse(); var busy := [false, false]; var spread := 1.0 + coil * .10; var quick := 1.0 / clampf(.19 - vel.length() * .028, .08, .19); var lead := vel * .10
+	var here := global_transform; var trunk := here * body.transform; var in_body := trunk.affine_inverse(); var busy := [false, false]; var spread := 1.0 + coil * .10; var quick := 1.0 / clampf((.19 - vel.length() * .028 / sqrt(stride)) * sqrt(stride), .06, .30); var lead := (vel * .10).limit_length(.64 * stride)
 	for f in feet: busy[f.band] = busy[f.band] or f.t < 1.0
 	for f in feet:
 		var home := f.home
-		if aloft: var hang := trunk * (home * .72 + Vector3(0, .04 + .10 * sin(_beat * 17.0 + home.x * 3.0 + home.z * 5.0), 0)); f.at = f.at.lerp(hang, 1.0 - exp(-dt * 26.0)) if _set else hang; f.t = 1.0; f.from = f.at
+		if aloft: var hang := trunk * (home * .72 + Vector3(0, .04 + .10 * stride * sin(_beat * 17.0 + home.x * 3.0 + home.z * 5.0), 0)); f.at = hang + (f.at.lerp(hang, 1.0 - exp(-dt * 26.0)) - hang).limit_length(.40 * stride) if _set else hang; f.t = 1.0; f.from = f.at
 		else:
-			var want := here * Vector3(home.x * spread, 0, home.z * spread) + lead; var off := f.at.distance_to(want)
+			f.at.y = minf(f.at.y, here.origin.y + .35 * stride); var want := here * Vector3(home.x * spread, 0, home.z * spread) + lead; var off := f.at.distance_to(want)
 			if not _set or off > 3.0: f.at = want; f.t = 1.0
-			elif f.t >= 1.0 and (off > .95 or (off > .20 or absf(f.at.y - want.y) > .02) and not busy[1 - f.band]): f.t = 0.0; f.from = f.at; busy[f.band] = true
-			if f.t < 1.0: f.t = minf(1.0, f.t + dt * quick); var k := f.t; f.at = f.from.lerp(want, k * k * (3.0 - 2.0 * k)); f.at.y += sin(k * PI) * .26
+			elif f.t >= 1.0 and (off > .95 * stride or (off > .20 * stride or absf(f.at.y - want.y) > .02) and not busy[1 - f.band]): f.t = 0.0; f.from = f.at; busy[f.band] = true
+			if f.t < 1.0: f.t = minf(1.0, f.t + dt * quick); var k := f.t; f.at = f.from.lerp(want, k * k * (3.0 - 2.0 * k)); f.at.y += sin(k * PI) * .26 * stride
 		_crook(f, in_body * f.at); f.stand = move_toward(f.stand, 1.0 if f.t >= 1.0 and not aloft else 0.0, dt * (5.0 if f.t >= 1.0 else 12.0))
-	if coil <= 0 and _drawn > .5: _buck = -.34   # it throws its head forward as it lets go
-	_drawn = coil; _buck = lerpf(_buck, coil * .50, 1.0 - exp(-dt * 14.0)); if head: head.rotation.x = _buck
+	if coil <= 0 and _drawn > .5: _buck = -.68 * nod   # it throws its head forward as it lets go
+	_drawn = coil; _buck = lerpf(_buck, coil * nod, 1.0 - exp(-dt * 14.0)); if head: head.rotation.x = _buck
 	_set = true; _wash(trunk)
 
 ## Thigh and shin, so that the tip of the foot is at `to`. The knee goes up and out.
 func _crook(f: Leg, to: Vector3) -> void:
-	var hip := f.hip; var d := to - hip; var l := clampf(d.length(), SHIN - THIGH + .04, SHIN + THIGH - .01); d = d.normalized(); var out := Vector3(signf(hip.x), 0, 0); var up := (Vector3.UP + out * .15); up = (up - d * up.dot(d)).normalized()
-	var c := clampf((THIGH * THIGH + l * l - SHIN * SHIN) / (2.0 * THIGH * l), -1.0, 1.0); var knee := hip + (d * c + up * sqrt(1.0 - c * c)) * THIGH; f.knee = knee
+	var hip := f.hip; var d := to - hip; var l := clampf(d.length(), absf(shin_ - thigh_) + .04, shin_ + thigh_ - .01); d = d.normalized(); var out := Vector3(signf(hip.x), 0, 0); var up := (Vector3.UP + out * .15); up = (up - d * up.dot(d)).normalized()
+	var c := clampf((thigh_ * thigh_ + l * l - shin_ * shin_) / (2.0 * thigh_ * l), -1.0, 1.0); var knee := hip + (d * c + up * sqrt(1.0 - c * c)) * thigh_; f.knee = knee
 	f.thigh.transform = Transform3D(_shank((knee - hip).normalized(), Vector3.UP), hip); f.shin.transform = Transform3D(_shank((hip + d * l - knee).normalized(), out + Vector3(0, .6, 0)), knee)
 static func _shank(y: Vector3, z: Vector3) -> Basis: var x := y.cross(z).normalized(); return Basis(x, y, x.cross(y))
 
 ## The shadow, brushed on the ground in ink. It goes the way the sun of the place wants it to.
 static var daylight := Vector3(-44, -38, 0); static var _paper: ArrayMesh; var wash: ShaderMaterial; var sheet: MeshInstance3D; var _knees := PackedVector4Array(); var _tips := PackedVector4Array(); var _stands := PackedFloat32Array()
+var trunk_ := Vector3(0, .55, .05); var spread_ := Vector2(.62, .86); var limb := Vector3(.10, .085, .02); var span := 1.0; var pane: Array = []   # for its shadow: the middle of the body, half as wide and long as it is; how thick a leg is at the hip, the knee and the foot; how big the sheet is; something wide it carries: [part, middle, half to the side, half up, how square]
 func _wash(trunk: Transform3D) -> void:
 	if not wash:
-		wash = ShaderMaterial.new(); wash.shader = preload("res://ink_wash.gdshader"); wash.render_priority = -4; wash.set_shader_parameter("seed", float(get_instance_id() % 97) * .41); _knees.resize(6); _tips.resize(6); _stands.resize(6)
-		sheet = MeshInstance3D.new(); sheet.mesh = _squares(); sheet.material_override = wash; sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; sheet.top_level = true; add_child(sheet)
-	var ray := -Basis.from_euler(daylight * PI / 180.0).z; var slant := Vector2(ray.x, ray.z) / maxf(-ray.y, .3); var mid := trunk * Vector3(0, .55, .05); var far := maxf(mid.y, 0.0); var at := Vector2(mid.x, mid.z) + slant * far; var ahead := -trunk.basis.z
+		wash = ShaderMaterial.new(); wash.shader = preload("res://ink_wash.gdshader"); wash.render_priority = -4; wash.set_shader_parameter("seed", float(get_instance_id() % 97) * .41); _knees.resize(6); _tips.resize(6); _stands.resize(6); wash.set_shader_parameter("span", span); wash.set_shader_parameter("thick", limb); wash.set_shader_parameter("blob", Vector4(0, 0, spread_.x, spread_.y))
+		sheet = MeshInstance3D.new(); sheet.mesh = _squares(); sheet.material_override = wash; sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; sheet.top_level = true; sheet.extra_cull_margin = 2.0; add_child(sheet)
+	var ray := -Basis.from_euler(daylight * PI / 180.0).z; var slant := Vector2(ray.x, ray.z) / maxf(-ray.y, .3); var mid := trunk * trunk_; var far := maxf(mid.y, 0.0); var at := Vector2(mid.x, mid.z) + slant * far; var ahead := -trunk.basis.z
 	sheet.global_transform = Transform3D(Basis.IDENTITY, Vector3(at.x, .022, at.y))
-	for i in 6: var f := feet[i]; var hip := _fall(trunk * f.hip, slant) - at; var knee := _fall(trunk * f.knee, slant) - at; var end := _fall(f.at, slant) - at; _knees[i] = Vector4(hip.x, hip.y, knee.x, knee.y); _tips[i] = Vector4(end.x, end.y, f.at.x - at.x, f.at.z - at.y); _stands[i] = f.stand
+	for i in 6:
+		var a := mid; var b := mid; var c := mid; _stands[i] = 0.0
+		if i < feet.size(): var f := feet[i]; a = trunk * f.hip; b = trunk * f.knee; c = f.at; _stands[i] = f.stand
+		elif i < props.size(): var q: Array = props[i]; var t: Transform3D = (q[0] as Node3D).global_transform; a = t * (q[1] as Vector3); b = t * (q[2] as Vector3); c = t * (q[3] as Vector3); _stands[i] = clampf(1.0 - c.y * 8.0, 0.0, 1.0)
+		var hip := _fall(a, slant) - at; var knee := _fall(b, slant) - at; var end := _fall(c, slant) - at; _knees[i] = Vector4(hip.x, hip.y, knee.x, knee.y); _tips[i] = Vector4(end.x, end.y, c.x - at.x, c.z - at.y)
+	if pane.size():
+		var n: Node3D = pane[0]; var t := n.global_transform; var m: Vector3 = t * (pane[1] as Vector3); var c := _fall(m, slant) - at; var u := _fall(m + t.basis * (pane[2] as Vector3), slant) - at - c; var v := _fall(m + t.basis * (pane[3] as Vector3), slant) - at - c
+		wash.set_shader_parameter("pane", Vector4(u.x, u.y, v.x, v.y)); wash.set_shader_parameter("pane_at", Vector4(c.x, c.y, pane[4] if n.visible else 0.0, 0))
 	wash.set_shader_parameter("knee", _knees); wash.set_shader_parameter("foot", _tips); wash.set_shader_parameter("stands", _stands); wash.set_shader_parameter("ahead", Vector2(ahead.x, ahead.z).normalized()); wash.set_shader_parameter("away", slant.normalized()); wash.set_shader_parameter("much", 0.74 * clampf(1.3 - far * .16, .25, 1.0))
 static func _fall(p: Vector3, slant: Vector2) -> Vector2: return Vector2(p.x, p.z) + slant * maxf(p.y, 0.0)
 ## A sheet of loose squares: the shader folds away those with no ink on them, so they cost nothing.
@@ -189,27 +202,20 @@ func _leg(at: Vector3, turn: float, side: float, out: float, high: float, m: Sha
 	legs.append(j)
 
 func _mite() -> void:
-	size_ = .45; var c := mat(Color(.30, .27, .46)); var dark := mat(Color(.15, .13, .26)); var pale := mat(Color(.72, .70, .84)); eye = mat(Color(1, .42, .10), 1.3)
-	for s: float in [-1.0, 1.0]: _leg(Vector3(.12 * s, .30, -.14), .5 * s, s, .52, .22, dark, .045); _leg(Vector3(.12 * s, .30, .14), -.5 * s, s, .52, .24, dark, .045)
-	add(body, lathe([[0, -.46], [.15, -.36], [.29, -.06], [.25, .14], [.12, .34], [0, .42]], 8, true), c, Vector3(0, .36, 0), Vector3(-90, 0, 0), Vector3(1, 1, .72))
-	for i in 3: add(body, spike(.085 - i * .012, .34 - i * .05, 4), dark, Vector3(0, .50 - i * .02, .02 + i * .15), Vector3(42 + i * 8, 0, 0), Vector3(.5, 1, 1))
-	head = joint(body, Vector3(0, .36, -.34)); add(head, box(.20, .035, .05), eye, Vector3(0, .06, -.02))
-	for s: float in [-1.0, 1.0]: add(head, spike(.05, .34, 4), pale, Vector3(.11 * s, -.05, .02), Vector3(-96, 14 * s, 0))
+	size_ = .45; thigh_ = .28; shin_ = .48; stride = .55; nod = .42; trunk_ = Vector3(0, .36, -.02); spread_ = Vector2(.33, .50); limb = Vector3(.06, .055, .012); span = .6; var skin := inked("mite", false, .030); eye = inked("mite", true, .030); var m := _shapes("mite")
+	add(body, m.body, skin); head = joint(body, Vector3(0, .36, -.34)); add(head, m.head, skin); add(head, m.eyes, eye)
+	for s: float in [-1.0, 1.0]: for q: Array in [[-.18, -.42, 0], [.16, .36, 1]]: _step_leg(Vector3(.17 * s, .30, q[0]), Vector3(.52 * s, 0, q[1]), m.thigh, m.shin, skin, int(q[2]) if s > 0 else 1 - int(q[2]))
 
 func _beetle() -> void:
-	size_ = .75; var skin := inked("beetle", BEETLE_PAINT); eye = inked("beetle gems", BEETLE_PAINT, true); var m := _shapes("beetle", BEETLE)
+	size_ = .75; var skin := inked("beetle"); eye = inked("beetle", true); var m := _shapes("beetle")
 	add(body, m.body, skin); add(body, m.gems, eye); head = joint(body, Vector3(0, .60, -.66)); add(head, m.head, skin); add(head, m.eyes, eye)
-	for s: float in [-1.0, 1.0]: for q: Array in [[.24, -.32, .92, -.86], [.32, .06, 1.16, .02], [.28, .42, .94, .92]]: _step_leg(Vector3(q[0] * s, .56, q[1]), Vector3(q[2] * s, 0, q[3]), m.thigh, m.shin, skin)
+	for s: float in [-1.0, 1.0]: for q: Array in [[.24, -.32, .92, -.86], [.32, .06, 1.16, .02], [.28, .42, .94, .92]]: _step_leg(Vector3(q[0] * s, .56, q[1]), Vector3(q[2] * s, 0, q[3]), m.thigh, m.shin, skin, feet.size() % 2)
 
 func _shell() -> void:
-	size_ = 1.1; var c := mat(Color(.27, .33, .50)); var dark := mat(Color(.14, .16, .28)); var metal := mat(Color(.70, .74, .86)); eye = mat(Color(1, .42, .10), 1.3)
-	for s: float in [-1.0, 1.0]: _leg(Vector3(.45 * s, .72, -.50), .6 * s, s, 1.0, .34, dark, .13); _leg(Vector3(.50 * s, .72, .06), 0, s, 1.06, .38, dark, .13); _leg(Vector3(.45 * s, .72, .58), -.6 * s, s, 1.0, .36, dark, .13)
-	add(body, lathe([[0, -.95], [.48, -.82], [.88, -.20], [.80, .34], [.46, .80], [0, .90]], 10, true), c, Vector3(0, .86, 0), Vector3(-90, 0, 0), Vector3(1, 1, .80))
-	for i in 3: add(body, lathe([[0, -.1], [.80 - i * .12, -.08], [.74 - i * .12, .10], [0, .16]], 9, true), dark, Vector3(0, 1.18 + i * .10, -.18 + i * .26), Vector3(-12 + i * 12, 0, 0), Vector3(1, 1, .5))
-	add(body, ball(.42, 9), eye, Vector3(0, .90, .66), Vector3.ZERO, Vector3(1.1, .9, .7))   # the hot core on its back: the weak side
-	head = joint(body, Vector3(0, .66, -.86)); add(head, box(.42, .05, .08), eye, Vector3(0, .12, -.12))
-	plate = joint(body, Vector3(0, .95, -1.12)); add(plate, box(1.10, 1.45, .16), metal); add(plate, box(.10, 1.30, .20), eye); add(plate, spike(.30, .60, 4), metal, Vector3(0, .62, 0), Vector3.ZERO, Vector3(1.5, 1, .35))
-	for s: float in [-1.0, 1.0]: add(plate, box(.70, 1.25, .14), mat(Color(.55, .59, .74)), Vector3(.82 * s, -.02, .20), Vector3(0, -36 * s, 0)); add(plate, box(.62, .07, .20), eye, Vector3(.82 * s, .30, .19), Vector3(0, -36 * s, 0))
+	size_ = 1.1; thigh_ = .60; shin_ = 1.10; stride = 1.15; nod = .20; trunk_ = Vector3(0, 1.0, .12); spread_ = Vector2(.98, 1.05); limb = Vector3(.17, .15, .05); span = 1.55; var skin := inked("shell", false, .056); eye = inked("shell", true, .050); var m := _shapes("shell")
+	add(body, m.body, skin); add(body, m.core, eye); head = joint(body, Vector3(.12, 1.32, -.68)); add(head, m.head, skin); add(head, m.eyes, eye)
+	plate = joint(body, Vector3(0, .95, -1.24)); add(plate, m.plate, skin); add(plate, m.lamp, eye); pane = [plate, Vector3(0, -.10, .08), Vector3(1.22, 0, 0), Vector3(0, .70, 0), 1.0]
+	for s: float in [-1.0, 1.0]: for q: Array in [[.52, -.28, 1.30, -.42], [.58, .20, 1.46, .28], [.48, .66, 1.16, 1.06]]: _step_leg(Vector3(q[0] * s, .74, q[1]), Vector3(q[2] * s, 0, q[3]), m.thigh, m.shin, skin, feet.size() % 2)
 
 ## A bulb of crystal thorns with a face, two leaves on top and roots hanging down.
 func _pop() -> void:
@@ -295,16 +301,11 @@ func _hound() -> void:
 
 ## Fat and low, with a kettle of bombs on its back. The legs it jumps with are joints of their own, and so are its throat, the kettle and each bomb.
 func _toad() -> void:
-	size_ = .9; var skin := mat(Color(.24, .58, .38)); var belly := mat(Color(.93, .84, .62)); var dark := mat(Color(.12, .26, .28)); var brass := mat(Color(.86, .56, .20)); var trim := mat(Color(.36, .24, .46)); eye = mat(Color(1, .42, .10), 1.3)
-	add(body, ball(.62, 14), skin, Vector3(0, .55, 0), Vector3(-14, 0, 0), Vector3(1.12, .80, 1.10)); add(body, ball(.50, 12), belly, Vector3(0, .43, -.24), Vector3.ZERO, Vector3(1.05, .74, .95))
-	head = joint(body, Vector3(0, .72, -.20)); add(head, ball(.44, 14), skin, Vector3(0, .08, -.22), Vector3.ZERO, Vector3(1.26, .62, .95)); add(head, ball(.42, 14), dark, Vector3(0, .015, -.275), Vector3.ZERO, Vector3(1.24, .16, .98))
-	cap = joint(body, Vector3(0, .60, -.46)); add(cap, ball(.40, 12), belly, Vector3(0, 0, 0), Vector3.ZERO, Vector3(1.24, .56, .98))
-	for s: float in [-1.0, 1.0]:
-		add(head, ball(.17, 10), skin, Vector3(.31 * s, .34, -.20)); add(head, ball(.125, 10), eye, Vector3(.33 * s, .37, -.29)); add(head, box(.05, .15, .05), dark, Vector3(.335 * s, .37, -.40))
-		var h := joint(body, Vector3(.58 * s, .42, .30)); springs.append(h); add(h, ball(.36, 10), skin, Vector3(0, -.06, -.02), Vector3(20, 0, 0), Vector3(.62, .80, 1.15)); add(h, ball(.20, 8), belly, Vector3(.12 * s, -.34, -.32), Vector3.ZERO, Vector3(1.0, .40, 1.7))
-		add(body, ball(.15, 8), skin, Vector3(.50 * s, .32, -.50), Vector3(0, 0, 14 * s), Vector3(.9, 1.9, .9)); add(body, ball(.17, 8), belly, Vector3(.56 * s, .07, -.62), Vector3.ZERO, Vector3(1.2, .40, 1.4)); add(body, box(.10, .74, .07), trim, Vector3(.38 * s, .80, -.02), Vector3(-34, 0, 10 * s))
-	bite = joint(body, Vector3(0, .86, .40)); add(bite, lathe([[0, -.26], [.30, -.22], [.50, .04], [.50, .30], [.36, .52], [.36, .58], [.30, .50], [0, .40]], 12), brass); add(bite, lathe([[.34, .52], [.46, .56], [.46, .66], [.34, .70], [.30, .60], [.34, .52]], 12), trim); add(bite, lathe([[.51, .11], [.55, .16], [.51, .22], [.47, .16], [.51, .11]], 12), trim)
-	for q: Array in [[.16, .62, -.10], [-.17, .62, -.04], [.02, .64, .18]]: var o := joint(bite, Vector3(q[0], q[1], q[2])); Bombs.shape(self, o, .20); cargo.append(o)
+	size_ = .9; trunk_ = Vector3(0, .50, -.04); spread_ = Vector2(.62, .74); limb = Vector3(.20, .15, .09); span = 1.1; var skin := inked("toad", false, .046); eye = inked("toad", true, .030); var m := _shapes("toad")
+	add(body, m.body, skin); head = joint(body, Vector3(0, .72, -.20)); add(head, m.head, skin); add(head, m.eyes, eye); cap = joint(body, Vector3(0, .60, -.46)); add(cap, m.throat, skin)
+	for s: float in [-1.0, 1.0]: var h := joint(body, Vector3(.58 * s, .42, .30)); springs.append(h); add(h, m.hind_l if s < 0 else m.hind_r, skin); props.append([body, Vector3(.44 * s, .5, -.3), Vector3(.7 * s, .27, -.42), Vector3(.62 * s, .02, -.68)]); props.append([h, Vector3(.1 * s, .1, -.2), Vector3(.22 * s, -.2, .2), Vector3(.26 * s, -.4, -.24)])
+	bite = joint(body, Vector3(0, .86, .40)); add(bite, m.pot, skin); pane = [bite, Vector3(0, .10, 0), Vector3(.54, 0, 0), Vector3(0, .30, 0), .5]
+	for q: Array in [[.17, .43, -.12], [-.18, .43, -.06], [.03, .45, .18]]: var o := joint(bite, Vector3(q[0], q[1], q[2])); o.rotation = Vector3(q[2] * 2.2, q[0] * 6.0, -q[0] * 2.0); Bombs.shape(self, o, .20); cargo.append(o)
 
 ## A cut stone with one eye, a ring of gold round it and four splinters that circle it.
 func _prism() -> void:
@@ -336,6 +337,7 @@ func pose(dt: float, vel: Vector3, coil := 0.0, tumble := 0.0) -> void:
 	for w: Array in wheels: (w[0] as Node3D).rotate_object_local(Vector3.UP, dt * float(w[1]) * haste)
 	for i in tails.size(): var t: Node3D = tails[i]; t.rotation = Vector3(sin(_beat * 5.0 - i * .8) * .20 + go * .10, cos(_beat * 3.7 - i * .7) * (.16 + .12 * go), 0)
 	if feet.size(): _tread(dt, vel, coil)
+	elif props.size(): _wash(global_transform * body.transform)
 
 func _spring(dt: float) -> void:
 	for i in 2: _lean_v += (-_lean * 520.0 - _lean_v * 17.0) * dt * .5; _lean = (_lean + _lean_v * dt * .5).limit_length(1.0)

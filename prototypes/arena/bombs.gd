@@ -22,9 +22,9 @@ func _new(from: Vector3, to: Vector3, air: float, high: float) -> Bomb:
 	b.rig = _spare.pop_back() if _spare.size() else _body(); b.rig.visible = true; b.rig.position = from; return b
 func _body() -> Rig:
 	var g := Rig.new(); add_child(g); g.body = g.joint(g, Vector3.ZERO); shape(g, g.body, SIZE); return g
-## The bomb itself: a ball of light in a brass band. The ones in the kettle are the same.
+## The bomb itself: a blue ball in an orange band, with a cap and a bit of cord. The ones in the pot are the same.
 static func shape(g: Rig, to: Node3D, size: float) -> void:
-	g.add(to, Rig.lathe([[0, -1], [.62, -.78], [.97, -.25], [.97, .25], [.62, .78], [0, 1]], 8, true), g.mat(ICE, .30), Vector3.ZERO, Vector3.ZERO, Vector3.ONE * size); g.add(to, Rig.lathe([[.95, -.13], [1.06, -.10], [1.06, .10], [.95, .13], [.95, -.13]], 8, true), g.mat(Color(.62, .40, .16)), Vector3.ZERO, Vector3.ZERO, Vector3.ONE * size)
+	g.add(to, Rig._shapes("toad").bomb, g.inked("toad"), Vector3.ZERO, Vector3.ZERO, Vector3.ONE * size)
 
 func theirs() -> int: return list.reduce(func(n: int, b: Bomb) -> int: return n + int(not b.yours), 0)
 func step(dt: float, fdt: float) -> void:
