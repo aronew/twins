@@ -346,7 +346,7 @@ How he was made, and how the next character can be:
 
 ### The enemies: the plan
 
-*Where it stands: you chose the art style, **brush and ink**, on December 29, 2026. The Bristle Beetle is the first enemy that has it in the game. The others follow once you like how it moves.*
+*Where it stands: you chose the art style, **brush and ink**, on December 29, 2026. The four enemies you meet most have it in the game: the Bristle Beetle, the Mite, the Shellback and the Kettle Toad. Eight are left.*
 
 ![All twelve enemies as they are today, with the rough shape of the new Kettle Toad](images/enemy_plan.jpg)
 
@@ -364,10 +364,10 @@ How he was made, and how the next character can be:
 
 | | What it becomes |
 |---|---|
-| Mite | A little armoured bug, all shell and pincers, with pale claws |
+| **Mite**, done | A little armoured bug, all shell and pincers. Slate blue with pale claws and three fins on its back, and a dark face with big slanted eyes |
 | **Bristle Beetle**, done | A broad beetle with a shield over its neck, a curved horn and a crown of amber crystals on its back. It rears its head before it fires |
-| Shellback | A hulking crab-tortoise that pushes half a broken castle gate in front of it. The glowing core on its back stays open |
-| **Kettle Toad**, new | A fat toad with a brass kettle full of bombs on its back |
+| **Shellback**, done | A hulking tortoise that pushes half a broken castle gate in front of it and peers over the broken edge. The glowing core on its back stays open |
+| **Kettle Toad**, done | A fat green toad with warts and heavy eyelids. On its back it carries a striped pot full of blue bombs, tied on with a strap |
 | Pop Spore | A floating seed pod with puffed cheeks. Its seams glow wider as it swells |
 | Burrower | An armadillo with shovel paws and a spiral drill for a nose |
 | Reed Sniper | A thin heron of an insect, on stilts, looking down a long hollow reed |
@@ -409,25 +409,29 @@ You picked number 1. This is what makes it what it is:
 4. **Shadows are ink too.** The dark side of a body ends in bristles, and on the ground lies a wash of ink that shows every leg.
 5. **Only eyes, crystals and danger glow.** Amber means calm, hot pink means it is about to strike, ice blue means dazed.
 
-![Left: the beetle until today. Right: in brush and ink. Each time calm, about to shoot, and dazed](images/brush_beetle.jpg)
+![Left: the old beetle. Right: in brush and ink. Each time calm, about to shoot, and dazed](images/brush_beetle.jpg)
+
+![The Mite, the Shellback and the Kettle Toad. Left: the old bodies. Right: in brush and ink. Each time calm, about to strike, and dazed](images/brush_three.jpg)
 
 **How it is made.** All in our own code, with no credits:
 
-- `models/make/beetle.py` sculpts the body from a few big, slanted planes.
-- `models/make/brush.py` is the painter. It lays about 5,000 strokes on those planes, each inside its own plane and along the shape, then inks the edges. What comes out is one picture for the whole body.
+- `models/make/beetle.py`, `mite.py`, `shell.py` and `toad.py` sculpt the bodies from a few big, slanted planes. The toad is soft, so it is one smooth skin, and its strokes run on across it.
+- `models/make/brush.py` is the painter. It lays thousands of strokes on those planes, each inside its own plane and along the shape, then inks the edges and draws in cracks, warts and seams. What comes out is one picture for the whole body.
 - `ink.gdshader` lights it. The grain of the brush is stored in the picture, so the shadow ends in bristles wherever the light comes from.
 - `ink_line.gdshader` draws the line round it, and `ink_wash.gdshader` the shadow on the ground.
-- Its six feet really stand on the ground now and take steps, three and three. Before, the legs only waved.
+- Their feet really stand on the ground and take steps: three and three for the beetle and the Shellback, crosswise for the Mite. Before, the legs only waved. The toad hops, and each foot casts its own shadow.
+- A warning soaks into the paint itself. Pink light alone would have made the green toad beige.
 
-Eight beetles at once take fewer draw calls than the old ones (686 instead of 838), and one body adds about 0.7 MB to the download.
+A full fight takes fewer draw calls than before (twelve Mites: 711 instead of 867), and we could measure no difference in speed. The four bodies together add about 3 MB to the download.
 
 **In which order**
 
 1. **Done.** The Gauntlet is out, and the Kettle Toad's fight is in the game with a rough body.
 2. **Done.** Five pictures of one fight in five styles. 3.75 credits.
-3. **Done, for you to look at.** The Bristle Beetle in brush and ink, in the game.
-4. If you like it: the other eleven enemies, a few at a time, with the same painter.
-5. Then the hero and Echo, so they belong to the same drawing, then the guards and bosses, then the islands. The rocks and trees need the line and the strokes too, but much quieter, so that whoever moves stands out.
+3. **Done.** The Bristle Beetle in brush and ink, in the game.
+4. **Done, for you to look at.** The Mite, the Shellback and the Kettle Toad.
+5. The other eight enemies, a few at a time, with the same painter.
+6. The hero and Echo, so they belong to the same drawing, then the guards and bosses, then the islands. The rocks and trees need the line and the strokes too, but much quieter, so that whoever moves stands out.
 
 If one of them does not work in our own sculpting, a model from Higgsfield can take its place and be painted the same way. It costs 6.75 credits unpainted, and we ask you first.
 

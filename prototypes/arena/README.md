@@ -70,9 +70,9 @@ Press Tab. The game waits while you drag the sliders, and your numbers are kept.
 | `hero.gd` | Kit and Echo's body: every pose and swing, worked out in code, and the model's bones that follow it |
 | `models/hero.glb`, `models/hero.png`, `clothes.gdshader` | His model, his painted clothes, and how they catch light (or glow, on Echo) |
 | `models/make/hero.py` | Makes both from the raw model in `art/hero/`. Needs Blender's Python (`bpy`), numpy, numba, scipy and Pillow |
-| `rig.gd` | Shared body parts, and the enemies' bodies. The Bristle Beetle's is sculpted and has feet that really step; the others are still put together from simple shapes |
-| `models/beetle.glb`, `models/beetle.png` | The first body in brush and ink: its shapes, and the painting that covers them. The picture's alpha is the grain of the brush |
-| `models/make/brush.py`, `models/make/beetle.py` | The painter (strokes, ink lines) for every body in this style, and the beetle's shape. `python beetle.py` makes both files. Needs `bpy`, numpy, numba, scipy and OpenCV |
+| `rig.gd` | Shared body parts, and the enemies' bodies. The Bristle Beetle, Mite, Shellback and Kettle Toad are sculpted, and their feet really stand and step; the others are still put together from simple shapes |
+| `models/beetle`, `mite`, `shell`, `toad` (`.glb`, `.png`) | The bodies in brush and ink: the shapes, and the painting that covers them. The picture's alpha is the grain of the brush |
+| `models/make/brush.py`, and `beetle.py`, `mite.py`, `shell.py`, `toad.py` beside it | The painter (strokes, ink lines) for every body in this style, and the shapes of the four. `python toad.py` makes both files of the toad. Needs `bpy`, numpy, numba, scipy and OpenCV |
 | `body.gdshaderinc`, `body.gdshader`, `ink.gdshader` | How bodies catch light: shared part, the plain ones, and the painted ones, whose shadow ends in bristles |
 | `outline.gdshader`, `ink_line.gdshader`, `ink_wash.gdshader` | The even line round plain bodies, the brushed one round painted bodies, and their ink shadow on the ground |
 | `fx.gd` | Slashes, shockwaves, sparks, blood, scars on the floor, enemies coming apart |
