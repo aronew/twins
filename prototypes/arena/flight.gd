@@ -27,6 +27,8 @@ func _compass(c: RefCounted, r: float) -> void:
 func warm(on: bool) -> void: sky.visible = on; (sky.material as ShaderMaterial).set_shader_parameter("cover", .02 if on else 0.0)
 func busy() -> bool: return phase != ""
 func covered() -> bool: return phase == "hidden"
+## Never mind.
+func stop() -> void: phase = ""; cover = 0; tilt = 0; hold = 0; shown = 0; title = ""; clear(); A.echo.riding = false; A.echo.high = 0
 
 ## A pad at p. what: what happens behind the clouds. then: what happens when you are down again.
 func pad(p: Vector3, what: Callable, then: Callable, rises := true, big := false) -> void:

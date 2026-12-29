@@ -512,6 +512,13 @@ Drawn in Krita on a small canvas, 6 to 10 frames, played at 12 fps while the gam
 
 Your three mockups use three different HUD styles. I suggest the octagon frames from Neon Monsoon, tinted per biome, with the hearts at top left and the map at top right staying constant.
 
+**The start screen and the menus are built** ([picture](images/start_screen.jpg)). They follow the brush and ink style of the enemies:
+
+- **Titles** are set in Potta One, a free font that looks painted with a thick brush. Longer text stays in a plain, quiet font, because it has to be read quickly.
+- **What you have picked** lies on a stroke of blue ink that is painted across when you get there.
+- **There are no boxes.** The text stands on the game itself, which goes dark behind it.
+- **The icon** shows Kit in front and Echo behind, with the ink line, on two strokes of the brush.
+
 ### AI-generated assets
 
 **Higgsfield** can take a character or a piece of the world from a picture to a model. Prices looked up on December 28, 2026. So far it made the hero's twelve pictures and his model, 31.75 credits in all:

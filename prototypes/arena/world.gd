@@ -209,6 +209,7 @@ func _stock(l: int, i: int) -> void:
 	if SITES.has(l): SITES[l].stone(c, n, i, q, L)
 	if i >= 5 and not SITES.has(l): c.cluster(Vector3(-q[0] * .62, 0, -q[2] * .3 - q[1] * .55), .9, L.gem, 4)
 	_finish(c, n, grass, l, [poly]); stones[[l, i]] = n
+func _notification(what: int) -> void: if what == NOTIFICATION_PREDELETE: for n: Node3D in stones.values(): if is_instance_valid(n): n.free()   # the patterns stand in nobody's scene
 func stone(l: int, v: int) -> Node3D:
 	_stock(l, v); return stones[[l, v]].duplicate()
 

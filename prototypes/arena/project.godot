@@ -2,7 +2,10 @@ config_version=5
 
 [application]
 
-config/name="Twins Arena"
+config/name="Twins"
+config/name.web="Twins Arena"
+config/version="0.9.0"
+config/icon="res://icon.png"
 run/main_scene="res://arena.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 boot_splash/bg_color=Color(0.13, 0.11, 0.2, 1)

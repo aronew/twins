@@ -8,7 +8,7 @@ const LIST := {
 	"spark": ["Twin Sparks", "Quick, straight shots. Good at everything."],
 	"clap": ["Thunderclap", "Six shots at once. Get close."],
 	"long": ["Longwing", "One heavy shot through everyone in a row, harder each time."],
-	"hum": ["Hummer", "Hold Fire, and it sprays faster and faster."],
+	"hum": ["Hummer", "Keep shooting, and it sprays faster and faster."],
 	"stone": ["Skipstone", "Shots bounce off walls, enemies and the island's edge."],
 	"lob": ["Lantern Lobber", "Throws lanterns that burst where they land."],
 	"beam": ["Threadneedle", "A beam. With Echo out, it runs between the two of you."],

@@ -95,7 +95,7 @@ const GROUPS := {
 		["echo_moves", "Echo fights alone: 1 on, 0 off", 1, 0, 1, 1],
 		["echo_run", "Echo run speed", 12.0, 4.0, 20.0, 0.5],
 		["echo_cut", "Echo's own cut damage", 14, 0, 60, 1],
-		["echo_rate", "Fire rate while Echo is out", 1.2, 1.0, 2.0, 0.05],
+		["echo_rate", "Shooting speed while Echo is out", 1.2, 1.0, 2.0, 0.05],
 		["cross_dmg", "Crossfire damage", 1.5, 1.0, 3.0, 0.1],
 		["cross_angle", "Crossfire angle", 60, 20, 170, 5],
 		["dance_dmg", "Blade Dance damage per mark", 50, 10, 200, 5],

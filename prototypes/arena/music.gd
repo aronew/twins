@@ -53,7 +53,7 @@ func tick(dt: float) -> void:
 			p.vol[k] = move_toward(p.vol[k], want, dt / ((.07 if k == "e" else .30) if want > p.vol[k] else (.55 if k == "e" else 1.8))); _level(id, k, p.vol[k] * p.gain * LOUD[k] * (BOSS if id in FIGHTS.values() else 1.0))
 		if p.gain <= 0 and p.to <= 0: _stop(id)
 	# a card to choose, or a pause: as if from under water. And everything makes room for Twin Strike
-	hush = move_toward(hush, 1.0 if A.paused or A.cards.open else 0.0, dt * 5)
+	hush = move_toward(hush, 1.0 if A.paused and not (A.auto and A.menu.scenic()) or A.cards.open else 0.0, dt * 5)
 	# a super charging, a perfect dodge, a hit you took: the music sinks away for a moment, and a big blow pushes it down (Sfx.DIP)
 	var want := .62 if A.kit.state == A.kit.NOVA and not A.kit.thrown else .5 if A.slip_t > 0 else .45 if A.sfx.last.get("hurt", -9.0) > A.sfx.clock - .25 else 0.0
 	under = move_toward(under, want, dt * (9.0 if want > under else 2.2))

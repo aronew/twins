@@ -26,22 +26,26 @@ func setup(arena) -> void:
 
 ## Behind the clouds. dead: you went down out there.
 func enter(dead: bool) -> void:
-	var w = A.world; won = A.run_.won(); if won: A.purse.wins += 1; A.purse.best = 6; A.run_.on = false; A.purse.gems = 0
+	var w = A.world; won = A.run_.won(); if won: A.purse.wins += 1; A.purse.best = 6; A.run_.on = false; A.purse.gems = 0; A.purse.run = {}
 	if not w.hub.size(): w.hub = w._begin(Village.plan(), 77); for j: Callable in w.hub.todo: j.call()
 	A._wipe(); A.cards.close(); w.leave_level(); w.hide_all(); w.place(w.hub, Vector2.ZERO); w.enter(w.hub); A.mode = "home"; A.between = true; visible = true; visits += 1; A.kit.visible = true
-	if A.run_.on and kept.size(): A.deck.held = kept.held; A.deck.supers = kept.supers; A.meter = kept.meter; A.guns = kept.guns; A.styles = kept.styles; A.set_style(kept.style); A.fam.petals = kept.petals; A.fam.recount()
+	if A.run_.on and kept.size(): unpack()
 	elif not A.run_.on: A.deck.empty(false); A.meter = 0.0; A.guns = ["spark", "spark"]; A.styles = []
+	if A.run_.on: A.run_.settle()
 	kept = {}; A.kit.reset(START); A.kit.flasks = A.purse.flasks(); A.cards.show_held(); _lay_out(); _lines(); focus = {}; talk = {}
 	A.flight.pad(Vector3.ZERO, A.run_.enter, A.run_.landed, false, true)
 	A.flight.title = "Home" if not won else "You made it"; A.flight.under = ("The storm is gone, and the islands are free" if won else "What you carried is gone. What you paid for is not." if dead else "Hearts and flask are full" if A.purse.flasks() == 1 else "Hearts and flasks are full"); A.purse.changed.emit()
-func landed() -> void: A.run_.prepare()
+func landed() -> void: A.run_.prepare(true)
+func unpack() -> void: A.deck.held = kept.held; A.deck.supers = kept.supers; A.meter = kept.meter; A.guns = kept.guns; A.styles = kept.styles; A.set_style(kept.style); A.fam.petals = kept.petals; A.fam.recount(); kept = {}
 func leave() -> void: visible = false; focus = {}; talk = {}
 ## Practice in the middle of a run: your cards wait here.
 func keep_cards() -> void: if A.run_.on: kept = {"held": A.deck.held.duplicate(), "supers": A.deck.supers.duplicate(), "meter": A.meter, "guns": A.guns.duplicate(), "styles": A.styles.duplicate(), "style": A.style, "petals": A.fam.petals}
 
 ## The browser found your save a moment after you arrived.
 func _look_again() -> void:
+	if A.menu: A.menu.fresh_()
 	if A.mode != "home" or A.flight.busy(): return
+	if A.auto and not A.run_.on and not A.hud.menu and A.run_.told() != "": A.menu.open("title")   # there is a run after all
 	_lay_out(); _lines(); focus = {}; A.kit.hearts = maxi(A.kit.hearts, A.hearts_max()) if not A.run_.on else A.kit.hearts; A.kit.flasks = A.purse.flasks()
 
 func _lines() -> void:
@@ -59,6 +63,8 @@ func _lay_out() -> void:
 	goods.clear(); var bench := ["start", "choice", "heart"]
 	for i in 3: _good(bench[i], "light", BENCH[i])
 	_good("flask2" if A.purse.has("flask") else "flask", "light", BED)
+	A.run_.fair("rug", _rug)
+func _rug() -> void:
 	var rest: Array = ["blade", "guns", "speed", "heart"].filter(func(id: String) -> bool: return A.purse.can_buy(id)); rest.shuffle(); var new: Array = ["gun", "style"].filter(func(id: String) -> bool: return A.purse.can_buy(id) and A.run_.on); new.shuffle(); var table: Array = (["card"] if A.purse.can_buy("card") and A.deck.offer().size() else []) + new.slice(0, 1) + rest
 	for i in mini(3, table.size()): _good(table[i], "gems", RUG[i])
 
@@ -68,6 +74,7 @@ func _good(id: String, pay: String, at: Vector3) -> void:
 func info(g: Dictionary) -> Array: return Purse.GOODS[g.id] if g.pay == "light" else Purse.WARES[g.id]
 
 func step(dt: float, it: Dictionary) -> void:
+	A.run_._keep(dt)
 	if A.world.jobs.size(): A.world.work(3.0)
 	if A.flight.busy(): focus = {}; return
 	var p: Vector3 = A.kit.pos; var near := REACH; focus = {}
@@ -108,7 +115,7 @@ func _own(g: Dictionary) -> void:
 	if g.id == "heart": A.kit.hearts += 1
 func _give(id: String) -> void:
 	match id:
-		"card": A.cards.deal(A.deck.offer(), "Pick a card", A.cards.show_held)
+		"card": A.cards.deal(A.run_.fair("card", A.deck.offer), "Pick a card", A.cards.show_held)
 		"gun": A.cards.guns(A.cards.show_held)
 		"style": A.cards.styles("Echo learns another way to fight")
 		"heart": A.kit.hearts += 1

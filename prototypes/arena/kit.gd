@@ -301,7 +301,7 @@ func spring() -> void:
 
 ## Hearts back, if nobody stops you. A dash breaks it off and keeps the flask full.
 func _flask(dt: float) -> void:
-	if b_flask > 0 and drink <= 0 and state == FREE and A.mode != "practice":
+	if b_flask > 0 and drink <= 0 and state == FREE and (A.mode != "practice" or A.lesson.on):
 		b_flask = 0
 		if hearts >= A.hearts_max(): A.hud.say("Your hearts are full"); A.sfx.play("tick")
 		elif flasks <= 0: A.hud.say("No flask left"); A.sfx.play("tick", 1.0, .6)

@@ -43,7 +43,7 @@ func _ready() -> void:
 	var t0 := Time.get_ticks_msec()
 	# parts can run side by side: -- moves, -- moves _air_and_slams _shared, or -- play dance
 	var a := OS.get_cmdline_user_args()
-	if a.is_empty() or a[0] == "moves": for part: String in a.slice(1) if a.size() > 1 else ["_moving", "_volt", "_tide", "_bloom", "_burst", "_swift", "_twin", "_fused", "_guns", "_armory", "_hands", "_hands2", "_finds", "_blade", "_combos", "_flow", "_air_and_slams", "_styles", "_echo", "_nova", "_shared", "_foes", "_cards", "_rides", "_levels", "_stones", "_purse", "_home", "_run", "_music", "_sound", "_guards", "_bramble", "_kasa", "_tatsu", "_flask", "_slow", "_fields", "_meadow", "_ruins", "_court", "_wharf", "_sight", "_isle", "_quick", "_hero", "_nofall", "_room", "_flights", "_pop", "_mole", "_reed", "_bell", "_kite", "_five", "_jelly", "_hound", "_toad", "_ink", "_ink_more", "_ink_last", "_prism", "_late", "_who", "_tempest", "_enraged", "_vesper", "_mines", "_storm", "_king", "_crown", "_apart"]: await call(part)
+	if a.is_empty() or a[0] == "moves": for part: String in a.slice(1) if a.size() > 1 else ["_moving", "_volt", "_tide", "_bloom", "_burst", "_swift", "_twin", "_fused", "_guns", "_armory", "_hands", "_hands2", "_finds", "_blade", "_combos", "_flow", "_air_and_slams", "_styles", "_echo", "_nova", "_shared", "_foes", "_cards", "_rides", "_levels", "_stones", "_purse", "_home", "_run", "_carry", "_menus", "_lesson", "_music", "_sound", "_guards", "_bramble", "_kasa", "_tatsu", "_flask", "_slow", "_fields", "_meadow", "_ruins", "_court", "_wharf", "_sight", "_isle", "_quick", "_hero", "_nofall", "_room", "_flights", "_pop", "_mole", "_reed", "_bell", "_kite", "_five", "_jelly", "_hound", "_toad", "_ink", "_ink_more", "_ink_last", "_prism", "_late", "_who", "_tempest", "_enraged", "_vesper", "_mines", "_storm", "_king", "_crown", "_apart"]: await call(part)
 	if a.is_empty() or a[0] == "play": await _soak([a[1]] if a.size() > 1 else ["cross", "dance", "bounce", "thread", "encore", "tag"])
 	if a.is_empty() or a[0] == "journey": await _journey(int(a[1]) if a.size() > 1 else 1)
 	OS.remove_logger(errors); check("no script errors", errors.n == 0, "%d, first: %s" % [errors.n, errors.first])
@@ -451,17 +451,17 @@ func _finds() -> void:
 	print("Finding things"); fresh(); A.guns = ["disc", "lob"]; A.purse.runs = 0; A.run_.fixed = 21; A.run_.on = false; A.run_.prepare(); A.world.work(9999.0); A.run_.enter(); A.run_.landed(); go(1.6)
 	check("a run starts with the question how Echo will fight", A.cards.open and A.cards.ids == ["style:cross", "style:dance", "style:bounce"], A.cards.ids); check("  and with Twin Sparks in both hands", A.guns == ["spark", "spark"], A.guns); A.cards.pick(1); check("  you pick Blade Dance", A.style == "dance" and A.styles == ["dance"], A.styles)
 	check("  then a super", A.cards.open and A.cards.ids == ["star", "wind", "ice"], A.cards.ids); A.cards.t = 1; A.cards.pick(0); go(.8); check("  and off you go", A.run_.phase == "ways" and A.rides.list.size() > 0, A.run_.phase)
-	A._tap(KEY_1); A._tap(KEY_2); A._cycle(1); check("the number keys only know what Echo knows", A.style == "dance", A.style); A._tap(KEY_G); check("G gives no guns away on a run", A.guns == ["spark", "spark"])
-	A.cards.styles("Another way", Callable()); check("Echo can learn another", A.cards.ids.size() == 3 and not A.cards.ids.has("style:dance"), A.cards.ids); A.cards.t = 1; A.cards.pick(2); var new: String = A.style; go(.7); A._tap(KEY_1); check("  and then 1 and 2 change between them", A.style == "dance" and A.styles == ["dance", new]); A._cycle(1); check("  and so does the d-pad", A.style == new)
+	A._key(KEY_1); A._key(KEY_2); A._cycle(1); check("the number keys only know what Echo knows", A.style == "dance", A.style); A._key(KEY_G); check("G gives no guns away on a run", A.guns == ["spark", "spark"])
+	A.cards.styles("Another way", Callable()); check("Echo can learn another", A.cards.ids.size() == 3 and not A.cards.ids.has("style:dance"), A.cards.ids); A.cards.t = 1; A.cards.pick(2); var new: String = A.style; go(.7); A._key(KEY_1); check("  and then 1 and 2 change between them", A.style == "dance" and A.styles == ["dance", new]); A._cycle(1); check("  and so does the d-pad", A.style == new)
 	# a gun
 	var went := [0]; A.cards.guns(func() -> void: went[0] += 1); check("a gun: three you do not carry", A.cards.ids.size() == 3 and not A.cards.ids.has("gun:spark"), A.cards.ids); var g: String = A.cards.ids[1].substr(4); A.cards.t = 1; A.cards.pick(1); check("  who takes it", A.cards.open and A.cards.ids == ["who:0", "who:1", "who:2"] and went[0] == 0, A.cards.title); A.cards.t = 1; A.cards.pick(1); check("  Echo", A.guns == ["spark", g] and went[0] == 1, A.guns); go(.7)
 	check("  both pictures are in the corner", A.cards.hands.size() == 2)
 	A.cards.guns(func() -> void: went[0] += 1); A.cards.t = 1; A.cards.pick(0); A.cards.t = 1; A.cards.pick(2); check("  or sell it", went[0] == 2 and A.guns == ["spark", g]); var had: int = A.purse.gems; A.kit.safe = 9; go(2.5); check("  for 40 gems", A.purse.gems - had >= 30, A.purse.gems - had)
 	# it comes home with you, and through practice
 	A.deck.held = ["petals"]; A.fam.recount(); A.fam.petals = 5; A.roost.enter(false); A.roost.landed(); go(.3); check("home again, with your guns and what Echo knows", A.guns == ["spark", g] and A.styles == ["dance", new] and A.fam.petals == 5)
-	A.roost.to_practice(); go(3.0); A.next_gun(0); A.next_gun(1); A._tap(KEY_6); check("in practice you can try them all", A.mode == "practice" and A.style == "tag" and A.guns[0] == "clap", [A.mode, A.style, A.guns]); A._switch(); go(3.0); check("  and get your own back", A.mode == "home" and A.guns == ["spark", g] and A.styles == ["dance", new] and A.style == new and A.fam.petals == 5 and A.fam.n("petals") == 1, [A.guns, A.style, A.fam.petals])
+	A.roost.to_practice(); go(3.0); A.next_gun(0); A.next_gun(1); A._key(KEY_6); check("in practice you can try them all", A.mode == "practice" and A.style == "tag" and A.guns[0] == "clap", [A.mode, A.style, A.guns]); A._switch(); go(3.0); check("  and get your own back", A.mode == "home" and A.guns == ["spark", g] and A.styles == ["dance", new] and A.style == new and A.fam.petals == 5 and A.fam.n("petals") == 1, [A.guns, A.style, A.fam.petals])
 	# the market
-	var seen := {}; for i in 40: A.roost._lay_out(); for o: Dictionary in A.roost.goods: if o.pay == "gems": seen[o.id] = seen.get(o.id, 0) + 1
+	var seen := {}; for i in 40: A.run_.coming = {"seed": i, "n": 2, "look": 0}; A.roost._lay_out(); for o: Dictionary in A.roost.goods: if o.pay == "gems": seen[o.id] = seen.get(o.id, 0) + 1
 	check("Tully sometimes has a gun, sometimes a lesson", seen.get("gun", 0) > 6 and seen.get("style", 0) > 6 and seen.get("card", 0) == 40, seen); A.roost._give("gun"); check("  a gun is dealt at once", A.cards.open and A.cards.ids[0].begins_with("gun:")); A.cards.t = 1; A.cards.pick(0); A.cards.t = 1; A.cards.pick(0); check("  and you have it", A.guns[0] != "spark"); go(.7); A.roost._give("style"); A.cards.t = 1; A.cards.pick(0); check("  a lesson too", A.styles.size() == 3, A.styles)
 	# down
 	A.run_.on = false; A.roost.enter(true); check("go down, and they are gone", A.guns == ["spark", "spark"] and A.styles.is_empty())
@@ -510,6 +510,98 @@ func _run() -> void:
 func keeper_(n: int, only := "") -> Node3D:
 	run_(21, n); A.run_.jump(A.run_.plan.nodes.size() - 1); A.wave = A.run_.node().waves.size(); A.wave_wait = 0; A.run_._guards(); var b: Node3D = A.boss; if only != "": b.set_meta("only", only)
 	await until(func() -> bool: A.kit.safe = 1; return b.act == "walk", 6); A.kit.hearts = 99; A.kit.safe = 0; return b
+## Close the game now, and open it again: only what is written down comes along.
+func reopen() -> void:
+	A.run_.nap = 0; go(.3 if A.run_.stage == "home" else .02); A.purse.stamp += 100; var words := JSON.stringify(A.purse.pack()); fresh(); A.purse.keep = false; A.purse._read(words)
+func again() -> void: reopen(); check("  there is a run to carry on with", A.run_.carry_on(), A.run_.told()); await until(func() -> bool: return not A.flight.busy(), 12); go(.1)
+# --- the start screen, the options and the keys
+func press(k: Key) -> void: var e := InputEventKey.new(); e.physical_keycode = k; e.pressed = true; A.menu.handle(e)
+func stand_on(id: String) -> void: for i in A.menu.list.size(): if A.menu.list[i].id == id: A.menu.sel = i
+func names() -> Array: return A.menu.list.filter(func(q: Dictionary) -> bool: return q.kind != "head").map(func(q: Dictionary) -> String: return q.id)
+func _menus() -> void:
+	print("Menus"); fresh(); var K = A.Keys; var M = A.menu
+	check("every key does one thing, but for the pair that may share", K.LIST.keys().all(func(id: String) -> bool: return (K.key[id] as Array).all(func(c: int) -> bool: return K.does(c, false) == [id] or K.does(c, false) == K.PAIR)))
+	K.bind("dash", KEY_J, false); check("a free key: that is all", K.key.dash == [KEY_J] and K.does(KEY_J, false) == ["dash"] and K.does(KEY_SPACE, false).is_empty())
+	check("a key somebody has: the two change places", K.bind("fire", K.MOUSE - 2, false) == ["blade"] and K.key.fire == [K.MOUSE - 2] and K.key.blade == [K.MOUSE - 1]); check("one of two keys: the other one stays", K.bind("flask", KEY_Q, false) == ["swap"] and K.key.swap == [KEY_SHIFT] and K.key.flask == [KEY_Q])
+	K.restore({}); check("the shared key, taken by a third: both get another", K.bind("flask", KEY_E, false) == ["super", "use"] and K.key.super == [KEY_F] and K.key.use == [KEY_F] and K.key.flask == [KEY_E]); K.restore({}); K.bind("use", KEY_F, false); check("one of the pair takes a key: nobody ends up on the same one", K.does(KEY_E, false) == ["flask"] and K.does(KEY_F, false) == ["super", "use"], K.key)
+	K.restore({}); check("Esc can never be taken", K.bind("dash", KEY_ESCAPE, false).is_empty() and K.key.dash == [KEY_SPACE]); K.bind("dash", JOY_BUTTON_A, true); check("the gamepad has its own", K.pad.dash == [JOY_BUTTON_A] and K.pad.use == [K.LT] and K.key.dash == [KEY_SPACE])
+	var kept: Dictionary = JSON.parse_string(JSON.stringify(K.changed())); K.restore({}); K.restore(kept); check("what you changed comes back from a save, and only that is in it", K.pad.dash == [JOY_BUTTON_A] and kept.size() == 2, kept); K.restore({"k_dash": "x", "k_fire": [], "p_swap": [3.0, null]}); check("  nonsense in it does no harm", K.key.dash == [KEY_SPACE] and K.key.fire == [K.MOUSE - 1] and K.pad.swap == [3]); K.restore({})
+	# the pages
+	M.open("title"); check("never played: Play, and it begins with the lesson", names()[0] == "play" and M.list[0].sub.contains("lesson") and not "lesson" in names(), names()); press(KEY_ESCAPE); check("Esc does not leave the start screen", A.hud.menu and M.page == "title"); stand_on("options"); press(KEY_ENTER); check("the options", M.page == "options" and names()[0] == "sound")
+	stand_on("music"); for i in 20: press(KEY_LEFT)
+	check("music down to nothing", T.v.music == 0.0 and A.purse.prefs.music == 0.0, T.v.music); stand_on("blood"); press(KEY_RIGHT); check("more blood", T.v.blood == 2.0); press(KEY_RIGHT); check("  and round to none", T.v.blood == 0.0); stand_on("rumble"); press(KEY_RIGHT); check("no rumble", A.prefs.rumble == 0.0)
+	stand_on("keys"); press(KEY_ENTER); stand_on("dash"); press(KEY_ENTER); check("it waits for a key", M.grab == "dash"); press(KEY_ESCAPE); check("  Esc: never mind", M.grab == "" and K.key.dash == [KEY_SPACE] and M.page == "keys"); press(KEY_ENTER); press(KEY_K); check("  K it is, and it is saved", K.key.dash == [KEY_K] and A.purse.prefs.k_dash == [KEY_K])
+	press(KEY_ESCAPE); check("back to where you were", M.page == "options" and M.list[M.sel].id == "keys"); press(KEY_ESCAPE); check("  and to the start", M.page == "title" and M.list[M.sel].id == "options")
+	check("texts name the new key", A.hud.key("dash") == "K"); reopen(); check("all of it is there the next time", T.v.music == 0.0 and T.v.blood == 0.0 and A.prefs.rumble == 0.0 and A.Keys.key.dash == [KEY_K], [T.v.music, T.v.blood, A.prefs.rumble, A.Keys.key.dash]); M = A.menu; M.open("title"); stand_on("options"); M.pick(); stand_on("keys"); M.pick(); stand_on("normal"); M.pick(); check("all keys back to normal", A.Keys.changed().is_empty() and not A.purse.prefs.has("k_dash"))
+	# a run in the save
+	T.v = T.fresh(); run_(); A.deck.supers = [0]; A.run_._head_start(); go(.6); M = A.menu; M.open("pause"); check("the pause, on a run", names() == ["on", "options", "moves", "give", "leave"], names()); stand_on("leave"); M.pick(); check("save and leave: the start screen, with Continue", M.page == "title" and A.mode == "home" and names()[0] == "continue" and not "play" in names() and M.list[0].sub.contains("Level 1 of 6"), M.list[0])
+	stand_on("continue"); M.pick(); until(func() -> bool: return not A.flight.busy(), 9); go(.5); check("  and you are in it again", A.run_.on and A.mode == "fight" and not A.hud.menu and A.run_.n == 1)
+	M.open("pause"); stand_on("give"); M.pick(); check("giving up asks first, and No is first", M.page == "ask" and names() == ["no", "yes"]); M.pick(); check("  no", M.page == "pause" and A.run_.on); stand_on("give"); M.pick(); stand_on("yes"); M.pick(); until(func() -> bool: return not A.flight.busy() and A.mode == "home", 9); go(.3); check("  yes: home, and that run is gone", A.mode == "home" and not A.run_.on and A.purse.run.is_empty())
+	M.open("title"); check("now there is Play, and the lesson", names().slice(0, 2) == ["play", "lesson"], names()); stand_on("play"); M.pick(); check("Play: you stand at home", A.mode == "home" and not A.hud.menu and not A.paused)
+
+# --- the lesson, played by a robot that does what it is told
+func _lesson() -> void:
+	print("The lesson"); fresh(); A.roost.enter(false); A.roost.landed(); var L = A.lesson; L.start(); until(func() -> bool: return L.on and not A.flight.busy(), 9); check("it begins with running", L.on and L.now() == "walk" and A.mode == "practice" and A.foes.is_empty())
+	var near := func() -> Node3D: var all: Array = A.foes.filter(func(f: Node3D) -> bool: return not f.gone); all.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.pos.distance_to(A.kit.pos) < b.pos.distance_to(A.kit.pos)); return all[0] if all.size() else null
+	for i in L.STEPS.size() - 1:
+		var id: String = L.STEPS[i][0]; if L.i != i: check("  stuck before " + id, false, L.now()); return
+		var t := 0.0; var full: int = A.kit.hearts; var least := full; var struck := 0.0
+		while L.i == i and t < 40.0:
+			var f: Node3D = near.call(); var p: Vector3 = f.pos if f else A.home; var way: Vector3 = (p - A.kit.pos).normalized(); t += .4; least = mini(least, A.kit.hearts); struck = maxf(struck, A.stain)
+			match id if not L.done else "":
+				"walk": go(.4, {"move": Vector3.RIGHT.rotated(Vector3.UP, t)})
+				"fire": go(.4, {"fire": true, "fire_p": 1, "at": p})
+				"dash": go(.4, {"dash_p": 1, "move": Vector3.RIGHT.rotated(Vector3.UP, t * 2)})
+				"echo": go(.05, {"dash_p": 1, "move": way.rotated(Vector3.UP, .5), "at": p}); go(.7, {"fire": true, "at": p})
+				"swap": go(.35, {"dash_p": 1, "move": way.rotated(Vector3.UP, .5), "at": p}); go(.4, {"swap_p": 1, "at": p})
+				"blade":
+					if p.distance_to(A.kit.pos) > 2.2: go(.2, {"move": way, "at": p})
+					else: go(.24, {"blade_p": 1, "at": p})
+				"dodge":
+					if t < 5.0: go(.4)   # first it stands there and lets it happen
+					else: go(.4, {"fire": true, "at": p})
+				"flask": go(.3, {"flask_p": 1})
+				"super": go(.4, {"nova_p": 1, "at": p})
+				"twin": go(.4, {"twin_p": 1, "at": p})
+				"leap": var to: Vector3 = L.goal - A.kit.pos; to.y = 0; go(.4, {"move": to.normalized(), "dash_p": 1} if A.ground(A.kit.pos + to.normalized() * 1.5) < 0 else {"move": to.normalized()})
+				_: go(.4)
+		check("%s: done" % L.STEPS[i][1], L.i == i + 1, "%.1f s, %.2f" % [t, L.far()])
+		if id == "dodge": check("  and being hit cost nothing", least == full and struck > .1, [least, struck])
+		if id == "flask": check("  and the hearts are back", A.kit.hearts > A.hearts_max() - 2, A.kit.hearts)
+	check("the compass is there", A.flight.pads.size() > 0); var c: Vector3 = A.flight.pads[-1].at; var t_ := 0.0
+	while A.mode != "home" and t_ < 20: t_ += .2; var to: Vector3 = c - A.kit.pos; to.y = 0; go(.2, {"move": to.normalized() if to.length() > .5 else Vector3.ZERO, "dash_p": 1} if A.ground(A.kit.pos) > 0 else {"move": to.normalized() if to.length() > .5 else Vector3.ZERO})
+	until(func() -> bool: return not A.flight.busy(), 6); check("it throws you home", A.mode == "home" and not L.on, [A.mode, t_]); check("  and you have learnt it", A.prefs.learnt()); check("  with nothing left over from it", A.deck.supers.is_empty() and A.foes.is_empty() and A.kit.hearts == A.hearts_max(), [A.deck.supers, A.foes.size()])
+	# leaving it early
+	L.start(); until(func() -> bool: return L.on and not A.flight.busy(), 9); go(1); A.menu.open("pause"); check("the pause offers to skip it", "skip" in names() and not "give" in names() and not "leave" in names(), names()); stand_on("skip"); A.menu.pick(); until(func() -> bool: return not A.flight.busy() and A.mode == "home", 9); check("skipped: you are home", A.mode == "home" and not L.on)
+
+func _carry() -> void:
+	print("Carrying on"); run_(); A.run_.taught = []; var R = A.run_; A.styles = ["dance"]; A.set_style("dance"); A.deck.supers = [1]; A.deck.held = ["dash", "wire", "heart"]; A.fam.recount(); A.guns = ["long", "hum"]; A.meter = 12.0; A.purse.gems = 77; A.purse.light = 6; A.purse.bought = {"speed": 1}; A.kit.hearts = 4; R.ways(); go(.3)
+	var plan_: Dictionary = R.plan; var held: Array = A.deck.held.duplicate(); var offered: Array = A.rides.list.map(func(e: Dictionary) -> String: return e.group)
+	await again(); R = A.run_; check("you stand where you stood, in the same level", R.n == 1 and R.at == 0 and R.plan.seed == plan_.seed and R.plan.look == plan_.look and A.mode == "fight" and R.phase == "ways", [R.n, R.at, R.phase]); check("  with your cards, super, guns and way to fight", A.deck.held == held and A.deck.supers == [1] and A.guns == ["long", "hum"] and A.style == "dance" and A.styles == ["dance"], [A.deck.held, A.guns, A.style])
+	check("  your gems, Light, hearts and what you bought", A.purse.gems == 77 and A.purse.light == 6 and A.kit.hearts == 4 and A.purse.bought == {"speed": 1}, [A.purse.gems, A.purse.light, A.kit.hearts, A.purse.bought]); check("  and the same ways on", A.rides.list.map(func(e: Dictionary) -> String: return e.group) == offered, offered); check("  the family card still counts", A.fam.count("Volt") == 1)
+	# out on the way: a chest of Light off to the side
+	R.out = true; A.purse.light += 5; A.purse.gems += 9; await again(); check("a chest on the way is not paid twice", A.purse.light == 6 and A.purse.gems == 77, [A.purse.light, A.purse.gems])
+	# in a fight
+	R = A.run_; A.rides.clear(); R.jump(1); go(1.2); check("a fight has begun", R.phase == "fight" and A.foes.size() > 1); A.kit.hearts = 2; A.purse.gems += 30; go(.4); await again(); R = A.run_
+	check("in the middle of a fight: that fight again, with the hearts you had left", R.phase == "fight" and R.at == 1 and A.kit.hearts == 2 and A.wave <= 1, [R.phase, R.at, A.kit.hearts, A.wave]); check("  and none of its gems", A.purse.gems == 77, A.purse.gems); check("  the map knows where you have been", R.seen == [0, 1], R.seen)
+	# after it: the cards on offer are the same ones
+	R.plan.nodes[1].prize = "card"; for f in A.foes: A._bury(f)
+	A.foes.clear(); A.wave = 99; A.wave_wait = 0; R._clear(); go(1.6); check("the island is clear, and there are cards", A.cards.open); var ids: Array = A.cards.ids.duplicate(); await again(); go(1.2); R = A.run_
+	if R.node().prize == "card": check("the same cards again, not new ones", A.cards.open and A.cards.ids == ids, [ids, A.cards.ids])
+	# at home, between two levels
+	fresh(); run_(); R = A.run_; R.jump(R.plan.nodes[-1].i); A.deck.supers = [2]; A.deck.held = ["fill"]; A.purse.gems = 200; R._way_home(); go(.2); await again(); R = A.run_; check("on the way home: the pad is there again", A.flight.pads.size() == 1 and R.phase == "home", R.phase); R = A.run_
+	A.run_.phase = "home"; A.flight.go(A.kit.pos, A.roost.enter.bind(false), A.roost.landed); await until(func() -> bool: return not A.flight.busy(), 14); go(.3); var next_: Dictionary = R.coming.duplicate(); var rug: Array = A.roost.goods.map(func(g: Dictionary) -> String: return g.id); check("at home the next level is already settled", next_.n == 2 and R.stage == "home", [next_, R.stage])
+	await again(); R = A.run_; check("  and it stays the same when you come back", A.mode == "home" and R.on and R.n == 1 and R.coming == next_ and R.next.seed == next_.seed, R.coming); check("  so does what is for sale", A.roost.goods.map(func(g: Dictionary) -> String: return g.id) == rug, rug); check("  and your cards", A.deck.held == ["fill"] and A.deck.supers == [2] and A.purse.gems == 200, [A.deck.held, A.purse.gems])
+	# going down is final, and so is giving up
+	A.world.work(9999.0); R.enter(); R.landed(); go(.2); R.jump(1); go(.2); A.kit.hearts = 1; A.kit.safe = 0; A.kit.state = A.kit.FREE; A.kit.hurt(A.kit.pos + Vector3(1, 0, 0)); check("down: there is nothing to carry on with", A.purse.run.is_empty() and A.run_.saved().is_empty()); reopen(); check("  not even after opening the game again", not A.run_.carry_on())
+	# a save that somebody has been at, or that an older game has made
+	for bad: Variant in [{}, {"stage": "fight"}, {"stage": "nope", "seed": 4}, {"stage": "ways", "seed": 4, "look": 55}, {"stage": "ways", "seed": "x", "look": 0}]: fresh(); A.purse.run = bad; if A.run_.carry_on(): check("a broken save is not used", false, bad)
+	fresh(); A.purse.keep = false; A.purse.run = {"stage": "fight", "seed": 5, "look": 1, "n": 3, "at": 77, "seen": [0, "a", 99], "held": ["dash", "nope", 4], "supers": [9], "guns": ["x"], "styles": ["cross", 3], "hearts": 500, "gems": -4, "bought": {"nope": 3, "speed": 900}}; check("one with nonsense in it still starts", A.run_.carry_on()); await until(func() -> bool: return not A.flight.busy(), 12); go(1.0)
+	check("  at the first island of that level, with what made sense", A.run_.n == 3 and A.run_.at == 0 and A.deck.held == ["dash"] and A.guns == ["spark", "spark"] and A.kit.hearts <= A.hearts_max() and A.purse.gems == 0 and A.purse.bought == {"speed": 2}, [A.run_.n, A.run_.at, A.deck.held, A.guns, A.purse.bought])
+	# two places: the newer run counts
+	var p := Purse.new(); p._read(JSON.stringify({"v": 1, "at": 100, "base": [100, 3], "light": 3, "run": {"stage": "ways", "seed": 1}, "set": {"music": .2}})); p._read(JSON.stringify({"v": 1, "at": 300, "base": [300, 8], "light": 8, "run": {"stage": "land", "seed": 2}, "set": {"music": .9}}), true); check("played somewhere else since: that run, and those settings", p.run.get("seed") == 2 and p.prefs.get("music") == .9 and p.light == 8, p.run)
+	p = Purse.new(); p._read(JSON.stringify({"v": 1, "at": 400, "base": [100, 3], "light": 3, "run": {"stage": "ways", "seed": 1}})); p._read(JSON.stringify({"v": 1, "at": 300, "base": [300, 8], "light": 8, "run": {"stage": "land", "seed": 2}}), true); check("the run here is newer: it stays", p.run.get("seed") == 1 and p.light == 8, [p.run, p.light])
+
 func _guards() -> void:
 	print("Guards"); var who := {1: "bramble", 2: "kasa", 4: "tatsu"}; var planned := true
 	for s in 30: for n: int in who: var g: Dictionary = Level.make(s, n, 0).nodes[-1]; if g.guards != [who[n]] or g.waves.is_empty(): planned = false

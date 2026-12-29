@@ -2,12 +2,12 @@ extends Node3D
 ## The feel test. Plain shapes, real timing. Holds the world, the camera, time itself, the waves, and the rules everyone shares.
 
 const T := preload("res://tune.gd"); const Rig := preload("res://rig.gd"); const Fx := preload("res://fx.gd"); const Sfx := preload("res://sfx.gd"); const Music := preload("res://music.gd")
-const Kit := preload("res://kit.gd"); const Echo := preload("res://echo.gd"); const Foe := preload("res://foe.gd"); const Shots := preload("res://shots.gd"); const Hud := preload("res://hud.gd"); const Power := preload("res://power.gd"); const Deck := preload("res://deck.gd"); const Cards := preload("res://cards.gd"); const World := preload("res://world.gd"); const Rides := preload("res://rides.gd"); const Path := preload("res://path.gd"); const Loot := preload("res://loot.gd"); const Run := preload("res://run.gd"); const Flight := preload("res://flight.gd"); const Purse := preload("res://purse.gd"); const Roost := preload("res://roost.gd"); const Armory := preload("res://armory.gd"); const Family := preload("res://family.gd")
+const Kit := preload("res://kit.gd"); const Echo := preload("res://echo.gd"); const Foe := preload("res://foe.gd"); const Shots := preload("res://shots.gd"); const Hud := preload("res://hud.gd"); const Power := preload("res://power.gd"); const Deck := preload("res://deck.gd"); const Cards := preload("res://cards.gd"); const World := preload("res://world.gd"); const Rides := preload("res://rides.gd"); const Path := preload("res://path.gd"); const Loot := preload("res://loot.gd"); const Run := preload("res://run.gd"); const Flight := preload("res://flight.gd"); const Purse := preload("res://purse.gd"); const Roost := preload("res://roost.gd"); const Armory := preload("res://armory.gd"); const Family := preload("res://family.gd"); const Keys := preload("res://keys.gd"); const Prefs := preload("res://prefs.gd"); const Menu := preload("res://menu.gd"); const Lesson := preload("res://lesson.gd")
 
 var islands: Array[PackedVector2Array] = []; var boxes: Array[Rect2] = []; var blocks: Array = []; var home := Vector3.ZERO; var world: Node3D; var rides: Node3D; var path: Node3D; var loot: Node3D; var run_: Node3D; var flight: Node3D; var roost: Node3D; var purse: RefCounted; var between := false; var promise := ""; var stick := Vector3.ZERO
 var kit: Node3D; var echo: Node3D; var shots: Node3D; var fx: Node3D; var power: Node3D; var deck: Node3D; var cards: Control; var sfx: Node; var music: Node; var hud: Control; var cam: Camera3D; var sun: DirectionalLight3D; var sun2: DirectionalLight3D; var env: Environment;
 var foes: Array[Node3D] = []; var comebacks: Array = []
-var mode := "practice"; var style := "cross"; var styles: Array = []; var guns: Array = ["spark", "spark"]; var armory: Node3D; var fam: Node3D   # guns: Kit's, and Echo's
+var mode := "practice"; var style := "cross"; var styles: Array = []; var guns: Array = ["spark", "spark"]; var armory: Node3D; var fam: Node3D; var prefs: RefCounted; var menu: Control; var lesson: Node3D   # guns: Kit's, and Echo's
 var auto := true; var paused := true; var pad := false
 var clock := 0.0; var real := 0.0; var frozen := 0.0; var last_freeze := -9.0; var slow_t := 0.0; var slip_t := 0.0; var hold := false; var stain := 0.0; var dim := 0.0
 var meter := 0.0; var twin_t := -1.0; var twin_hit := false
@@ -15,7 +15,7 @@ var fight := 0; var wave := 0; var wave_wait := 0.0; var kills := 0; var best :=
 var counts := {}; var dealt := {"gun": 0.0, "blade": 0.0, "echo": 0.0, "other": 0.0}; var dashes := 0; var dashes_in := 0; var last_cross := -9.0
 var cut_plane := Vector3.UP; var frame := 0.0; var twin_gone := false; var twin_n := 0; var twin_list: Array = []; var twin_end := 1.0; var chain := 0; var chain_t := 0.0; var post: ColorRect; var sky: MeshInstance3D; var roll := 0.0
 var focus := Vector3.ZERO; var kicked := Vector3.ZERO; var punch := 0.0
-var tapped := {}; var trig := [false, false]
+var tapped := {}; var trig := {}
 
 func _ready() -> void:
 	T.load_saved(); process_priority = -1; purse = Purse.new(); purse.keep = auto; purse.load_saved(); run_ = Run.new(); add_child(run_); run_.setup(self)
@@ -23,7 +23,8 @@ func _ready() -> void:
 	sfx = Sfx.new(); sfx.A = self; add_child(sfx); music = Music.new(); add_child(music); music.setup(self); fx = Fx.new(); fx.cam = cam; fx.isles = outline; fx.under = slab; add_child(fx); fx.gem_got.connect(_picked)
 	fam = Family.new(); add_child(fam); deck = Deck.new(); deck.A = self; add_child(deck); fam.setup(self); shots = Shots.new(); shots.A = self; add_child(shots); armory = Armory.new(); armory.A = self; add_child(armory); kit = Kit.new(); add_child(kit); kit.setup(self); echo = Echo.new(); add_child(echo); echo.setup(self); power = Power.new(); add_child(power); power.setup(self); rides = Rides.new(); add_child(rides); rides.setup(self); path = Path.new(); add_child(path); path.setup(self); loot = Loot.new(); add_child(loot); loot.setup(self); flight = Flight.new(); add_child(flight); flight.setup(self); roost = Roost.new(); add_child(roost); roost.setup(self)
 	var under := CanvasLayer.new(); add_child(under); post = ColorRect.new(); post.set_anchors_preset(Control.PRESET_FULL_RECT); post.mouse_filter = Control.MOUSE_FILTER_IGNORE; var pm := ShaderMaterial.new(); pm.shader = preload("res://post.gdshader"); post.material = pm; under.add_child(post)
-	var layer := CanvasLayer.new(); layer.layer = 2; add_child(layer); hud = Hud.new(); hud.A = self; layer.add_child(hud); cards = Cards.new(); cards.A = self; layer.add_child(cards)
+	var layer := CanvasLayer.new(); layer.layer = 2; add_child(layer); hud = Hud.new(); hud.A = self; layer.add_child(hud); cards = Cards.new(); cards.A = self; layer.add_child(cards); lesson = Lesson.new(); add_child(lesson); lesson.setup(self); prefs = Prefs.new(); prefs.setup(self); var top := CanvasLayer.new(); top.layer = 3; add_child(top); menu = Menu.new(); menu.A = self; top.add_child(menu)
+	if auto: get_window().title = "Twins"; Input.joy_connection_changed.connect(func(_i: int, there: bool) -> void: if not there and pad: _wait_for_me())
 	if auto: run_.first = 0; roost.enter(false); roost.landed()   # Amber Meadow comes first, once: a bright beginning, and one of the newest places
 	else: practice()
 	_camera(0, true)
@@ -48,7 +49,7 @@ func _warm_up() -> void:
 	elif _warm == 11: power.lamp.visible = false; for l: Array in fx.lamps: l[0].visible = false
 	elif _warm == 14: flight.warm(false); cards.warm(false); for f: Node3D in foes.duplicate(): if f.has_meta("warm"): _bury(f)
 	if _warm == 14: for f: Node3D in foes: if f.gone: _bury(f)   # the pieces of the big one
-	if _warm == 14: foes = foes.filter(func(f: Node3D) -> bool: return not f.gone); rides.warm(at, false); world.warm(at, false); env.glow_enabled = true; post.visible = true; fx.clear(); fx._draw_bits(); shots.clear(); shots.show_all(); armory.clear(); armory.show_all(); fam.clear(); fam.show_all(); echo.reset(); echo.visible = false; echo.wire.visible = false; hud.cover = false; if hud.early: hud.toggle_menu()
+	if _warm == 14: foes = foes.filter(func(f: Node3D) -> bool: return not f.gone); rides.warm(at, false); world.warm(at, false); env.glow_enabled = true; post.visible = true; fx.clear(); fx._draw_bits(); shots.clear(); shots.show_all(); armory.clear(); armory.show_all(); fam.clear(); fam.show_all(); echo.reset(); echo.visible = false; echo.wire.visible = false; hud.cover = false; menu.open("title")
 
 # --- the place
 
@@ -201,7 +202,7 @@ func impact(p: Vector3, tint := Fx.GOLD) -> void:
 	last_ink = real; ink = .070; ink_tint = tint
 var ink := 0.0; var last_ink := -9.0; var ink_tint := Color.WHITE; var lines := 0.0; var line_at := Vector3.ZERO
 
-func rumble(k: float, t: float) -> void: if pad: Input.start_joy_vibration(0, k * .6, k, t)
+func rumble(k: float, t: float) -> void: if pad and prefs.rumble > 0: Input.start_joy_vibration(0, k * .6, k, t)
 
 func freeze(t: float, force := false) -> void:
 	if not force and real - last_freeze < .25: return
@@ -319,7 +320,7 @@ func may_attack(f: Node3D) -> bool:
 
 func killed(f: Node3D) -> void:
 	kills += 1; if mode != "test" and f.kind in Foe.BOSSES: music.beaten()
-	if mode == "practice" and f != boss and not f.kind in Foe.BOSSES and world.look != world.RELIC: comebacks.append([f.kind, f.home, f.turret, 1.8, f.live])
+	if mode == "practice" and f != boss and not f.kind in Foe.BOSSES and world.look != world.RELIC and not lesson.on: comebacks.append([f.kind, f.home, f.turret, 1.8, f.live])
 	elif mode == "fight" and f.guard <= 0 and run_.last_one(): slow_t = .35; punch = 1.2
 
 # --- practice and fights
@@ -452,13 +453,27 @@ func next_gun(who := 0) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and purse: purse.tick(9.0)
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT: _wait_for_me()
+## The game is closing. What the scripts keep for good has to go before the part that draws does, or the program ends with an error.
+func _exit_tree() -> void:
+	if not auto: return
+	Craft._balls.clear(); Dock._light.clear(); Family._poses.clear(); Isle._parts.clear(); Isle._paint = null; Lay._files.clear(); Lay._skins.clear(); Lay._falls.clear(); Lay._beams.clear(); Lay._sign = null; Lay._square = null
+	Rig._mesh.clear(); Rig._paper = null; Sfx.takes.clear(); Sfx.fetch.clear(); Throne._made.clear(); Works._skins.clear(); World._square.clear(); World._tuft = null
+const Craft := preload("res://craft.gd"); const Dock := preload("res://dock.gd"); const Isle := preload("res://isle.gd"); const Lay := preload("res://lay.gd"); const Throne := preload("res://throne.gd"); const Works := preload("res://works.gd")
+## You are looking at something else, or your gamepad has gone to sleep: a fight waits for you.
+func _wait_for_me() -> void:
+	if auto and menu and mode == "fight" and not hud.menu and not hud.panel.visible and not cards.open and not flight.busy() and kit.state != kit.DOWN: menu.open("pause")
 
 func _process(d: float) -> void:
 	if not auto: return
 	sfx.volume = T.v.sound
 	purse.tick(d)
 	if _warm < 14: _warm_up(); hud.queue_redraw(); return
-	if paused: tapped.clear(); hud.queue_redraw(); music.tick(d); return
+	if paused:
+		tapped.clear()
+		if menu.scenic() and not hud.panel.visible: var it := nothing(); it.aim = Vector3(.34, 0, .94); it.aim_at = kit.pos + it.aim * 5.0; run(minf(d, .05), it); _ease(d)
+		else: hud.queue_redraw(); music.tick(d)
+		return
 	run(minf(d, .05), read_input())
 	_ease(d)
 
@@ -498,7 +513,8 @@ func step(rt: float, it: Dictionary) -> void:
 		elif kit.state == kit.DOWN: kit.st += dt
 	elif mode == "home": roost.step(dt, it)
 	else:
-		if mode == "practice" and twin_t < 0 and kit.state != kit.NOVA: meter = minf(T.v.twin_need, meter + dt * T.v.twin_need / 9.0)   # in practice the bar fills by itself
+		lesson.step(dt)
+		if mode == "practice" and twin_t < 0 and kit.state != kit.NOVA and not lesson.on: meter = minf(T.v.twin_need, meter + dt * T.v.twin_need / 9.0)   # in practice the bar fills by itself
 		if world.look == world.RELIC: _isle_step(dt)
 		for i in range(comebacks.size() - 1, -1, -1):
 			comebacks[i][3] -= dt
@@ -535,6 +551,8 @@ func _camera(d: float, now := false) -> void:
 	_open = lerpf(_open, open_, 1.0 - exp(-d * (.7 if calm else 1.8))) if not now else open_
 	want = want.lerp(home + Vector3(.4, 0, -5.4), (.55 if deep else .22) * _open) + Vector3(0, 1.7, 0) * _open
 	if mode == "home": want = want.lerp(home, .30) + Vector3(0, 0, -2.2)
+	if lesson.on: want = lesson.look(want)
+	_titled = lerpf(_titled, 1.0 if auto and menu.scenic() else 0.0, 1.0 - exp(-d * 2.6)) if not now else 1.0 if auto and menu and menu.scenic() else 0.0; want += Vector3(-7.5, 0, 1.2) * _titled   # the start screen has its words on the left, so the two of you stand on the right
 	_calm_ = lerpf(_calm_, 1.0 if mode == "home" else 0.0, 1.0 - exp(-d * 3.0)) if not now else 1.0 if mode == "home" else 0.0
 	if flight.busy(): want = Vector3(kit.pos.x, 0, kit.pos.z)
 	var big: bool = is_instance_valid(boss) and not boss.gone and not boss.idle; if big: _den = boss.seat; _view = boss.view()
@@ -543,9 +561,9 @@ func _camera(d: float, now := false) -> void:
 	var riding: bool = rides.busy() or flight.busy(); _wide = lerpf(_wide, 1.0 if riding else 0.0, 1.0 - exp(-d * (2.6 if riding else 3.4))); _up = lerpf(_up, kit.pos.y * .72 if riding else 0.0, 1.0 - exp(-d * 7)); if riding and rides.busy(): want += rides.on.dir * 3.5
 	focus = want if now else focus.lerp(want, 1.0 - exp(-(7.5 + 6.0 * _wide) * d)); cam.rotation = Vector3(deg_to_rad(-30 - 40 * flight.tilt + float(_view[1]) * _far + 8.0 * _open * (1.0 - flight.tilt)), 0, roll + kicked.x * .012)
 	_rise = lerpf(_rise, 1.0 if kit.state == kit.NOVA and not kit.diving and (not kit.thrown or kit.st < .2) else 0.0, 1.0 - exp(-d * 11))   # makes room above while Kit is up there
-	var in_: float = punch * 1.7 - _rise * 5.0 - _wide * 25.0 - _far * float(_view[0]) + (5.0 * smoothstep(0, .26, twin_t) if twin_t >= 0 and not twin_hit else 0.0) - flight.tilt * 6.0 - _calm_ * 21.0 - _open * 33.0 + (2.5 if echo.dancing else 0.0); _in = lerpf(_in, in_, minf(1, d * 26)) if not now else -21.0 * _calm_ - 33.0 * _open
+	var in_: float = punch * 1.7 - _rise * 5.0 - _wide * 25.0 - _far * float(_view[0]) + (5.0 * smoothstep(0, .26, twin_t) if twin_t >= 0 and not twin_hit else 0.0) - flight.tilt * 6.0 - _calm_ * 21.0 - _open * 33.0 - (9.0 if lesson.on else 0.0) + (2.5 if echo.dancing else 0.0); _in = lerpf(_in, in_, minf(1, d * 26)) if not now else -21.0 * _calm_ - 33.0 * _open
 	var back := cam.global_basis.z; cam.position = focus + Vector3(0, .5 + _rise * 2.3 + _up, 0) + back * (float(T.v.zoom) - _in) * lerpf(nearer(), 1.0, flight.tilt) + cam.global_basis.x * kicked.x + cam.global_basis.y * -kicked.z; (sky.material_override as ShaderMaterial).set_shader_parameter("at", Vector2(cam.position.x, cam.position.z))
-var _far := 0.0; var _den := Vector3.ZERO; var _view: Array = [18.5, 0.0, Vector3(.5, .5, .5), Vector3(0, 0, -3.0)]; var _calm_ := 0.0; var _open := 0.0; var _lag := .016; var _slow := 0.0; var simple := false; var _in := 0.0; var _rise := 0.0; var _wide := 0.0; var _up := 0.0; var outline: Array = []
+var _titled := 0.0; var _far := 0.0; var _den := Vector3.ZERO; var _view: Array = [18.5, 0.0, Vector3(.5, .5, .5), Vector3(0, 0, -3.0)]; var _calm_ := 0.0; var _open := 0.0; var _lag := .016; var _slow := 0.0; var simple := false; var _in := 0.0; var _rise := 0.0; var _wide := 0.0; var _up := 0.0; var outline: Array = []
 
 # --- what the player wants
 
@@ -553,59 +571,70 @@ func _input(e: InputEvent) -> void:
 	if not auto: return
 	if e is InputEventJoypadButton or e is InputEventJoypadMotion and absf(e.axis_value) > .4: pad = true
 	elif e is InputEventKey or e is InputEventMouseButton or e is InputEventMouseMotion and e.relative.length() > 2: pad = false
-	if e is InputEventKey and e.pressed and not e.echo: _tap(e.physical_keycode)
-	elif e is InputEventMouseButton and e.pressed:
-		if e.button_index == MOUSE_BUTTON_LEFT: tapped.fire_p = true
-		elif e.button_index == MOUSE_BUTTON_RIGHT: tapped.blade_p = true
-	elif e is InputEventJoypadButton and e.pressed:
-		match e.button_index:
-			JOY_BUTTON_RIGHT_SHOULDER:
-				tapped.blade_p = true
-				if Input.is_joy_button_pressed(e.device, JOY_BUTTON_LEFT_SHOULDER): tapped.twin_p = true
-			JOY_BUTTON_LEFT_SHOULDER:
-				tapped.swap_p = true
-				if Input.is_joy_button_pressed(e.device, JOY_BUTTON_RIGHT_SHOULDER): tapped.twin_p = true
-			JOY_BUTTON_RIGHT_STICK, JOY_BUTTON_Y: tapped.nova_p = true
-			JOY_BUTTON_START: hud.toggle_menu()
-			JOY_BUTTON_BACK: hud.toggle_panel()
-			JOY_BUTTON_DPAD_RIGHT: _cycle(1)
-			JOY_BUTTON_DPAD_LEFT: _cycle(-1)
-			JOY_BUTTON_DPAD_UP: if not paused: next_gun(1 if Input.is_joy_button_pressed(e.device, JOY_BUTTON_LEFT_SHOULDER) else 0)
-			JOY_BUTTON_DPAD_DOWN: if not paused: (to_isle if Input.is_joy_button_pressed(e.device, JOY_BUTTON_LEFT_SHOULDER) else _switch).call()
-			JOY_BUTTON_A:
-				if hud.menu: hud.toggle_menu()
-				elif cards.open: cards.pick(cards.sel)
-				else: tapped.use_p = true
-			JOY_BUTTON_X:
-				if mode == "practice": next_foe()
-				else: tapped.flask_p = true
-	elif e is InputEventJoypadMotion:
-		var i := 0 if e.axis == JOY_AXIS_TRIGGER_LEFT else 1 if e.axis == JOY_AXIS_TRIGGER_RIGHT else -1
-		if i >= 0:
-			if e.axis_value > .35 and not trig[i]: trig[i] = true; tapped["dash_p" if i == 0 else "fire_p"] = true
-			elif e.axis_value < .2: trig[i] = false
+	if hud.panel.visible:
+		if e is InputEventKey and e.pressed and not e.echo and Keys.code(e) in [KEY_ESCAPE, KEY_TAB] or e is InputEventJoypadButton and e.pressed and e.button_index in [JOY_BUTTON_BACK, JOY_BUTTON_START, JOY_BUTTON_B]: hud.toggle_panel()
+		return
+	if hud.menu: menu.handle(e); return
+	if e is InputEventKey and e.pressed and not e.echo: _key(Keys.code(e))
+	elif e is InputEventMouseButton and e.pressed: _act(Keys.does(Keys.code(e), false))
+	elif e is InputEventJoypadButton and e.pressed: _button(e.button_index)
+	elif e is InputEventJoypadMotion and e.axis in [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT]:
+		if e.axis_value > .35 and not trig.get(e.axis, false): trig[e.axis] = true; _act(Keys.does(Keys.TRIG + e.axis, true))
+		elif e.axis_value < .2: trig[e.axis] = false
 
-func _tap(k: Key) -> void:
+## The things the player does, whatever key they are on. Says whether there was one.
+func _act(ids: Array) -> bool:
+	for id: String in ids:
+		match id:
+			"fire": tapped.fire_p = true
+			"blade": tapped.blade_p = true; if pad and Keys.held("swap", true): tapped.twin_p = true   # the two bumpers together
+			"swap": tapped.swap_p = true; if pad and Keys.held("blade", true): tapped.twin_p = true
+			"dash": tapped.dash_p = true
+			"twin": tapped.twin_p = true
+			"super": tapped.nova_p = true
+			"use": tapped.use_p = true
+			"flask": tapped.flask_p = true
+	return ids.size() > 0
+
+func _key(k: int) -> void:
 	match k:
-		KEY_SPACE: tapped.dash_p = true
-		KEY_SHIFT, KEY_Q: tapped.swap_p = true
-		KEY_R: tapped.twin_p = true
-		KEY_E: tapped.nova_p = true; tapped.use_p = true
-		KEY_ESCAPE, KEY_P: hud.toggle_menu()
-		KEY_TAB: hud.toggle_panel()
-		KEY_V: if not paused: next_super()
-		KEY_G: if not paused: next_gun(0)
-		KEY_H: if not paused: next_gun(1)
-		KEY_C: if not paused: try_rides()
-		KEY_B: if not paused: next_foe()
-		KEY_T: if not paused: _switch()
-		KEY_N: if not paused: to_isle()
-		KEY_F: tapped.flask_p = true
-		KEY_O, KEY_F11: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
+		KEY_ESCAPE: menu.toggle(); return
+		KEY_TAB: hud.toggle_panel(); return
+		KEY_F11: full_screen(); return
 	if cards.open:
-		if k >= KEY_1 and k <= KEY_4: cards.pick(k - KEY_1)
-		elif k == KEY_ENTER: cards.pick(cards.sel)
-	elif k >= KEY_1 and k <= KEY_6 and not paused: if k - KEY_1 < ways_to_fight().size(): set_style(ways_to_fight()[k - KEY_1])
+		if k >= KEY_1 and k <= KEY_4: cards.pick(k - KEY_1); return
+		if k == KEY_ENTER: cards.pick(cards.sel); return
+	if _act(Keys.does(k, false)): return
+	match k:
+		KEY_P: menu.toggle(); return
+		KEY_O: full_screen(); return
+	if cards.open or lesson.on: return
+	if k >= KEY_1 and k <= KEY_6: if k - KEY_1 < ways_to_fight().size(): set_style(ways_to_fight()[k - KEY_1])
+	match k:   # practice, and trying things out
+		KEY_V: next_super()
+		KEY_G: next_gun(0)
+		KEY_H: next_gun(1)
+		KEY_C: try_rides()
+		KEY_B: next_foe()
+		KEY_T: _switch()
+		KEY_N: to_isle()
+
+func _button(b: int) -> void:
+	match b:
+		JOY_BUTTON_START: menu.toggle(); return
+		JOY_BUTTON_BACK: hud.toggle_panel(); return
+	if cards.open and b == JOY_BUTTON_A: cards.pick(cards.sel); return
+	var ids := Keys.does(b, true)
+	if mode == "practice" and not lesson.on and "flask" in ids: next_foe(); return   # nobody needs a flask in practice
+	if _act(ids) or cards.open or lesson.on: return
+	match b:
+		JOY_BUTTON_DPAD_RIGHT: _cycle(1)
+		JOY_BUTTON_DPAD_LEFT: _cycle(-1)
+		JOY_BUTTON_DPAD_UP: next_gun(1 if Keys.held("swap", true) else 0)
+		JOY_BUTTON_DPAD_DOWN: (to_isle if Keys.held("swap", true) else _switch).call()
+
+func full_screen() -> void: prefs.set_("full", 0.0 if prefs.value("full") > .5 else 1.0)
+func says_nothing() -> void: hud.says.clear()
 
 func _cycle(n: int) -> void: var all := ways_to_fight(); if not paused and not cards.open: set_style(all[posmod(all.find(style) + n, all.size())])
 ## To the practice ground and back. On a run it asks first, because leaving ends the run.
@@ -613,24 +642,23 @@ func _switch() -> void:
 	if flight.busy() or cards.open: return
 	if mode == "practice": flight.wake(roost.enter.bind(false), roost.landed)
 	elif mode == "home": roost.to_practice()
-	elif real - _asked < 2.5: _asked = -9.0; run_.over(); kit.state = kit.DOWN; wake()
+	elif real - _asked < 2.5: _asked = -9.0; run_.give_up(); kit.state = kit.DOWN; wake()
 	else: _asked = real; hud.say("Again to give up this run")
 var _asked := -9.0
 
 static func nothing() -> Dictionary: return {"move": Vector3.ZERO, "aim": Vector3.ZERO, "aim_at": Vector3.ZERO, "fire": false, "blade": false, "fire_p": false, "blade_p": false, "dash_p": false, "swap_p": false, "twin_p": false, "nova_p": false, "flask_p": false, "use_p": false, "use": false, "dash": false}
 
 func read_input() -> Dictionary:
-	var it := nothing(); var key := func(a: Key, b: Key) -> float: return 1.0 if Input.is_physical_key_pressed(a) or Input.is_physical_key_pressed(b) else 0.0
-	var mv := Vector3(key.call(KEY_D, KEY_RIGHT) - key.call(KEY_A, KEY_LEFT), 0, key.call(KEY_S, KEY_DOWN) - key.call(KEY_W, KEY_UP))
+	var it := nothing(); var walk := func(id: String) -> float: return float(Keys.held(id, false))
+	var mv := Vector3(walk.call("right") - walk.call("left"), 0, walk.call("down") - walk.call("up"))
 	if pad:
 		var ls := Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), Input.get_joy_axis(0, JOY_AXIS_LEFT_Y)); var rs := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
 		if ls.length() > .2: mv = Vector3(ls.x, 0, ls.y) * clampf((ls.length() - .2) / .7, 0, 1) / maxf(ls.length(), .01)
 		var a: Vector3 = Vector3(rs.x, 0, rs.y) if rs.length() > .3 else mv if mv.length() > .3 else kit.aim
 		it.aim = _help(a.normalized()); it.aim_at = kit.pos + it.aim * _reach(it.aim); it.aim_at.y = .6
-		it.use = Input.is_joy_button_pressed(0, JOY_BUTTON_A); it.dash = Input.get_joy_axis(0, JOY_AXIS_TRIGGER_LEFT) > .35; it.fire = Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) > .3; it.blade = Input.is_joy_button_pressed(0, JOY_BUTTON_RIGHT_SHOULDER)
 	else:
 		var m := get_viewport().get_mouse_position(); it.aim_at = mouse_at(m); var a: Vector3 = it.aim_at - kit.pos; a.y = 0; it.aim = a.normalized() if a.length() > .2 else kit.aim
-		it.use = Input.is_physical_key_pressed(KEY_E); it.dash = Input.is_physical_key_pressed(KEY_SPACE); it.fire = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT); it.blade = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+	for id: String in ["use", "dash", "fire", "blade"]: it[id] = Keys.held(id, pad)
 	it.move = mv.limit_length(1)
 	for k: String in tapped: it[k] = true
 	tapped.clear(); return it

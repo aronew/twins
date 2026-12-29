@@ -105,7 +105,8 @@ Four ideas would be shared by every style. All are in the arena, none is decided
 | Dash | Left trigger | Space |
 | Blade | Right bumper | Right mouse |
 | Swap with Echo | Left bumper | Q or Left Shift |
-| Super | Click the right stick | E |
+| Super | Y / Triangle, or click the right stick | E |
+| Twin Strike | Both bumpers | R |
 | Healing flask | X / Square | F |
 | Buy, at home | A / Cross | E |
 
@@ -114,8 +115,29 @@ Four ideas would be shared by every style. All are in the arena, none is decided
 - The super took the button the bomb had. You can't be hit during it, so it is also the panic button.
 - One of your mockups puts the dash on R. That takes a finger off movement at the worst moment, so it moves to Space.
 - Swap is on Q as well as Shift, because pressing Shift five times quickly makes Windows offer Sticky Keys.
-- Everything can be remapped.
+- **Every key and button can be changed**, on a page in the options. A key somebody else has makes the two change places, so nothing is ever left without one. Every text in the game then names the new key.
 - **Up on the stick is up on the screen**, not up along the isometric grid.
+
+### The start screen, the pause and the options
+
+![The start screen](images/start_screen.jpg)
+
+[Watch the clip](images/the_basics_clip.mp4): the start screen, the lesson, and a run you leave and come back to.
+
+The start screen is home itself, awake, with the twins standing in it. Everything works with the mouse, the keyboard or a gamepad.
+
+- **Continue** stands first when there is a run to go on with, and says where you were. Until you carry on or give it up, there is no new run.
+- **The pause** shows the cards you hold and what they do. From there you save and leave, or give up the run. Giving up asks first.
+- **A fight waits for you.** Look at another window, or let your gamepad fall asleep, and the game pauses by itself.
+- **The options** hold only what a player needs: sounds, music, full screen, detail, camera shake, flashes, blood, rumble, aim help, and the keys. The sliders for tuning the fights stay behind Tab.
+
+### The first few minutes
+
+![The lesson](images/lesson.jpg)
+
+If you have never played, Play begins with a lesson of about three minutes. You learn each thing by doing it: run, shoot, dash, Echo, swap, blade, dodge, flask, super, Twin Strike, and leaping to another island. The next step comes when you have done this one. Nothing there can hurt you, and you can leave at any moment. **Learn the moves** on the start screen brings it back.
+
+What it leaves out is on purpose: launching, juggling, gun-cuts and the rest are for finding out. The list of moves is in the pause menu.
 
 ---
 
@@ -456,6 +478,14 @@ Hold a card of two neighbouring families, and a **fusion** of the two can turn u
 - What a card does by itself (lightning, petals, ties) never sets off another card of the same kind, so nothing runs away.
 - Family colours never use hot pink. That stays the colour of danger.
 
+### Closing the game in the middle of a run
+
+A run is saved all the time. Come back tomorrow, press Continue, and you fall through the clouds to where you were, with the same cards, guns, gems and hearts, on the same islands.
+
+- **In a fight, you start that fight again**, with the hearts and flasks you had left. So closing the game never saves you from anything.
+- **You are offered the same cards again**, and the market has the same goods. So it never gets you a better deal either.
+- **Going down still ends the run**, and closing the game the moment before does not bring it back.
+
 ### Between runs
 
 - **What you can buy for good** is in [section 6](#home).
@@ -762,9 +792,10 @@ Simple shapes, finished motion: [`prototypes/arena`](../prototypes/arena/README.
 
 - You asked for a look that can stand next to Windblown, so there is now a [test island](ART_PIPELINE.md#the-test-island): sculpted ruins, a fallen guardian, water and wind. You liked it, so [Runestone Court](ART_PIPELINE.md#runestone-court-rebuilt) got the same treatment as a sample, and then [the other three places](ART_PIPELINE.md#the-other-three-places-rebuilt) did.
 - The sounds of the first fight were made from simple tones. Now every sound in the game is a real one with several takes, and every place, guard and boss has a finished track.
-- The enemies were good, but they looked made in code. You picked **brush and ink** out of five styles: a heavy, torn ink line, brush strokes you can see, and shadows of ink. All twelve enemies are drawn that way now. The hero is next. [How it works, and what comes next](ART_PIPELINE.md#the-style-brush-and-ink).
+- The game had no beginning. It now has a [start screen, options](#the-start-screen-the-pause-and-the-options) and [a lesson](#the-first-few-minutes), it keeps [a run you leave](#closing-the-game-in-the-middle-of-a-run), and there is [a version to download](../prototypes/arena/README.md#versions-to-download) for Windows, Mac and Linux. So it can be handed to people now.
+- The enemies were good, but they looked made in code. You picked **brush and ink** out of five styles: a heavy, torn ink line, brush strokes you can see, and shadows of ink. All twelve enemies are drawn that way now. The hero comes later. [How it works, and what comes next](ART_PIPELINE.md#the-style-brush-and-ink).
 
-**What stands in for something better:** all the art.
+**What stands in for something better:** the hero, Echo, home and the three boss arenas. They have not had the last art pass yet.
 
 **Still to decide by playing:** which styles to keep. Six was right for trying, and probably too many to finish.
 

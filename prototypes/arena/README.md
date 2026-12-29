@@ -11,9 +11,11 @@ Open this folder in Godot 4.7 and press F5. You start at home. **Stand on the co
 - **E** buys things at home. Gems are for this run. Light is for good, and you can pay in a bit at a time.
 - **N**, from home or practice, takes you to the test island: how good can one place look? Enemies keep coming and nothing can hurt you. On a gamepad, hold the left bumper and press D-pad down
 - **T**, or the balloon, takes you to the practice ground, where nothing can hurt you. It has one island in each of the four places. There, **B brings out the next enemy**, and that one fights back. First come twelve kinds of enemies, then the three guards (Bramble from level 1, Kasa from level 2, Tatsu from level 4), then the three bosses: Tempest from level 3, Vesper from level 5, and Aurelion from level 6. For him you fly to his throne, and the next B brings you back. C tries the rides, V changes the super, G changes your gun, H changes Echo's, and 1 to 6 change how Echo fights. On a run you find all of these instead.
-- **Esc** shows all the controls and moves.
+- **Esc** pauses. There are the options, every key and button to change, the list of moves, and the cards you hold.
 
-What you own is saved, both here and in the browser version.
+The first time, **Play** begins with a short lesson. You can have it again from the start screen.
+
+Everything is saved all the time, both here and in the browser version: what you own, your settings, and the run you are on. Close the game in the middle of level 5, and **Continue** brings you back. In a fight, that fight begins again with the hearts you had left.
 
 ## Tune
 
@@ -32,6 +34,10 @@ Press Tab. The game waits while you drag the sliders, and your numbers are kept.
 | `flight.gd` | The giant pad and the flight through the clouds |
 | `roost.gd`, `village.gd`, `npc.gd` | Home: how it works, what stands there, and who lives there |
 | `purse.gd` | Gems, Light, prices, and saving |
+| `menu.gd`, `brush.gdshader` | The start screen, the pause, the options and the keys, and the brush stroke under what you have picked |
+| `prefs.gd`, `keys.gd` | Your settings, and which key does what. Every text asks `keys.gd` for the name of a key |
+| `lesson.gd` | The first few minutes: the steps, and when each one is done |
+| `fonts/` | Potta One, for titles, under the Open Font License |
 | `lay.gd` | What the four places share: finding room for the great thing behind a fight, cliffs, water, trees and mist |
 | `meadow.gd`, `ruins.gd`, `works.gd`, `dock.gd` | Amber Meadow, Crimson Ruins, Runestone Court and Lantern Wharf: each puts the scenery of its islands together |
 | `yard.gd` | Planks and ropes for the Lantern Wharf |
@@ -140,6 +146,16 @@ godot --headless --path . res://tests.tscn
 ```
 
 An automated player performs every move and checks the result. To run parts side by side, add one after `--`, such as `-- moves _air_and_slams`, `-- play dance`, or `-- journey 1`, where a bot plays from home through a level and back. `demo.tscn` plays the scripted showreel, and ends with a bot playing a real fight.
+
+## Versions to download
+
+```bash
+desktop/build.sh
+```
+
+It writes `Twins_Windows.zip`, `Twins_Mac.zip` and `Twins_Linux.zip` to `build/desktop`. It needs Godot's export templates for the three, and `zip`. The Mac version is built from a temporary copy, because Apple's own chips want the pictures in a second format.
+
+None of them carries a paid signature, so Windows and macOS ask before they open the game the first time. The `Read me first.txt` in each zip says what to click. A signature costs money every year (99 dollars for Apple).
 
 ## Browser version
 

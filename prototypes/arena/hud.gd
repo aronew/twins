@@ -1,12 +1,12 @@
 extends Control
-## Hearts, pips by the hero, the move list, the hit count, the start screen and the sliders. Quiet on purpose: the fight does the talking.
+## Hearts, pips by the hero, the move list, the hit count, the lesson and the sliders. The start screen and the options are in menu.gd. Quiet on purpose: the fight does the talking.
 
-const T := preload("res://tune.gd"); const Fx := preload("res://fx.gd"); const Echo := preload("res://echo.gd")
+const T := preload("res://tune.gd"); const Fx := preload("res://fx.gd"); const Echo := preload("res://echo.gd"); const Keys := preload("res://keys.gd"); const Menu := preload("res://menu.gd"); const POTTA := preload("res://fonts/potta.ttf")
 const INK := Color(.02, .04, .10); const PAPER := Color(1, .98, .95); const HEART := Color(1.0, .36, .42)
-const MOVES := [["sprint", "Sprint", "Dash, then keep moving"], ["daze", "Daze", "Shoot one enemy until it sparks"], ["launch", "Launch", "Blade, Blade, Blade"], ["air", "Air combo", "Launch, then keep pressing Blade"], ["juggle", "Juggle", "Launch, then hold Fire on it"], ["spike", "Spike", "Launch, then Dash and Blade"], ["guncut", "Gun-cut", "Blade, Blade, then tap Fire"], ["slash", "Dash slash", "Dash, and Blade during it"], ["slam", "Slam", "Hold Blade"], ["pinball", "Pinball", "Slam, then Fire at what flew up"], ["meteor", "Meteor", "Dash off an edge to another island, Blade in the air"], ["return", "Bullet cut", "Blade a pink diamond as it arrives"], ["cross", "Crossfire", "Dash past an enemy and keep firing"], ["slip", "Slipstream", "Dash out of any blow at the last moment"], ["ring", "Ring-out", "Knock one off the edge"], ["nova", "Super", "Half a gold bar, then E or click the right stick"], ["dive", "Super dive", "Blade, right after you throw it"], ["style", "", ""], ["ride", "Ride", "Clear an island, then pick a way on"], ["twin", "Twin Strike", "A full gold bar, then R or both bumpers"]]
+const MOVES := [["sprint", "Sprint", "Dash, then keep moving"], ["daze", "Daze", "Shoot one enemy until it sparks"], ["launch", "Launch", "Blade, Blade, Blade"], ["air", "Air combo", "Launch, then keep pressing Blade"], ["juggle", "Juggle", "Launch, then keep shooting it"], ["spike", "Spike", "Launch, then Dash and Blade"], ["guncut", "Gun-cut", "Blade, Blade, then shoot"], ["slash", "Dash slash", "Dash, and Blade during it"], ["slam", "Slam", "Hold Blade"], ["pinball", "Pinball", "Slam, then shoot what flew up"], ["meteor", "Meteor", "Dash off an edge to another island, Blade in the air"], ["return", "Bullet cut", "Blade a pink diamond as it arrives"], ["cross", "Crossfire", "Dash past an enemy and keep firing"], ["slip", "Slipstream", "Dash out of any blow at the last moment"], ["ring", "Ring-out", "Knock one off the edge"], ["nova", "Super", "Half a gold bar, then {super}"], ["dive", "Super dive", "Blade, right after you throw it"], ["style", "", ""], ["ride", "Ride", "Clear an island, then pick a way on"], ["twin", "Twin Strike", "A full gold bar, then {twin}"]]
 var A
 var font: FontVariation; var slant: FontVariation; var says: Array = []; var shown := 0; var bump := 0.0; var ticks := {}
-var menu := true; var early := false; var had := 0; var cover := false; var plain := false; var caption := ""; var panel: PanelContainer; var note: Label; var sliders := {}
+var menu := true; var had := 0; var cover := false; var plain := false; var caption := ""; var panel: PanelContainer; var note: Label; var sliders := {}
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -14,6 +14,8 @@ func _ready() -> void:
 	slant = FontVariation.new(); slant.base_font = ThemeDB.fallback_font; slant.variation_embolden = 1.0; slant.spacing_glyph = 1
 	_build_panel()
 
+## What the key for this is called, on what you play with.
+func key(id: String) -> String: return Keys.say(id, A.pad)
 func tick(id: String) -> void: ticks[id] = A.real
 ## One quiet line at the top, for things you must know. Never for moves.
 func say(words: String, under := "") -> void: says = [[words, A.real, under]]
@@ -35,7 +37,7 @@ func at(p: Vector3) -> Vector2: return A.cam.unproject_position(p)
 
 func _draw() -> void:
 	var z := size; var kit = A.kit
-	if menu: _menu(z); return
+	if menu: return
 	# health and marks, over whoever has been hit
 	if A.twin_t < 0 and not A.echo.dancing:
 		for f: Node3D in A.foes:
@@ -68,26 +70,27 @@ func _draw() -> void:
 		_mine(); if not A.flight.busy(): _map(z)
 	elif A.mode == "home":
 		if not A.flight.busy(): _shop(z)
-		_mine(); if not A.flight.busy(): _back(12, 116, 300, 40); text(Vector2(32, 143), "%s: visit the test island" % ("Left bumper + down" if A.pad else "N"), 18, SOFT)
+		_mine(); if not A.flight.busy(): _back(12, 116, 300, 40); text(Vector2(32, 143), "%s: visit the test island" % ("%s + D-pad down" % key("swap") if A.pad else "N"), 18, SOFT)
+	elif A.lesson.on: _teach(z)
 	elif not plain and A.world.look == A.world.RELIC: _back(12, 12, 440, 80); text(Vector2(32, 52), "Test island", 32, PAPER, slant); text(Vector2(32, 80), "Nothing here can hurt you. %s: back home" % ("D-pad down" if A.pad else "T"), 17, SOFT)
 	elif not plain: _back(12, 12, 440, 80 if A.rides.list.size() else 146 + _to_try() * 50); text(Vector2(32, 52), "Practice", 32, PAPER, slant); text(Vector2(32, 80), "Nothing here can hurt you. Enemies come back.", 17, SOFT)
-	if A.mode == "practice" and not plain and A.rides.list.is_empty() and A.world.look != A.world.RELIC: _moves(z)
+	if A.mode == "practice" and not plain and not A.lesson.on and A.rides.list.is_empty() and A.world.look != A.world.RELIC: _moves(z)
 	if A.mode in ["fight", "practice", "test"] and is_instance_valid(A.boss) and not A.boss.idle: _boss(z)
 	if caption != "": text(Vector2(40 if A.cards.hands.is_empty() else 100, z.y - 36), caption, 30, PAPER, slant, 5)
 	if plain: return
-	if A.mode == "home": _say(z); _title(z); return
+	if A.mode == "home" or A.lesson.on and A.lesson.i < 8: _say(z); _title(z); return
 	# style and meter
 	var need: float = T.v.twin_need; var bw := 320.0; var b := Vector2(z.x * .5 - bw * .5, z.y - 42); var full: bool = A.meter >= need; var cost: float = T.v.nova_cost; var lit: bool = A.meter >= need * cost and cost > 0
-	var teach: bool = A.mode == "practice"; if teach: var wide := maxf(font.get_string_size(Echo.HOW[A.style], HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x, font.get_string_size(_keys(), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x) + 52; _back(z.x * .5 - wide * .5, z.y - 118, wide, 112)
+	var teach: bool = A.mode == "practice" and not A.lesson.on; if teach: var wide := maxf(font.get_string_size(Echo.HOW[A.style], HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x, font.get_string_size(_keys(), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x) + 52; _back(z.x * .5 - wide * .5, z.y - 118, wide, 112)
 	draw_rect(Rect2(b - Vector2(1, 1), Vector2(bw + 2, 6)), Color(INK, .75)); draw_rect(Rect2(b, Vector2(bw * A.meter / need, 4)), Fx.GOLD if lit else Color(.66, .52, .40)); if full and fmod(A.real, .3) > .2: draw_rect(Rect2(b, Vector2(bw, 4)), Color.WHITE)
 	if cost > .02 and cost < .98: draw_rect(Rect2(b + Vector2(bw * cost - 1.5, -4), Vector2(3, 12)), PAPER if lit else Color(.6, .6, .7))
-	_arms(); _styles(Vector2(z.x * .5, b.y - (45 if teach else 16)))
+	if not A.lesson.on: _arms(); _styles(Vector2(z.x * .5, b.y - (45 if teach else 16)))
 	if teach: text(Vector2(z.x * .5, b.y - 20), Echo.HOW[A.style], 17, SOFT, font, 4, 1)
 	if teach: text(Vector2(z.x * .5, b.y + 28), _keys(), 15, SOFT, font, 4, 1)
-	if lit: text(Vector2(b.x - 16, b.y + 7), A.power.title() + ": " + ("click right stick" if A.pad else "E"), 18, Fx.GOLD, font, 4, 2)
-	if full: text(Vector2(b.x + bw + 16, b.y + 7), "Twin Strike: " + ("both bumpers" if A.pad else "R"), 18, Fx.GOLD)
+	if lit: text(Vector2(b.x - 16, b.y + 7), A.power.title() + ": " + key("super"), 18, Fx.GOLD, font, 4, 2)
+	if full: text(Vector2(b.x + bw + 16, b.y + 7), "Twin Strike: " + key("twin"), 18, Fx.GOLD)
 	_say(z)
-	if kit.state == kit.DOWN: text(z * .5 - Vector2(0, 20), "Down", 72, PAPER, slant, 8, 1); if kit.st > .9: text(z * .5 + Vector2(0, 26), "Fire or Dash to wake up at home", 24, SOFT, font, 5, 1)
+	if kit.state == kit.DOWN: text(z * .5 - Vector2(0, 20), "Down", 72, PAPER, slant, 8, 1); if kit.st > .9: text(z * .5 + Vector2(0, 26), "Shoot or dash to wake up at home", 24, SOFT, font, 5, 1)
 	_title(z)
 
 ## The two guns, next to their pictures.
@@ -131,6 +134,7 @@ func _gap() -> float: return clampf(300.0 / A.hearts_max(), 28, 44)
 func _corner() -> float: return 12 + maxf(276, 44 + A.hearts_max() * _gap() + A.purse.flasks() * 36)
 ## Top left: hearts, flasks, and what you carry.
 func _mine() -> void:
+	if A.flight.quick and A.flight.phase == "up": return   # on the way from one place to the other: neither the old numbers nor the new
 	var kit = A.kit; var many: int = A.hearts_max(); var flasks: int = A.purse.flasks(); var gap := _gap(); var x := 52.0 + many * gap; _back(12, 12, _corner() - 12, 96)
 	for i in many: _heart(Vector2(26 + gap * .5 + i * gap, 46), minf(16, gap * .37), i < kit.hearts)
 	for i in flasks: _bottle(Vector2(x + i * 36, 44), 17, 1.0 if i < kit.flasks else 0.0)
@@ -193,7 +197,7 @@ func _title(z: Vector2) -> void:
 
 ## Home: prices over everything, what people say, and what the thing in front of you does.
 func _shop(z: Vector2) -> void:
-	var h = A.roost; var use := "A" if A.pad else "E"; shake = move_toward(shake, 0, .05); var wob := Vector2(sin(A.real * 60) * 7 * shake, 0)
+	var h = A.roost; var use := key("use"); shake = move_toward(shake, 0, .05); var wob := Vector2(sin(A.real * 60) * 7 * shake, 0)
 	for g: Dictionary in h.goods:
 		var p := at(g.at + Vector3(0, 2.75, 0)); if not _free(p, 40): continue
 		if g.done: if g.pay == "light": text(p, "Yours", 18, MINT, font, 5, 1)
@@ -234,10 +238,10 @@ func _back(x: float, y: float, w: float, h: float) -> void: draw_colored_polygon
 func _to_try() -> int: var fresh_ := MOVES.filter(func(m: Array) -> bool: return ticks.has(m[0]) and A.real - ticks[m[0]] < 1.6).size(); return maxi(0, mini(4, MOVES.size() - ticks.size())) + fresh_
 
 func _keys() -> String:
-	if A.world.look == A.world.RELIC: return "D-pad: left and right change style, up changes guns, down goes home.  Start: help.  Back: sliders" if A.pad else "1 to 6: style     G: guns     V: super     T: go home     Tab: sliders     Esc: help"
-	return "D-pad: left and right change style, up changes guns, down goes home.  X: next enemy.  Start: help.  Back: sliders" if A.pad else "1 to 6: style     G: guns     " + "V: super     C: rides     B: next enemy     T: go home" + "     Tab: sliders     Esc: help"
+	if A.world.look == A.world.RELIC: return "D-pad: left and right change style, up changes guns, down goes home.  Start: menu.  Back: sliders" if A.pad else "1 to 6: style     G: guns     V: super     T: go home     Tab: sliders     Esc: menu"
+	return "D-pad: left and right change style, up changes guns, down goes home.  %s: next enemy.  Start: menu.  Back: sliders" % key("flask") if A.pad else "1 to 6: style     G: guns     " + "V: super     C: rides     B: next enemy     T: go home" + "     Tab: sliders     Esc: menu"
 
-## Practice shows the next few moves to learn. The whole list is on the help screen.
+## Practice shows the next few moves to learn. The whole list is in the menu.
 func _moves(_z: Vector2) -> void:
 	var rows: Array = []; var known := 0; var left := 0
 	for m: Array in MOVES:
@@ -250,36 +254,14 @@ func _moves(_z: Vector2) -> void:
 	for q: Array in rows: var m := _move(q[0]); text(Vector2(32, y), m[0], 20, Color(.45, 1, .8) if q[1] else PAPER); text(Vector2(32, y + 21), m[1] if not q[1] else "Done", 16, Fx.CYAN.lightened(.4) if not q[1] else Color(.45, 1, .8)); y += 50
 
 func _move(m: Array) -> Array:
-	if m[0] != "style": return [m[1], m[2]]
-	return [Echo.FINISH[A.style], {"cross": "Swap while Echo is out", "dance": "Mark a few with cuts, then Swap", "bounce": "Fire at Echo", "thread": "Catch a few in the wire, then Swap", "encore": "Swap", "tag": "Cut the lifted enemy on your turn, then Swap"}[A.style]]
-
-func _menu(z: Vector2) -> void:
-	if cover: draw_line(Vector2(2, 2), Vector2(9, 9), INK, 5, true); draw_colored_polygon(PackedVector2Array([Vector2(9, 2), Vector2(16, 2), Vector2(9, 9)]), INK)   # part of the warm-up
-	draw_rect(Rect2(Vector2.ZERO, z), Color(.03, .05, .12, 1.0 if cover else .86)); var x := z.x * .5; var top := z.y * .5 - 430; var soft := Color(.86, .84, .97)
-	text(Vector2(x, top + 84), "TWINS", 92, PAPER, slant, 16, 1); text(Vector2(x, top + 124), "Feel test", 25, Fx.CYAN, font, 6, 1)
-	var rows := [["Move", "W A S D", "Left stick"], ["Aim", "Mouse", "Right stick"], ["Fire", "Left mouse", "Right trigger"], ["Blade", "Right mouse", "Right bumper"], ["Dash", "Space", "Left trigger"], ["Swap", "Q or Left Shift", "Left bumper"], ["Drink the flask", "F", "X"], ["Buy, at home", "E", "A"], ["Super", "E", "Click right stick"], ["Twin Strike", "R", "Both bumpers"], ["Fighting style", "1 to 3", "D-pad left, right"], ["Guns", "G", "D-pad up"], ["Home or practice", "T", "D-pad down"], ["Test island", "N", "Left bumper, D-pad down"], ["Try another super", "V, in practice", ""], ["Try the rides", "C, in practice", ""], ["Next enemy", "B, in practice", "X"], ["Sliders", "Tab", "Back"], ["Fullscreen", "F11 or O", ""]]
-	var a := x - 700; var y := top + 186; text(Vector2(a, y), "Controls", 26, Fx.GOLD); text(Vector2(a + 190, y), "Keyboard", 19, soft, font, 4); text(Vector2(a + 370, y), "Gamepad", 19, soft, font, 4)
-	for r: Array in rows: y += 30; text(Vector2(a, y), r[0], 21); text(Vector2(a + 190, y), r[1], 19, soft, font, 4); text(Vector2(a + 370, y), r[2], 19, soft, font, 4)
-	var b := x - 60; y = top + 186; text(Vector2(b, y), "Moves", 26, Fx.GOLD)
-	for m: Array in MOVES: y += 27; var q := _move(m); var done: bool = ticks.has(m[0]); text(Vector2(b, y), q[0], 20, Color(.45, 1, .8) if done else PAPER); text(Vector2(b + 190, y), q[1], 18, soft, font, 4)
-	var d: Dictionary = A.dealt; var sum: float = d.gun + d.blade + d.echo + d.other; y = top + 778
-	text(Vector2(x, y), "Starting" if cover and early else "Getting ready" if cover else "Click to play" if not A.pad else "Press A to play", 42, Color.WHITE if fmod(Time.get_ticks_msec() * .001, 1.0) < .6 else Fx.CYAN, slant, 10, 1)
-	if sum > 500: text(Vector2(x, y + 44), "Your damage: guns %d%%, blade %d%%, Echo %d%%.   Dashes toward an enemy: %d%%" % [roundi(d.gun / sum * 100), roundi(d.blade / sum * 100), roundi(d.echo / sum * 100), roundi(100.0 * A.dashes_in / maxi(A.dashes, 1))], 20, PAPER, font, 5, 1)
-
-func _unhandled_input(e: InputEvent) -> void:
-	if menu and e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: toggle_menu(); get_viewport().set_input_as_handled()
-	elif menu and e is InputEventKey and e.pressed and e.physical_keycode in [KEY_ENTER, KEY_SPACE]: toggle_menu()
-
-func toggle_menu() -> void:
-	if panel.visible: toggle_panel(); return
-	if A.auto and A._warm < 14: early = true; return   # still drawing one of everything behind it. It starts by itself when that is done
-	menu = not menu; A.paused = menu; A.tapped.clear()
+	if m[0] != "style": return [m[1], (m[2] as String).replace("{super}", key("super")).replace("{twin}", key("twin"))]
+	return [Echo.FINISH[A.style], {"cross": "Swap while Echo is out", "dance": "Mark a few with cuts, then Swap", "bounce": "Shoot Echo", "thread": "Catch a few in the wire, then Swap", "encore": "Swap", "tag": "Cut the lifted enemy on your turn, then Swap"}[A.style]]
 
 func toggle_panel() -> void:
 	menu = false; panel.visible = not panel.visible; A.paused = panel.visible; A.tapped.clear()
 	if panel.visible: had = A.hearts_max()
 	elif A.kit.state != A.kit.DOWN: A.kit.hearts = clampi(A.kit.hearts + A.hearts_max() - had, 1, A.hearts_max())   # moved the hearts slider: you feel it at once
-	if not panel.visible: T.save(); return
+	if not panel.visible: T.save(); A.prefs.from_sliders(); return
 	note.text = "The game waits while this is open. " + ("Changes are kept." if OS.is_userfs_persistent() else "Changes last until you close the page, so copy the ones you like.")
 	if A.pad: (sliders.values()[0] as HSlider).grab_focus()
 
@@ -298,6 +280,32 @@ func _build_panel() -> void:
 			var num := Label.new(); num.add_theme_font_size_override("font_size", 18); num.custom_minimum_size.x = 58; num.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; row.add_child(num); var key: String = r[0]; var first := float(r[2])
 			var show_ := func(x: float) -> void: T.v[key] = x; num.text = String.num(x, 2); num.modulate = Color(1, .8, .35) if not is_equal_approx(x, first) else Color.WHITE
 			n.value_changed.connect(show_); show_.call(n.value)
+
+## The lesson: one thing to do, with the keys drawn as keys. It stands where the eye goes first, and never over the fight.
+var _on := 0.0; var _step := -1
+func _teach(z: Vector2) -> void:
+	var L = A.lesson; if A.flight.busy() or A.flight.shown > .15 and A.flight.title != "": _on = 0; return   # first where you are, then what to do
+	if _step != L.i: _step = L.i; _on = 0
+	_on = minf(1, _on + .05); var q: Array = L.STEPS[L.i]; var k := 1.0 - pow(1.0 - _on, 3); var gold: Color = Fx.GOLD if not L.done else Color(.45, 1, .8); var parts: Array = []; var w := 0.0
+	for s: String in (q[2] as String).split("{"):
+		var cut := s.find("}")
+		if cut >= 0:
+			var id := s.left(cut); var names: Array = [key(id)] if not id in ["walk", "aim"] else ["Right stick" if A.pad else "Mouse"] if id == "aim" else ["Left stick"] if A.pad else ["up", "left", "down", "right"].map(func(d: String) -> String: return key(d))
+			for n: String in names: var c := maxf(38, font.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x + 38 * .62) + 8; parts.append([true, n, c]); w += c
+			s = s.substr(cut + 1)
+		if s != "": var c := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x + 4; parts.append([false, s, c]); w += c
+	var wide := maxf(maxf(w, font.get_string_size(q[3], HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x), 360) + 76; var o := Vector2(z.x * .5, 96 - 24 * (1 - k)); draw_colored_polygon(_plate(o, wide * .5, 74, 20), Color(.055, .045, .15, .88 * k))
+	text(o + Vector2(0, -32), q[1] if not L.done else q[1] + "!", 32, Color(gold, k), POTTA, 7, 1); var x := o.x - w * .5 + 4
+	for p: Array in parts:
+		if p[0]: Menu.cap(self, font, Vector2(x, o.y - 16), p[1], 38, PAPER, INK, k)
+		else: text(Vector2(x, o.y + 12), p[1], 27, Color(PAPER, k), font, 5)
+		x += p[2]
+	if q[3] != "": text(o + Vector2(0, 47), q[3], 19, Color(SOFT, k), font, 5, 1)
+	for i in L.STEPS.size(): var c := o + Vector2((i - (L.STEPS.size() - 1) * .5) * 20, 74); _gem_(c, 8, Color(INK, k)); _gem_(c, 5.5, Color(Fx.CYAN if i < L.i or i == L.i and L.done else PAPER if i == L.i else Color(.42, .42, .62), k))
+	if not L.done and L.far() > 0: var bar := wide * .5 - 40; draw_rect(Rect2(o.x - bar, o.y + 58, bar * 2 * clampf(L.far(), 0, 1), 4), Color(Fx.CYAN, k))
+	if L.now() in ["flask", "super", "twin"]: _mine()
+	if L.now() == "leap": var p := at(L.goal + Vector3(0, 2.6, 0)).clamp(Vector2(70, 230), z - Vector2(70, 90)); var d := (at(L.goal) - p).normalized(); var m := p + d * sin(A.real * 6) * 5; draw_colored_polygon(PackedVector2Array([m + d * 26, m + d.orthogonal() * 22, m - d.orthogonal() * 22]), INK); draw_colored_polygon(PackedVector2Array([m + d * 19, m + d.orthogonal() * 15 + d * 3, m - d.orthogonal() * 15 + d * 3]), Fx.CYAN)
+	if not plain: var skip := "Start" if A.pad else "Esc"; var at_ := Vector2(28, z.y - 52); text(at_ + Vector2(Menu.cap(self, font, at_, skip, 28, Color(.80, .82, .92), INK, .9 * k) + 12, 21), "Skip the lesson", 18, Color(SOFT, k), font, 5)
 
 func _reset() -> void:
 	var f := T.fresh()

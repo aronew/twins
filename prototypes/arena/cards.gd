@@ -35,11 +35,11 @@ const SELL := 40
 
 ## A gun you do not carry yet, one of three. Then: who takes it?
 func guns(after := Callable()) -> void:
-	var list: Array = Armory.LIST.keys().filter(func(id: String) -> bool: return not A.guns.has(id)); list.shuffle()
+	var list: Array = Armory.LIST.keys().filter(func(id: String) -> bool: return not A.guns.has(id)); A.run_.fair("guns", list.shuffle)
 	deal(list.slice(0, _many()).map(func(id: String) -> String: return "gun:" + id), "Pick a gun", func() -> void: deal(["who:0", "who:1", "who:2"], "Who takes the %s?" % Armory.LIST[gun][0], after))
 ## One more way for Echo to fight. On your very first run these are the three simplest.
 func styles(words: String, after := Callable()) -> void:
-	var list: Array = Echo.STYLES.filter(func(s: String) -> bool: return not A.styles.has(s)); list.shuffle()
+	var list: Array = Echo.STYLES.filter(func(s: String) -> bool: return not A.styles.has(s)); A.run_.fair("styles", list.shuffle)
 	if A.styles.is_empty() and A.purse.runs <= 1: list = ["cross", "dance", "bounce"]
 	if list.is_empty(): if after.is_valid(): after.call()
 	if list.size(): deal(list.slice(0, _many()).map(func(s: String) -> String: return "style:" + s), words, after)
@@ -147,7 +147,7 @@ func hud_text(p: Vector2, s: String, size_: int, c: Color, f: Font, line := 4, a
 func show_held() -> void:
 	for s in small: s.queue_free()
 	small.clear(); hands.clear()
-	if A.mode != "home" or A.run_.on: for i in 2: var r := ColorRect.new(); r.size = Vector2(52, 52); r.mouse_filter = Control.MOUSE_FILTER_IGNORE; r.material = picture(A.guns[i], [Fx.CYAN, Fx.VIOLET][i]); add_child(r); small.append(r); hands.append(r)
+	if (A.mode != "home" or A.run_.on) and not A.lesson.on: for i in 2: var r := ColorRect.new(); r.size = Vector2(52, 52); r.mouse_filter = Control.MOUSE_FILTER_IGNORE; r.material = picture(A.guns[i], [Fx.CYAN, Fx.VIOLET][i]); add_child(r); small.append(r); hands.append(r)
 	_hands_at(); if A.mode != "fight" and not (A.mode == "home" and A.run_.on): return
 	var many := 0
 	for id: String in A.deck.all():
