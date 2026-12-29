@@ -82,8 +82,7 @@ Echo is always **violet** and you are always **cyan**, so you can tell whose cut
 
 Four ideas would be shared by every style. All are in the arena, none is decided yet:
 
-- **Slipstream.** Dash through a bullet at the last moment and the world slows for a beat, while Echo stays out twice as long.
-  - *On trial on the test island:* it counts against **every** attack, not only bullets, and it pays. For 2 seconds everything you do hits 1.75 times as hard, your blade turns gold, and a gold ring at your feet shows how long is left.
+- **Slipstream.** Dash out of **any** attack at the last moment, not only through bullets, and the world slows for a beat while Echo stays out twice as long. For 2 seconds everything you do hits 1.75 times as hard. Your blade turns gold, and a gold ring at your feet shows how long is left.
 - **Ring-outs.** Enemies can be knocked off the island. Heavy ones need their armour cracked first.
 - **The super.** Fighting fills a gold bar. For half of it, you jump, the world slows, and something huge grows over your head. You hurl it down where you aim. It splits shields and goes on hurting whoever stays there. Press Blade after the throw to dive in after it. There are three, and you pick them up as cards during a run. In practice, press V to try each:
   - **Twinstar:** Kit's cyan and Echo's violet spinning in one star. It throws everyone outwards and leaves a turning galaxy on the floor.
@@ -131,21 +130,27 @@ This is the first thing we build and the last thing we stop tuning.
 | Time to stop | 0.05 s | You stop where you meant to |
 | Turning | Instant | Weight belongs in the animation, never in the controls |
 | Dash | 5 m in 0.13 s | Longer than any normal enemy is wide |
-| Dash charges | 2, each back in 0.9 s | Two lets you go in and get out |
+| Dash charges | 2, each back in 0.35 s | Two lets you go in and get out. Hold the button and you dash again and again |
 | Invulnerable during dash | First 0.13 s | Generous, but you can still dash into trouble |
-| Speed after a dash | 1.4x, fading over 0.15 s | Chained dashes flow together |
+| Sprint after a dash | 1.6x until you let go of the stick, 1.3x while you shoot | You are always on the move. A cut ends it, a dash slash doesn't |
 | Input buffer | 0.12 s | A slightly early press still counts |
 | Dash cancels | Everything | The player is never locked in an animation |
 
-**On trial on the test island** (press N), so you can feel both. The rest of the game still uses the table above:
+The sprint, the quick dashes, the gold criticals and the wider lens (31°, much more depth, Kit the same size) were tried on the test island first. They are now in **every level, at home and against every boss**. The slider **New movement and lens** in the Tab menu brings the old ones back: 0 off, 1 on the test island only, 2 everywhere.
 
-| | Now | On trial |
-|---|---|---|
-| After a dash | 1.4x speed, gone after 0.15 s | You keep **sprinting** at 1.6x until you let go of the stick. 1.3x while you shoot. A cut ends it, a dash slash doesn't |
-| Dash charges | Each back in 0.9 s | Each back in **0.35 s**, and holding the button dashes again and again |
-| Lens | 15°, very long | **31°**. Same size on screen, much more depth |
+**The enemies keep up.** A faster hero alone would have made the game easier. Nobody got more health. They got quicker and cleverer instead:
 
-The slider **New movement and lens** in the Tab menu switches it: 0 off, 1 on the test island, 2 everywhere.
+| What | How it feels |
+|---|---|
+| **Mites leap** from up to 6.5 m away. A red circle shows where they land | Standing back is no longer safe |
+| **They run after you** when you leave them behind, up to 1.7x as fast | A sprint buys you a moment, not the whole fight |
+| **They aim where you are going:** beetles, Reed Snipers, Gauntlets, guards and bosses | Run in a straight line and you get hit. Turn, and they miss |
+| **One more may attack at once**, and all of them rest a quarter less | Fewer gaps |
+| **A quarter more small enemies** in each wave | More to cut through |
+| **Bullets are 1.2x as fast**, warnings a tenth shorter | The same margins as before, at the new speed |
+| **Guards and bosses pause less than half as long** between attacks | You have to earn the gold moments |
+
+Each has its own slider under **Enemies** in the Tab menu.
 
 **Isometric correction.** At our camera angle, one metre up the screen covers half as many pixels as one metre sideways. Vertical movement will look slow even when it isn't. We test a 10 to 20% vertical boost to run and dash in Milestone 1 and keep whatever feels even.
 

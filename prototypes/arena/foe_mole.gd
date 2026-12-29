@@ -36,7 +36,7 @@ func _think(dt: float) -> void:
 				return
 			_turn(to, dt, 9); _go(facing * minf(1, st * 3), dt); step_t -= dt
 			if step_t <= 0: step_t = .11; A.fx.puff(pos, 2, Color(.70, .62, .62), 2.0); A.fx.chips(pos, 2, Color(.36, .32, .42), 4, Vector3.ZERO, .13); A.fx.cracks(pos, .75, AMBER, .8); A.sfx.at(pos, "dig", .18, 1.4, .2, .09)
-			if st > .5 and (far < 1.2 or st > 2.6 and far < 4 or st > 4.2) and A.may_attack(self): _begin(.80); warned = A.fx.warn_circle(pos, REACH, .80 * T.v.warn)
+			if st > .5 and (far < 1.2 or st > 2.6 and far < 4 or st > 4.2) and A.may_attack(self): _begin(.80); warned = A.fx.warn_circle(pos, REACH, .80 * A.warning())
 		WARN:
 			if st >= wait_for:
 				state = STRIKE; st = 0; warned = []; under = false; facing = to; again += 1

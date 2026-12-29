@@ -112,7 +112,7 @@ func _inside(p: Vector3, room: float) -> Vector3:   # a spot with all of it on t
 	var d := Vector2(p.x - A.home.x, p.z - A.home.z); var size := Vector2(11, 10) if place.is_empty() else Vector2(place[1], place[2])
 	var q := d / (size - Vector2(room, room)); if q.length() > 1: d /= q.length()
 	return Vector3(A.home.x + d.x, 0, A.home.z + d.y)
-func _over(t: float) -> void: cool = t * (1.0 if not angry else .7); _begin_("walk")
+func _over(t: float) -> void: cool = t * (1.0 if not angry else .7) * (float(T.v.boss_rest) if A.quick() else 1.0); _begin_("walk")
 ## A hint, once. It waits until the last one is gone, unless it is about right now.
 func _say(id: String, what: String, how: String, now_ := false) -> void: if A.mode in ["fight", "practice"] and not A.met.has(kind + "_" + id) and (now_ or A.hud.quiet()): A.met[kind + "_" + id] = true; A.hud.say(what, how)
 
@@ -123,7 +123,7 @@ func _thump(p: Vector3, size: float, loud: float, ring := true) -> void:
 	A.fx.cracks(p, size * 1.35, Fx.PINK, 2.4); A.fx.ring(p, size * 1.5, Fx.WHITE, .30); A.fx.puff(p, int(16 * loud), Color(.80, .72, .92), 7); A.fx.chips(p, int(22 * loud), Color(.45, .36, .55), 9, Vector3.ZERO, .30); A.fx.burst(p + Vector3(0, .1, 0), int(26 * loud), Fx.PINK, 17, Vector3.ZERO, .08, 7); A.fx.light(p, Fx.PINK, 6, .25, 10)
 	A.sfx.at(pos, "meteor", .95 * loud, .85); A.sfx.at(pos, "slam", .8, .7); A.kick(Vector3(0, 0, .55 * loud)); A.freeze(.05, true); A.rumble(1, .25); A.punch = maxf(A.punch, .9 * loud); rig.jolt(Vector3.BACK, 5)
 	A.kit.struck(p, size + .15, .7, p)
-	if ring and waves.size() < 6: var m := _flat(14, true); waves.append([p, size * .75, 9.0 if not angry else 10.0, false, m]); m.visible = true; if place.size(): var q: Array = place; m.material_override.set_shader_parameter("isle", Vector4(q[0].x, q[0].y, q[1], q[2])); m.material_override.set_shader_parameter("turn", q[3] * .3)
+	if ring and waves.size() < 6: var m := _flat(14, true); waves.append([p, size * .75, (9.0 if not angry else 10.0) * (1.15 if A.quick() else 1.0), false, m]); m.visible = true; if place.size(): var q: Array = place; m.material_override.set_shader_parameter("isle", Vector4(q[0].x, q[0].y, q[1], q[2])); m.material_override.set_shader_parameter("turn", q[3] * .3)
 	elif waves.size() and waves[-1][4].visible: _on_land(waves[-1][4])
 
 ## An ordinary island is made of several rounds: a ring is drawn on all of them, and nowhere else.

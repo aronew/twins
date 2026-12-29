@@ -160,19 +160,19 @@ func _rage(_dt: float) -> void:
 func _basis(pitch: float, yaw := 0.0, roll := 0.0) -> Basis: return Basis.from_euler(Vector3(pitch, PI + yaw, roll))
 func _near_hand() -> int: var i := 0 if (rig.hands[0].root as Node3D).global_position.distance_to(_kit()) < (rig.hands[1].root as Node3D).global_position.distance_to(_kit()) else 1; return i if grabs[i].s == "" else 1 - i
 func _raise(i: int, at: Vector3, wait: float, sec := -1) -> void:
-	var g: Dictionary = grabs[i]; g.s = "up"; g.t = 0.0; g.wait = wait * T.v.warn; g.at = at; g.sec = sec; g.warn = A.fx.warn_circle(at, SLAM, g.wait + .10); A.sfx.at(pos, "warn", .9, .62 + .1 * i); A.sfx.at(pos, "draw", .7, .5)
+	var g: Dictionary = grabs[i]; g.s = "up"; g.t = 0.0; g.wait = wait * A.warning(); g.at = at; g.sec = sec; g.warn = A.fx.warn_circle(at, SLAM, g.wait + .10); A.sfx.at(pos, "warn", .9, .62 + .1 * i); A.sfx.at(pos, "draw", .7, .5)
 func _far(i: int, z: float, wait: float) -> void:   # to one side, flat, ready to sweep
-	var g: Dictionary = grabs[i]; var half := Throne.SIZE.x * sqrt(maxf(.1, 1.0 - pow(z / Throne.SIZE.y, 2.0))); g.s = "far"; g.t = 0.0; g.wait = wait * T.v.warn; g.wide = LANE; g.from = A.home + Vector3(g.side * -1.0 * half, 0, z); g.to = A.home + Vector3(g.side * half, 0, z); g.warn = A.fx.warn_lane(g.from, Vector3(g.side, 0, 0), half * 2.0, LANE, g.wait + .12); g.hit = false; A.sfx.at(pos, "warn", .9, .55); A.sfx.at(pos, "draw", .8, .45)
+	var g: Dictionary = grabs[i]; var half := Throne.SIZE.x * sqrt(maxf(.1, 1.0 - pow(z / Throne.SIZE.y, 2.0))); g.s = "far"; g.t = 0.0; g.wait = wait * A.warning(); g.wide = LANE; g.from = A.home + Vector3(g.side * -1.0 * half, 0, z); g.to = A.home + Vector3(g.side * half, 0, z); g.warn = A.fx.warn_lane(g.from, Vector3(g.side, 0, 0), half * 2.0, LANE, g.wait + .12); g.hit = false; A.sfx.at(pos, "warn", .9, .55); A.sfx.at(pos, "draw", .8, .45)
 func _aim(i: int, wait: float) -> void:   # the palm
-	var g: Dictionary = grabs[i]; var k := _kit(); var from: Vector3 = A.home + Vector3(-g.side * 7.0, 0, -6.4); var d := k + Vector3(A.kit.vel.x, 0, A.kit.vel.z) * .25 - from; d.y = 0; d = d.normalized() if d.length() > 1.0 else Vector3.BACK; var l := 6.0; while l < 34.0 and Vector2((from + d * l).x - A.home.x, (from + d * l).z - A.home.z).length() < 60 and (((from + d * l) - A.home) / Vector3(Throne.SIZE.x, 1, Throne.SIZE.y)).length() < 1.0: l += .5
-	g.s = "aim"; g.t = 0.0; g.wait = wait * T.v.warn; g.wide = BEAM; g.from = from; g.to = from + d * l; g.warn = A.fx.warn_lane(from, d, l, BEAM, g.wait + .10); g.run = 0.0; A.sfx.at(pos, "charge", .9, .8); A.sfx.at(pos, "warn", .8, .9)
+	var g: Dictionary = grabs[i]; var k := _kit(); var from: Vector3 = A.home + Vector3(-g.side * 7.0, 0, -6.4); var d := k + leading(.25) - from; d.y = 0; d = d.normalized() if d.length() > 1.0 else Vector3.BACK; var l := 6.0; while l < 34.0 and Vector2((from + d * l).x - A.home.x, (from + d * l).z - A.home.z).length() < 60 and (((from + d * l) - A.home) / Vector3(Throne.SIZE.x, 1, Throne.SIZE.y)).length() < 1.0: l += .5
+	g.s = "aim"; g.t = 0.0; g.wait = wait * A.warning(); g.wide = BEAM; g.from = from; g.to = from + d * l; g.warn = A.fx.warn_lane(from, d, l, BEAM, g.wait + .10); g.run = 0.0; A.sfx.at(pos, "charge", .9, .8); A.sfx.at(pos, "warn", .8, .9)
 
 func _hands(dt: float) -> void:
 	for i in 2:
 		var g: Dictionary = grabs[i]; var H: Dictionary = rig.hands[i]; var root: Node3D = H.root; g.t += dt; var want: Transform3D = rig.rest_hand(i); var rate := 5.0; var side: float = -g.side; H.curl = .30; H.spread = .35; var hot := 0.0   # side: which side of the picture it lives on
 		match g.s:
 			"up":
-				if g.t < g.wait * .62 and g.sec < 0: var to := _open_sky(_kit() + Vector3(A.kit.vel.x, 0, A.kit.vel.z) * .20, 1.6); g.at = (g.at as Vector3).lerp(to, 1 - exp(-dt * 7)); if g.warn.size() and is_instance_valid(g.warn[0]): g.warn[0].position = Vector3(g.at.x, .05, g.at.z)
+				if g.t < g.wait * .62 and g.sec < 0: var to := _open_sky(_kit() + leading(.20), 1.6); g.at = (g.at as Vector3).lerp(to, 1 - exp(-dt * 7)); if g.warn.size() and is_instance_valid(g.warn[0]): g.warn[0].position = Vector3(g.at.x, .05, g.at.z)
 				var u: float = clampf(g.t / g.wait, 0, 1); want = Transform3D(_basis(.75 - .35 * u), g.at + Vector3(0, 5.6 + 1.1 * sin(u * PI) + sin(g.t * 40) * .06 * u, -1.9)); rate = 9.0; H.curl = lerpf(.2, .75, u); H.spread = 1.0; hot = u
 				if g.t >= g.wait: g.s = "down"; g.t = 0.0; g.warn = []; A.sfx.at(pos, "dash", .9, .45)
 			"down":
@@ -253,7 +253,7 @@ func _barrage(dt: float) -> void:
 	match leg:
 		0:
 			if tick == 0: tick = 1; way = 1.0 if randf() < .5 else -1.0; spin = randf() * TAU; out_t = randf_range(-.4, .4); A.sfx.at(pos, "charge", 1.0, 1.1); A.sfx.at(pos, "warn", .9, .7); for i in 7: if crown[i].lost > 0 and crown[i].lost < 9.0: crown[i].lost = 0.0; stones[i].hp = stones[i].full
-			if st > .95 * maxf(T.v.warn, .85): leg = 1; st = 0; tick = 0; _say("barrage", "The crown takes aim", "Stay in the eye, or break the crystals")
+			if st > .95 * maxf(A.warning(), .85): leg = 1; st = 0; tick = 0; _say("barrage", "The crown takes aim", "Stay in the eye, or break the crystals")
 		1:
 			tick -= dt; if tick <= 0:
 				tick = [.29, .27, .33][stage - 1]; var turn := sin((st + out_t) * 1.05) * .60; A.sfx.at(pos, "foe", .40, 1.3, .06, .06)
@@ -302,7 +302,7 @@ func _rings(dt: float) -> void:
 	_drift(dt); match leg:
 		0:
 			if tick == 0: tick = 1; A.sfx.at(pos, "charge", 1.0, .7); A.sfx.at(pos, "warn", .9, .8); gap = 0.0
-			if st > .95 * T.v.warn: leg = 1; st = 9.0; tick = 0; way = 1.0 if randf() < .5 else -1.0
+			if st > .95 * A.warning(): leg = 1; st = 9.0; tick = 0; way = 1.0 if randf() < .5 else -1.0
 		1:
 			if tick < 6 and st > .82:
 				tick += 1; st = 0; var c: Vector3 = rig.core_at(); var d := _kit() - Vector3(c.x, 0, c.z); if tick == 1: gap = atan2(d.x, d.z)
@@ -316,7 +316,7 @@ func _rays(dt: float) -> void:
 	match leg:
 		0:
 			if tick == 0: tick = 1; way = 1.0 if randf() < .5 else -1.0; ray_a = -way * .22; A.sfx.at(pos, "charge", 1.1, .6); A.sfx.at(pos, "warn", 1.0, .6)
-			ray_k = .28; ray_a += way * dt * .02; if st > 1.30 * T.v.warn: leg = 1; st = 0; tick = 0; A.sfx.at(pos, "nova", .9, 1.2); A.sfx.at(pos, "laser", 1.0, .9); A.kick(Vector3(0, 0, .5)); A.fx.star(rig.core_at(), 6.0, Fx.WHITE, .2); A.punch = 1.0
+			ray_k = .28; ray_a += way * dt * .02; if st > 1.30 * A.warning(): leg = 1; st = 0; tick = 0; A.sfx.at(pos, "nova", .9, 1.2); A.sfx.at(pos, "laser", 1.0, .9); A.kick(Vector3(0, 0, .5)); A.fx.star(rig.core_at(), 6.0, Fx.WHITE, .2); A.punch = 1.0
 		1:
 			ray_k = move_toward(ray_k, 1.0, dt * 6); ray_a += way * dt * (.155 if absf(st - 2.5) > .35 else .0) * (1.0 if st < 2.5 else -1.25) * T.v.foe_speed; tick -= dt; if tick <= 0: tick = .16; A.kick(Vector3(0, 0, .04)); A.sfx.at(pos, "laser", .55, .85, .05, .9)
 			if ray_k > .8: for i in rays.size(): var q := _ray(i); A.kit.lined(q[0], q[1], .62, 1.2, A.kit.pos + ((q[0] as Vector3) - A.kit.pos).normalized())

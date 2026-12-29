@@ -102,7 +102,7 @@ func daze(t: float) -> void:
 	dazed = maxf(dazed, t); gun_in = 0; _calm(); A.sfx.at(pos, "daze", .8, 1.0, .02, .08)
 
 func _calm() -> void:
-	A.fx.drop(warned); warned = []; shots_left = 0
+	A.fx.drop(warned); warned = []; shots_left = 0; leaping = false
 	if state == WARN or state == STRIKE: state = REST; st = 0; wait = .5
 const AMBER := Color(1.0, .56, .16)
 
@@ -238,9 +238,37 @@ func _go(want: Vector3, dt: float) -> void:
 		if f == self or f.gone: continue
 		var d: Vector3 = pos - f.pos; d.y = 0; var gap: float = d.length() - (r + f.r + (.35 if f.kind != kind or kind != "reed" else 2.4))   # snipers spread out
 		if gap < 0 and d.length() > .01: push_ += d.normalized() * -gap * 3.0
-	var v: Vector3 = (want + push_).limit_length(1.4) * pace * T.v.foe_speed * (.22 if tangled > 0 else A.fam.drag(self))
+	var v: Vector3 = (want + push_).limit_length(1.4) * pace * T.v.foe_speed * _hurry() * (.22 if tangled > 0 else A.fam.drag(self))
 	pos = A.push_out(A.keep_on(pos, pos + v * dt, .3, false), r * .8); _shown = v
 var _shown := Vector3.ZERO
+
+# --- keeping up with a hero who sprints
+
+## Left behind, they run after you.
+func _hurry() -> float:
+	if not A.quick() or turret or idle or kind in ["reed", "bell", "prism"]: return 1.0
+	return lerpf(1.0, T.v.chase, clampf((Vector2(A.kit.pos.x - pos.x, A.kit.pos.z - pos.z).length() - 6.0) / 3.0, 0, 1))
+## Where you will be in so many seconds, if you just keep going. Turn, and it goes wide.
+func ahead(sec: float) -> Vector3:
+	var p: Vector3 = A.fam.prey(self); if not A.quick() or p != A.kit.pos: return p
+	return p + Vector3(A.kit.vel.x, 0, A.kit.vel.z).limit_length(13.0) * minf(sec, .6) * T.v.lead
+## For the big ones: which way you are going, as far as you get in so many seconds. They look further ahead now that you are faster.
+func leading(sec: float) -> Vector3: return Vector3(A.kit.vel.x, 0, A.kit.vel.z) * sec * (float(T.v.boss_lead) if A.quick() else 1.0)
+## A Mite leaps at you from a few steps away. The circle shows where it comes down.
+const POUNCE := .36; const LANDS := 1.05
+var goal_ := Vector3.ZERO; var leaping := false
+func _spring_at() -> void:
+	leaping = true; _begin(.60); goal_ = _under(ahead(POUNCE)); warned = A.fx.warn_circle(goal_, LANDS, .60 * A.warning() + POUNCE); A.sfx.at(pos, "draw", .35, 1.7)
+func _under(p: Vector3) -> Vector3: var q := Vector3(p.x, 0, p.z); return A.back_on(A.push_out(pos + (q - pos).limit_length(T.v.pounce + 1.5), r), .6)
+func _pounces(dt: float) -> void:
+	if state == WARN:
+		if st < wait_for * .55: goal_ = goal_.lerp(_under(ahead(POUNCE + .15)), minf(1, dt * 14)); if warned.size() and is_instance_valid(warned[0]): warned[0].position = Vector3(goal_.x, .05, goal_.z)
+		var d := goal_ - pos; d.y = 0; _turn(d, dt, 12); aim = facing; rig.body.position.y -= .10 * minf(1, st * 5)   # it crouches
+		if st >= wait_for: state = STRIKE; st = 0; warned = []; hop_from = pos; A.sfx.at(pos, "leap", .5, 1.7); A.fx.puff(pos, 3)
+		return
+	var k := clampf(st / POUNCE, 0, 1); pos = hop_from.lerp(goal_, k); hop = 8.0 * k * (1 - k); _shown = aim * 8
+	if k < 1: return
+	hop = 0; leaping = false; A.kit.struck(pos, LANDS, .9, pos); rig.squash(.9); A.fx.puff(pos, 5); A.fx.ring(pos, LANDS, Fx.PINK, .18); A.sfx.at(pos, "land", .7, 1.6); again = 0; _rest(randf_range(1.0, 1.6))
 
 func _turn(to: Vector3, dt: float, rate: float) -> void:
 	to.y = 0
@@ -262,14 +290,17 @@ func _think(dt: float) -> void:
 				_turn(to, dt, 10)
 				if same: _go(to + to.cross(Vector3.UP) * orbit * clampf(far * .12, 0, .8), dt)
 				if wait <= 0 and far < 2.3 and A.may_attack(self): _begin(.42)
+				elif wait <= 0 and same and far > 3.4 and far < T.v.pounce and A.quick() and A.may_attack(self): _spring_at()
 			else:
 				_turn(to, dt, 1.5)
 				if same: _go(facing * (1.0 if far > 3 else .2), dt)
-				if wait <= 0 and far < 9 and facing.dot(to) > .95 and same and A.may_attack(self): _begin(.90); warned = A.fx.warn_lane(pos, facing, 8.5, 2.2, .90 * T.v.warn)
+				if wait <= 0 and far < 9 and facing.dot(to) > .95 and same and A.may_attack(self): _begin(.90); warned = A.fx.warn_lane(pos, facing, 8.5, 2.2, .90 * A.warning())
 		WARN:
+			if leaping: _pounces(dt); return
 			if kind != "shell" and st < wait_for * .7: _turn(to, dt, 8); aim = facing
 			if st >= wait_for: state = STRIKE; st = 0; warned = []; _strike(to)
 		STRIKE:
+			if leaping: _pounces(dt); return
 			if kind == "mite":
 				pos = A.keep_on(pos, pos + aim * 10 * dt, .2, false); _touch(.35)
 				if st > .26:
@@ -280,7 +311,7 @@ func _think(dt: float) -> void:
 				if clear.distance_to(pos) > .02: pos = clear; A.kick(aim * .3); A.sfx.at(pos, "slam", .8, 1.3); A.fx.puff(pos, 10); _rest(1.0); daze(2.0); return
 				_touch(.3)
 				if st > .8 or was.distance_to(pos) < .02:
-					if A.run_.hard() >= 3 and again < 1 and same: again += 1; facing = to; _begin(.50); warned = A.fx.warn_lane(pos, facing, 8.5, 2.2, .50 * T.v.warn)   # and these come back once more
+					if A.run_.hard() >= 3 and again < 1 and same: again += 1; facing = to; _begin(.50); warned = A.fx.warn_lane(pos, facing, 8.5, 2.2, .50 * A.warning())   # and these come back once more
 					else: again = 0; _rest(1.3)
 			else:
 				if shots_left > 0 and st > .16: st = 0; shots_left -= 1; _spit(aim, true)
@@ -290,14 +321,14 @@ func _think(dt: float) -> void:
 			if st > .35: state = MOVE; st = 0
 var wait_for := .5
 
-func _near_kit() -> Vector3: var p: Vector3 = Vector3(A.kit.pos.x, 0, A.kit.pos.z) + Vector3(A.kit.vel.x, 0, A.kit.vel.z) * .12; return A.back_on(A.push_out(pos + (p - pos).limit_length(12), r * .8), .8)
-func _begin(t: float) -> void: state = WARN; st = 0; wait_for = t * T.v.warn; aim = facing; A.sfx.at(pos, "warn", .8, LOOKS[kind][4])
-func _rest(t: float) -> void: state = REST; st = 0; wait = t
+func _near_kit() -> Vector3: var p: Vector3 = Vector3(A.kit.pos.x, 0, A.kit.pos.z) + Vector3(A.kit.vel.x, 0, A.kit.vel.z) * (.12 if not A.quick() else .12 + .14 * T.v.lead); return A.back_on(A.push_out(pos + (p - pos).limit_length(12), r * .8), .8)
+func _begin(t: float) -> void: state = WARN; st = 0; wait_for = t * A.warning(); aim = facing; A.sfx.at(pos, "warn", .8, LOOKS[kind][4])
+func _rest(t: float) -> void: state = REST; st = 0; wait = t * (float(T.v.foe_rest) if A.quick() else 1.0)
 
 func _strike(to: Vector3) -> void:
 	if kind == "beetle":
 		aim = to; turn += 1
-		if turn % 2 == 0: shots_left = 2
+		if turn % 2 == 0: shots_left = 2; aim = ahead(pos.distance_to(A.kit.pos) / (A.bullets() * 1.2)) - pos; aim.y = 0; aim = aim.normalized() if aim.length() > .1 else to   # the string of three goes where you are going
 		else:
 			for a: float in ([-21.0, -7.0, 7.0, 21.0] if A.run_.hard() < 2 else [-28.0, -14.0, 0.0, 14.0, 28.0] if A.run_.hard() < 4 else [-35.0, -21.0, -7.0, 7.0, 21.0, 35.0]): _spit(aim.rotated(Vector3.UP, deg_to_rad(a)), false)
 		vel -= aim * 1.5

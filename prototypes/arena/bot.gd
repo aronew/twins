@@ -191,6 +191,7 @@ func _king(w: Dictionary, dt: float) -> Dictionary:
 func _dodge(dt: float) -> Vector3:
 	var me: Vector3 = A.kit.pos; nerve -= dt
 	for o: Node3D in A.foes:
+		if o.leaping and not o.gone and nerve <= 0 and me.distance_to(o.goal_) < 1.4 and (o.state == o.STRIKE or o.st > o.wait_for * .7): nerve = .5; if randf() < .78: var off: Vector3 = me - o.goal_; off.y = 0; return _safe(off.normalized() if off.length() > .1 else o.facing.cross(Vector3.UP) * way)
 		if o.gone or not o.kind in ["hound", "fist", "prism"]: continue
 		if o.kind == "prism" and o.beam() and A.off_line(me, o.pos, o.end) < 1.0 and nerve <= 0:   # straight through it
 			nerve = .7; if randf() < .22: continue

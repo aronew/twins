@@ -86,7 +86,8 @@ func step(dt: float) -> void:
 func _next(waves: Array) -> void:
 	A.wave += 1
 	if A.wave > waves.size(): _guards(); return
-	var list: Array = waves[A.wave - 1]; A._wave_size = list.size(); A.sfx.play("warn", 1.0, .6)
+	var list: Array = waves[A.wave - 1].duplicate(); if A.quick(): for i in roundi(list.size() * float(A.T.v.more)): list.append("mite" if i % 3 != 2 or n < 2 else "pop")   # a faster hero gets through them sooner: more small ones, not tougher ones
+	A._wave_size = list.size(); A.sfx.play("warn", 1.0, .6)
 	for k: String in list: A.spawn(k, _spot(k))
 
 ## Somewhere on this island, not on top of you, and not inside anything. Never the same twice.

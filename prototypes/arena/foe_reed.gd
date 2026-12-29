@@ -15,7 +15,7 @@ func _think(dt: float) -> void:
 			if far < 3.8 and hopped <= 0: hopped = 4.0; back = .32; line_to = to; A.sfx.at(pos, "leap", .4, 1.5); A.fx.puff(pos, 4); return
 			if wait <= 0 and far < 17 and A.may_attack(self): _begin(1.20)
 		WARN:
-			if st < wait_for * FOLLOW: _turn(to, dt, 14)
+			if st < wait_for * FOLLOW: var a: Vector3 = ahead(.35) - pos; _turn(a, dt, 14)   # a little ahead of you, if you run
 			aim = facing
 			if st >= wait_for: state = STRIKE; st = 0; _spit(aim, true, 3.0); A.sfx.at(pos, "bolt", .9); A.fx.line(pos + aim * .8 + Vector3(0, .75, 0), pos + aim * 5.0 + Vector3(0, .75, 0), .6, Fx.PINK, .16, 7, 1.4); rig.jolt(-aim, 9)
 		STRIKE:

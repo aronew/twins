@@ -35,7 +35,7 @@ func _think(dt: float) -> void:
 		MOVE:
 			_turn(to, dt, 8)
 			if A.ground(pos) == A.ground(A.kit.last_safe): _go(to + to.cross(Vector3.UP) * orbit * sin(A.clock * 2.0 + orbit) * .5, dt)
-			if wait <= 0 and far < 1.9 and A.may_attack(self): _begin(.85); warned = A.fx.warn_circle(pos, REACH, .85 * T.v.warn)
+			if wait <= 0 and far < 1.9 and A.may_attack(self): _begin(.85); warned = A.fx.warn_circle(pos, REACH, .85 * A.warning())
 		WARN: if st >= wait_for: warned = []; burst()
 		_: if st > .3: state = MOVE; st = 0
 

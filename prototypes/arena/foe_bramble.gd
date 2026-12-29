@@ -55,7 +55,7 @@ func _reach(from: Vector3, d: Vector3) -> Vector3:
 		p = q
 	return p
 func _aim(t: float) -> void:
-	var d := _kit() + Vector3(A.kit.vel.x, 0, A.kit.vel.z) * .12 - pos; d.y = 0; way = d.normalized() if d.length() > .5 else facing; end_ = _reach(pos, way); wait_for = t * T.v.warn; warned = A.fx.warn_lane(pos, way, maxf(pos.distance_to(end_) + WIDE, 3.0), WIDE * 2.0, wait_for); A.sfx.at(pos, "warn", .9, .7); st = 0; leg = 1
+	var d := _kit() + leading(.12) - pos; d.y = 0; way = d.normalized() if d.length() > .5 else facing; end_ = _reach(pos, way); wait_for = t * A.warning(); warned = A.fx.warn_lane(pos, way, maxf(pos.distance_to(end_) + WIDE, 3.0), WIDE * 2.0, wait_for); A.sfx.at(pos, "warn", .9, .7); st = 0; leg = 1
 
 func _spin(dt: float) -> void:
 	match leg:
@@ -91,7 +91,7 @@ func _on_its_back(_dt: float) -> void: if open_t <= 0: _begin_("rise")
 func _stomp(dt: float) -> void:
 	match leg:
 		0:
-			tick += 1; leg = 1; st = 0; wait_for = (.95 if tick <= 1 else .60) * T.v.warn; goal = pos; goal.y = 0; warned = A.fx.warn_circle(goal, 3.4, wait_for); A.sfx.at(pos, "warn", .9, .55); A.sfx.at(pos, "bramble2", .8, .85)
+			tick += 1; leg = 1; st = 0; wait_for = (.95 if tick <= 1 else .60) * A.warning(); goal = pos; goal.y = 0; warned = A.fx.warn_circle(goal, 3.4, wait_for); A.sfx.at(pos, "warn", .9, .55); A.sfx.at(pos, "bramble2", .8, .85)
 		1:
 			_look(_kit(), dt, .8)
 			if st >= wait_for:
@@ -109,7 +109,7 @@ func _shake(dt: float) -> void:
 	match leg:
 		0:
 			rig.sway = 1.0; if tick == 0: tick = 1; A.sfx.at(pos, "warn", .8, 1.2); A.sfx.at(pos, "dig", .8, 1.2)
-			if st > .70 * T.v.warn: leg = 1; st = 0; tick = 0
+			if st > .70 * A.warning(): leg = 1; st = 0; tick = 0
 		1:
 			if st > tick * .46: tick += 1; _petals(14 if not angry else 18, .80); A.fx.chips(center() + Vector3(0, 2.6, 0), 10, Body.LEAF, 6, Vector3.ZERO, .16); A.kick(Vector3(.1, 0, 0)); rig.jolt(facing, 3)
 			if tick >= (3 if not angry else 4): leg = 2; st = 0

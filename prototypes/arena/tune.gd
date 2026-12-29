@@ -23,7 +23,7 @@ const GROUPS := {
 		["catch", "Edge help: a dash this far over still stops", 3.0, 0.0, 5.0, 0.1],
 	],
 	"New movement": [
-		["quick", "New movement and lens: 0 off, 1 on the test island, 2 everywhere", 1, 0, 2, 1],
+		["quick", "New movement and lens: 0 off, 1 on the test island, 2 everywhere", 2, 0, 2, 1],
 		["quick_back", "Time to get a dash back", 0.35, 0.1, 1.5, 0.05],
 		["sprint", "Sprint after a dash, until you let go", 1.6, 1.0, 2.2, 0.05],
 		["sprint_gun", "Sprint while you shoot", 1.3, 1.0, 2.2, 0.05],
@@ -140,9 +140,19 @@ const GROUPS := {
 		["foe_hp", "Enemy health", 1.0, 0.2, 4.0, 0.1],
 		["bullet", "Enemy bullet speed", 7.0, 2.0, 14.0, 0.5],
 		["warn", "Warning before an attack", 0.85, 0.3, 2.0, 0.1],
+		["chase", "New movement: how much faster they run when you leave them behind", 1.7, 1.0, 3.0, 0.1],
+		["lead", "New movement: they aim where you are going (0 not, 1 exactly there)", 0.7, 0.0, 1.0, 0.05],
+		["crowd", "New movement: this many more may attack at once", 1, 0, 4, 1],
+		["boss_rest", "New movement: a boss's breather between attacks, as a part of the old one", 0.4, 0.2, 1.0, 0.05],
+		["more", "New movement: this many more small ones in a wave, as a part of it", 0.25, 0.0, 1.0, 0.05],
+		["foe_rest", "New movement: how long enemies rest after an attack, as a part of the old time", 0.75, 0.2, 1.5, 0.05],
+		["boss_lead", "New movement: how much further ahead of you a boss aims", 1.6, 0.0, 3.0, 0.1],
+		["warn_new", "New movement: how long warnings are, as a part of the old ones", 0.9, 0.5, 1.2, 0.05],
+		["bullet_new", "New movement: how fast enemy bullets are, as a part of the old speed", 1.2, 0.5, 2.0, 0.05],
+		["pounce", "New movement: Mites leap at you from this far", 6.5, 0.0, 10.0, 0.5],
 	],
 }
-const FILE := "user://feel.cfg"
+const FILE := "user://feel.cfg"; const REV := 2
 
 static var v: Dictionary = fresh()
 
@@ -156,13 +166,14 @@ static func save() -> void:
 	var c := ConfigFile.new(); var f := fresh()
 	for k: String in v:
 		if not is_equal_approx(v[k], f[k]): c.set_value("feel", k, v[k])
-	c.save(FILE)
+	c.set_value("made", "rev", REV); c.save(FILE)
 
 static func load_saved() -> void:
 	var c := ConfigFile.new()
 	if c.load(FILE) != OK or not c.has_section("feel"): return
+	var old := int(c.get_value("made", "rev", 1)) < REV   # saved when the new movement was only on the test island: that one starts afresh
 	for k: String in c.get_section_keys("feel"):
-		if v.has(k): v[k] = float(c.get_value("feel", k))
+		if v.has(k) and not (old and k == "quick"): v[k] = float(c.get_value("feel", k))
 
 ## The numbers that were changed, as text to paste to someone.
 static func changed() -> String:

@@ -93,7 +93,7 @@ func _swoop(dt: float) -> void:
 				var k := _kit(); var a := atan2(at.z - k.z, at.x - k.x); if absf(sin(a)) > .82: a += .5   # mostly from the side, where there is the most to see
 				var d := Vector3(cos(a), 0, sin(a)); goal = _over_edge(k, d) + d * 4.0; A.sfx.at(pos, "dash", .6, .7)
 			_fly_to(goal + Vector3(0, 2.6, 0), 19.0 if not angry else 22.0, 7.5, dt)
-			if (at - goal).length() < 5.0 or st > 1.9: leg = 1; st = 0; wait_for = (.95 if tick == 1 else .7) * T.v.warn; _stripe(); warned = A.fx.warn_lane(from_, (end_ - from_).normalized(), from_.distance_to(end_), 2.5, wait_for + .1); A.sfx.at(pos, "warn", .9, .9); A.sfx.at(pos, "tatsu2", .7, 1.1); _say("swoop", "It comes through the stripe", "Get off it. The whole body follows")
+			if (at - goal).length() < 5.0 or st > 1.9: leg = 1; st = 0; wait_for = (.95 if tick == 1 else .7) * A.warning(); _stripe(); warned = A.fx.warn_lane(from_, (end_ - from_).normalized(), from_.distance_to(end_), 2.5, wait_for + .1); A.sfx.at(pos, "warn", .9, .9); A.sfx.at(pos, "tatsu2", .7, 1.1); _say("swoop", "It comes through the stripe", "Get off it. The whole body follows")
 		1:
 			var back := (from_ - end_).normalized(); _fly_to(from_ + back * (5.0 - 3.0 * st / wait_for) + Vector3(0, 2.2, 0), 7.0, 9.0, dt); var d := (end_ - from_).normalized(); if st > wait_for * .5: way = way.slerp(d, 1 - exp(-dt * 14)).normalized()
 			if st >= wait_for: leg = 2; st = 0; warned = []; way = d; at = Vector3(at.x, 1.1, at.z); var o := Geometry2D.get_closest_point_to_segment(Vector2(at.x, at.z), Vector2(from_.x, from_.z) - Vector2(d.x, d.z) * 8, Vector2(from_.x, from_.z)); at = Vector3(o.x, 1.1, o.y); fast = 24.0; A.sfx.at(pos, "dash", 1.1, .6); A.sfx.at(pos, "fall", .8, 1.4); A.kick(d * .25)
@@ -104,7 +104,7 @@ func _swoop(dt: float) -> void:
 				if left > 0: tick = 0
 				else: _pull()
 ## The stripe goes through you, from edge to edge.
-func _stripe() -> void: var k := _kit() + Vector3(A.kit.vel.x, 0, A.kit.vel.z) * .12; var d := (at - k) * Vector3(1, 0, 1); d = d.normalized(); from_ = _over_edge(k, d); end_ = _over_edge(k, -d)
+func _stripe() -> void: var k := _kit() + leading(.12); var d := (at - k) * Vector3(1, 0, 1); d = d.normalized(); from_ = _over_edge(k, d); end_ = _over_edge(k, -d)
 func _over_edge(p: Vector3, d: Vector3) -> Vector3:
 	var out := p; for i in 80: out = p + d * i * .4; if A.ground(out) < 0 and A.ground(out + d * 1.6) < 0: break
 	return out
@@ -116,10 +116,10 @@ func _coil(dt: float) -> void:
 		0: mid_ = _room(_kit(), 3.0); wide = 4.9; ang = atan2(at.z - mid_.z, at.x - mid_.x); var d := way * Vector3(1, 0, 1); turnd = 1.0 if Vector3(-sin(ang), 0, cos(ang)).dot(d) > 0 else -1.0; leg = 1; st = 0; A.sfx.at(pos, "tatsu2", .9, .95); A.sfx.at(pos, "warn", .7, 1.1); _say("coil", "It coils around you", "Dash out, right through it")
 		1:   # up there it only shows what is coming
 			_round(mid_, wide, 2.5, 14.0, dt); if st < .7: mid_ = mid_.lerp(_room(_kit(), 3.0), 1 - exp(-dt * 5))
-			if st > 1.15 * T.v.warn: leg = 2; st = 0; A.sfx.at(pos, "dash", .9, .8)
+			if st > 1.15 * A.warning(): leg = 2; st = 0; A.sfx.at(pos, "dash", .9, .8)
 		2:
 			wide = lerpf(4.9, 2.9, smoothstep(0, 1.7, st)); _round(mid_, wide, 1.0, 14.5 if not angry else 16.0, dt); if fmod(now, .07) < dt: A.fx.chips(at, 1, Body.PAPER, 5, -way, .14)
-			if st > 1.7: leg = 3; st = 0; wait_for = .72 * T.v.warn; warned = A.fx.warn_circle(mid_, 2.1, wait_for); A.sfx.at(pos, "warn", .9, 1.3)
+			if st > 1.7: leg = 3; st = 0; wait_for = .72 * A.warning(); warned = A.fx.warn_circle(mid_, 2.1, wait_for); A.sfx.at(pos, "warn", .9, 1.3)
 		3:
 			_round(mid_, 2.9, 1.0, 15.0, dt)
 			if st >= wait_for:
@@ -134,7 +134,7 @@ func _storm(dt: float) -> void:
 	match leg:
 		0:
 			if tick == 0: tick = 1; A.sfx.at(pos, "charge", .8, 1.2); A.sfx.at(pos, "warn", .9, 1.1); gun_a = randf() * TAU; _say("storm", "A paper storm", "Go round with the spiral, or through the gaps")
-			if st > .85 * T.v.warn: leg = 1; st = 0; tick = 0
+			if st > .85 * A.warning(): leg = 1; st = 0; tick = 0
 		1:
 			var every := .17 if not angry else .13
 			if st > tick * every:

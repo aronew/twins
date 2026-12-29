@@ -54,7 +54,7 @@ func _think(dt: float) -> void:
 			var k := clampf(st / FALL, 0, 1); pos = hop_from.lerp(goal, k * k); if k >= 1: _slam()
 		REST: if st > .3: state = MOVE; st = 0
 
-func _over(t: float) -> void: goal = _near_kit(); _begin(t); warned = A.fx.warn_circle(goal, REACH, (t + FALL) * T.v.warn); A.sfx.at(pos, "draw", .4, .6)
+func _over(t: float) -> void: goal = _near_kit(); _begin(t); warned = A.fx.warn_circle(goal, REACH, (t + FALL) * A.warning()); A.sfx.at(pos, "draw", .4, .6)
 
 func _slam() -> void:
 	pos = goal; rig.squash(1); A.fx.cracks(pos, REACH * 1.35, Fx.CORAL, 1.4); A.fx.ring(pos, REACH * 1.5, Fx.PINK, .3); A.fx.puff(pos, 16, Color(.90, .88, .98), 8); A.fx.chips(pos, 12, Color(.42, .44, .58), 8, Vector3.ZERO, .2); A.sfx.at(pos, "slam", 1.0, .75); A.sfx.at(pos, "kick", .8, .6); A.kick(Vector3(0, 0, .45)); A.rumble(.8, .18); A.freeze(.03)

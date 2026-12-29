@@ -60,7 +60,7 @@ The far circles are also smaller than the near ones. A strict isometric camera h
 | Setting | Value |
 |---|---|
 | Pitch | 30° |
-| Field of view | 15°, a very long lens. The test island tries 31°, about what Windblown uses |
+| Field of view | 31°, about what Windblown uses. It began at 15°, a very long lens. The wider one gives much more depth, and Kit is just as big on screen |
 | Rotation | Fixed, never turns |
 | World grid | Turned 45° to the camera |
 | Hero height on screen | About 14%, as in the Coral Canopy mockup |
@@ -209,6 +209,16 @@ Light comes from the same side in every painting, or the pieces won't sit togeth
 ### The hero
 
 The most important asset in the game. Budget more care here than anywhere else.
+
+**Where it stands:** there are twelve concept pictures, made in Higgsfield (12 credits). Numbers 1 to 6 are the fox from your mockups. Numbers 7 to 12 are the white fox who is in the game now, with wide ninja trousers. **You pick one, and parts can be mixed.** The pick becomes a 3D model (about 20 credits) with a skeleton (5 credits). After that it moves with the animations the game already has, and its colours come from our own palette, flat and clean.
+
+![Pictures 1 to 6, the fox from your mockups](reference/hero_concepts_1_to_6.webp)
+
+![Pictures 7 to 12, the white fox with ninja trousers](reference/hero_concepts_7_to_12.webp)
+
+To judge one, shrink it until it is as big as Kit is on screen. The one you still recognise is the right one.
+
+If it ever has to be made by hand instead:
 
 1. **Krita:** front, side, and back drawings, plus five expressions.
 2. **Blender:** model by hand with clean, even geometry. Big head, big ears, small body, and hands large enough to read.

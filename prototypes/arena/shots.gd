@@ -36,16 +36,16 @@ func strike(f: Node3D, p: Vector3, d: Vector3, dmg: float, from: Vector3, who: S
 	f.lift(); A.deck.shot_hit(f, p, d, dmg, who, hot, jumped, gun); return true
 
 func foe_fire(p: Vector3, d: Vector3, diamond: bool, fast := 1.0, who: Node3D = null) -> void:
-	if theirs.size() < 600: theirs.append([Vector3(p.x, .6, p.z), d * T.v.bullet * (1.2 if diamond else 1.0) * fast, 7.0, 1 if diamond else 0, 2, false, who, fast > 1.5])
+	if theirs.size() < 600: theirs.append([Vector3(p.x, .6, p.z), d * A.bullets() * (1.2 if diamond else 1.0) * fast, 7.0, 1 if diamond else 0, 2, false, who, fast > 1.5])
 
 ## One link of a Lantern Jelly's chain. They all fly the same bent path, and they know their chain, so the one in front can turn it round.
 func link(c: Dictionary, head: bool, fast: float, who: Node3D) -> void:
-	if theirs.size() < 600: theirs.append([Vector3(c.at.x, .6, c.at.z), c.dir * T.v.bullet * fast, LIFE, 1 if head else 0, 2, false, who, false, 1.30 if head else 1.0, c])
+	if theirs.size() < 600: theirs.append([Vector3(c.at.x, .6, c.at.z), c.dir * A.bullets() * fast, LIFE, 1 if head else 0, 2, false, who, false, 1.30 if head else 1.0, c])
 const LIFE := 7.0
 
 ## From high up: it comes down as it flies, and only hits you once it is low.
 func rain(p: Vector3, d: Vector3, fast := 1.0, who: Node3D = null) -> void:
-	if theirs.size() < 600: theirs.append([p, d * T.v.bullet * fast, 7.0, 0, 2, false, who, false, 1.22])
+	if theirs.size() < 600: theirs.append([p, d * A.bullets() * fast, 7.0, 0, 2, false, who, false, 1.22])
 
 func step(dt: float, foe_dt: float) -> void:
 	var kit = A.kit; var echo = A.echo

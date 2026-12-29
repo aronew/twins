@@ -44,7 +44,7 @@ func stun(t: float) -> void: if state != STRIKE: super(t)
 ## Two more may join in only if there is room for both.
 func _room() -> bool: return A.foes.filter(func(f: Node3D) -> bool: return not f.gone and f.attacking()).size() < 2 + A.run_.hard() / 2
 
-func leap(t: float) -> void: _begin(t); warned = A.fx.warn_lane(pos, facing, 1, 1, t * T.v.warn); _aim_at(A.fam.prey(self)); A.sfx.at(pos, "growl", .8, 1.0, .06, .05)
+func leap(t: float) -> void: _begin(t); warned = A.fx.warn_lane(pos, facing, 1, 1, t * A.warning()); _aim_at(A.fam.prey(self)); A.sfx.at(pos, "growl", .8, 1.0, .06, .05)
 func _aim_at(prey: Vector3) -> void:
 	goal = A.back_on(A.push_out(Vector3(prey.x, 0, prey.z), r * .8), .7); var d := goal - pos; d.y = 0; if d.length() < .3: return
 	var l := d.length() + (.2 if paired() else 1.4); facing = d.normalized(); aim = facing

@@ -23,7 +23,7 @@ func _think(dt: float) -> void:
 
 ## Every chain leaves to one side and bends back, so that all of them come together where you are now.
 func _cast(to: Vector3, far: float) -> void:
-	var v: float = T.v.bullet * 1.05; var l := clampf(far, 4.5, 12.0); chains = []; from = pos; shots_left = LINKS; gap = 0
+	var v: float = A.bullets() * 1.05; var l := clampf(far, 4.5, 12.0); chains = []; from = pos; shots_left = LINKS; gap = 0
 	for a: float in ([-60.0, 60.0] if A.run_.hard() < 5 else [-74.0, 0.0, 74.0]):
 		var o := deg_to_rad(a); var time: float = l * (o / sin(o) if absf(o) > .01 else 1.0) / v; var bend := -2.0 * o / time; var t0 := OUT / v; var out := to.rotated(Vector3.UP, o)
 		chains.append({"at": from + out.rotated(Vector3.UP, bend * t0 * .5) * OUT, "dir": out.rotated(Vector3.UP, bend * t0), "bend": bend, "time": time - t0, "cut": false, "n": 0})

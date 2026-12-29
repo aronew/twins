@@ -101,6 +101,7 @@ func _free(dt: float, it: Dictionary) -> void:
 ## After a dash you keep running fast, until you let go of the stick or plant your feet to cut. Shooting slows you a little.
 var gilt := 0.0; var sprint := false; var sprint_k := 1.0; var sprint_off := 0.0; var puff_t := 0.0
 func _sprinting(dt: float, it: Dictionary) -> float:
+	if sprint and clock - left_t > .8 and vel.length() > T.v.run * 1.2: A.did("sprint")
 	sprint_off = sprint_off + dt if it.move.length() < .3 else 0.0
 	if sprint and (not A.quick() or sprint_off > .10 or cut_t >= 0 or drink > 0 or slid > 0): sprint = false
 	var to_k: float = 1.0 if not sprint else float(T.v.sprint_gun) if firing else float(T.v.sprint); sprint_k = move_toward(sprint_k, to_k, dt * 6.0) if sprint and firing else to_k

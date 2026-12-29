@@ -232,6 +232,9 @@ func landed() -> void: chain = chain + 1 if chain_t > 0 else 1; chain_t = 1.4
 
 ## The new way to move: quick dashes, a sprint after them, a dodge that counts against everything, and the deeper lens.
 func quick() -> bool: return T.v.quick >= 2 or T.v.quick >= 1 and world.look == world.RELIC
+## A faster hero, and a game that keeps the same margins: bullets fly faster and warnings are shorter, by about as much.
+func warning() -> float: return T.v.warn * (T.v.warn_new if quick() else 1.0)
+func bullets() -> float: return T.v.bullet * (T.v.bullet_new if quick() else 1.0)
 ## A dash took you out of a blow at the last moment. What it was does not matter.
 func dodged(p: Vector3) -> void:
 	if not quick() or kit.slip_done or T.v.slip < 1: return
@@ -306,7 +309,7 @@ func may_attack(f: Node3D) -> bool:
 	if mode == "practice" and not (f.turret or f.live) or kit.state == kit.DOWN or flight.busy(): return false
 	var n := 0
 	for o in foes: if not o.gone and o.attacking(): n += 1
-	return n < 3 + run_.hard() / 2 and on_screen(f.pos)
+	return n < 3 + run_.hard() / 2 + (int(T.v.crowd) if quick() else 0) and on_screen(f.pos)
 
 func killed(f: Node3D) -> void:
 	kills += 1; if mode != "test" and f.kind in Foe.BOSSES: music.beaten()
@@ -534,7 +537,7 @@ func _camera(d: float, now := false) -> void:
 	focus = want if now else focus.lerp(want, 1.0 - exp(-(7.5 + 6.0 * _wide) * d)); cam.rotation = Vector3(deg_to_rad(-30 - 40 * flight.tilt + float(_view[1]) * _far + 8.0 * _open * (1.0 - flight.tilt)), 0, roll + kicked.x * .012)
 	_rise = lerpf(_rise, 1.0 if kit.state == kit.NOVA and not kit.diving and (not kit.thrown or kit.st < .2) else 0.0, 1.0 - exp(-d * 11))   # makes room above while Kit is up there
 	var in_: float = punch * 1.7 - _rise * 5.0 - _wide * 25.0 - _far * float(_view[0]) + (5.0 * smoothstep(0, .26, twin_t) if twin_t >= 0 and not twin_hit else 0.0) - flight.tilt * 6.0 - _calm_ * 21.0 - _open * 33.0 + (2.5 if echo.dancing else 0.0); _in = lerpf(_in, in_, minf(1, d * 26)) if not now else -21.0 * _calm_ - 33.0 * _open
-	var back := cam.global_basis.z; cam.position = focus + Vector3(0, .5 + _rise * 2.3 + _up, 0) + back * (float(T.v.zoom) - _in) * nearer() + cam.global_basis.x * kicked.x + cam.global_basis.y * -kicked.z; (sky.material_override as ShaderMaterial).set_shader_parameter("at", Vector2(cam.position.x, cam.position.z))
+	var back := cam.global_basis.z; cam.position = focus + Vector3(0, .5 + _rise * 2.3 + _up, 0) + back * (float(T.v.zoom) - _in) * lerpf(nearer(), 1.0, flight.tilt) + cam.global_basis.x * kicked.x + cam.global_basis.y * -kicked.z; (sky.material_override as ShaderMaterial).set_shader_parameter("at", Vector2(cam.position.x, cam.position.z))
 var _far := 0.0; var _den := Vector3.ZERO; var _view: Array = [18.5, 0.0, Vector3(.5, .5, .5), Vector3(0, 0, -3.0)]; var _calm_ := 0.0; var _open := 0.0; var _lag := .016; var _slow := 0.0; var simple := false; var _in := 0.0; var _rise := 0.0; var _wide := 0.0; var _up := 0.0; var outline: Array = []
 
 # --- what the player wants

@@ -31,7 +31,7 @@ func _walk_to(to: Vector3, speed: float, dt: float, room := 1.6) -> void:
 func _next_of(list: Array) -> void:
 	if has_meta("only"): list = [get_meta("only")]   # for checks and the showreel
 	_begin_(list[order % list.size()]); order += 1
-func _over(t: float) -> void: cool = t * (1.0 if not angry else .75); _begin_("walk")
+func _over(t: float) -> void: cool = t * (1.0 if not angry else .75) * (float(T.v.boss_rest) if A.quick() else 1.0); _begin_("walk")
 func _slide(p: Vector3) -> void: seat = seat.lerp(Vector3(p.x, 0, p.z), .02)   # the camera follows it slowly
 
 ## Gold: hit it now.

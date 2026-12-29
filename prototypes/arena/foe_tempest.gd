@@ -88,7 +88,7 @@ func _walk(dt: float) -> void:
 		if angry and alive_stones().size() <= 2 and lost > 9.0: _begin_("gather"); A.sfx.at(pos, "charge", .9, .8); return
 		var list: Array = ["slam", "cannons"] if not stirred() else ["pounce", "cannons", "slam"]; if angry: list = ["cannons", "slam", "cannons", "pounce"]
 		if has_meta("only"): list = [get_meta("only")]   # for checks and the showreel
-		many = 1 if not stirred() else 2 if not angry else 3; _begin_(list[order % list.size()]); order += 1
+		many = (1 if not stirred() else 2 if not angry else 3) + (1 if A.quick() else 0); _begin_(list[order % list.size()]); order += 1
 
 ## The core comes open and stays open for a while.
 func _open_up(t: float) -> void: open_t = t; both = 0; took = 0; beaten = false; A.shots.clear_near(core.pos, 8.0); A.sfx.at(pos, "wave", .7, 1.5); A.fx.ring(Vector3(core.pos.x, 0, core.pos.z), 2.6, Fx.GOLD, .4); A.fx.light(core.pos + facing, Fx.GOLD, 5, .4, 9); _say("open", "Its core is open", "Hit it. From both sides at once, and it falls over")
@@ -96,12 +96,12 @@ func _open_up(t: float) -> void: open_t = t; both = 0; took = 0; beaten = false;
 # --- slam
 
 func _slam(dt: float) -> void:
-	var k := _kit(); var lead := k + Vector3(A.kit.vel.x, 0, A.kit.vel.z) * .10
+	var k := _kit(); var lead := k + leading(.10)
 	match leg:
 		0:   # which claw, and up it goes
 			var side := (k - pos).dot(right()); claw = 1 if side > 0 else 0; if many > 1 and held[claw] != null: claw = 1 - claw
 			if tick > 0: claw = 1 - claw
-			from_ = rest_of(claw); held[claw] = from_; goal = _reach(lead); wait_for = (1.0 if tick <= 0 else .62) * T.v.warn; warned = A.fx.warn_circle(goal, 2.4, wait_for + .11); A.sfx.at(pos, "warn", .9, .6); leg = 1; st = 0
+			from_ = rest_of(claw); held[claw] = from_; goal = _reach(lead); wait_for = (1.0 if tick <= 0 else .62) * A.warning(); warned = A.fx.warn_circle(goal, 2.4, wait_for + .11); A.sfx.at(pos, "warn", .9, .6); leg = 1; st = 0
 		1:
 			_look(k, dt, .9); if st < wait_for * .6: goal = goal.lerp(_reach(lead), 1 - exp(-dt * 9)); if warned.size() and is_instance_valid(warned[0]): warned[0].position = Vector3(goal.x, .05, goal.z)
 			var u := smoothstep(0, .75, st / wait_for); held[claw] = from_.lerp(goal, u * .5) + Vector3(0, u * 3.9 + sin(st * 40) * .05 * u, 0)
@@ -128,7 +128,7 @@ func _cannons(dt: float) -> void:
 	match leg:
 		0:
 			if tick == 0: tick = 1; A.sfx.at(pos, "charge", .8, 1.1); A.sfx.at(pos, "warn", .9, .8); gap = randf_range(-26, 26); gun = 0 if (k - pos).dot(right()) > 0 else 1; last_way = facing
-			_look(k, dt, 1.2); wait_for = .95 * T.v.warn; var h := clampf(st / wait_for, 0, 1); for i in 2: rig.hot[i] = h if i == gun or angry else h * .35; rig.aims[i] = _sweep(i, 0)
+			_look(k, dt, 1.2); wait_for = .95 * A.warning(); var h := clampf(st / wait_for, 0, 1); for i in 2: rig.hot[i] = h if i == gun or angry else h * .35; rig.aims[i] = _sweep(i, 0)
 			if st > wait_for: leg = 1; st = 0; tick = 0; _say("echo", "One cannon follows Echo", "Dash past, and its fire goes with your twin")
 		1, 2:   # leg 1: the first one sweeps. leg 2: the other one. Enraged, both at once, crossing
 			_look(k, dt, .35); tick -= dt; var u := clampf(st / long_, 0, 1)
@@ -138,7 +138,7 @@ func _cannons(dt: float) -> void:
 				if at_echo: var e: Vector3 = A.echo.pos - pos; e.y = 0; d = last_way.slerp(e.normalized(), 1 - exp(-dt * 10)) if last_way.dot(e.normalized()) > -.95 else e.normalized(); d = d.normalized()
 				if i != gun: last_way = d
 				rig.aims[i] = d
-				if tick <= 0 and (at_echo or absf(_deg(u) - gap * (1 if i == gun else -1)) > 9.5): _fire(i, d, [1.30, .82] if not at_echo else [1.15])
+				if tick <= 0 and (at_echo or absf(_deg(u) - gap * (1 if i == gun else -1)) > (9.5 if not A.quick() else 7.5)): _fire(i, d, [1.30, .82] if not at_echo else [1.15])
 			if tick <= 0: tick = .075 if not angry else .11
 			if st > long_: leg += 1 if not angry else 2; st = 0; tick = 0; gap = randf_range(-26, 26); last_way = rig.aims[1 - gun]
 		_:
@@ -159,11 +159,11 @@ func _pounce(dt: float) -> void:
 	match leg:
 		0:
 			_look(k, dt, 1.6); if tick == 0: tick = 1; A.sfx.at(pos, "warn", 1.0, .5)
-			if st > .62 * T.v.warn: leg = 1; st = 0; A.sfx.at(pos, "leap", 1.0, .5); A.fx.puff(pos, 20, Color(.80, .72, .92), 9); A.fx.ring(pos, 5.0, Fx.WHITE, .4); A.kick(Vector3(0, 0, .4)); goal = _inside(k, 4.0); warned = A.fx.warn_circle(goal, 4.4, .42 + 1.0 * T.v.warn + .16)
+			if st > .62 * A.warning(): leg = 1; st = 0; A.sfx.at(pos, "leap", 1.0, .5); A.fx.puff(pos, 20, Color(.80, .72, .92), 9); A.fx.ring(pos, 5.0, Fx.WHITE, .4); A.kick(Vector3(0, 0, .4)); goal = _inside(k, 4.0); warned = A.fx.warn_circle(goal, 4.4, .42 + 1.0 * A.warning() + .16)
 		1: pos.y = 24.0 * pow(st / .42, 1.6); if st >= .42: leg = 2; st = 0
 		2:
-			if st < .62 * T.v.warn: goal = goal.lerp(_inside(k, 4.0), 1 - exp(-dt * 7)); if warned.size() and is_instance_valid(warned[0]): warned[0].position = Vector3(goal.x, .05, goal.z)
-			pos = Vector3(goal.x, 24, goal.z); if st >= 1.0 * T.v.warn: leg = 3; st = 0; warned = []; A.sfx.at(pos, "fall", 1.0, .7)
+			if st < .62 * A.warning(): goal = goal.lerp(_inside(k, 4.0), 1 - exp(-dt * 7)); if warned.size() and is_instance_valid(warned[0]): warned[0].position = Vector3(goal.x, .05, goal.z)
+			pos = Vector3(goal.x, 24, goal.z); if st >= 1.0 * A.warning(): leg = 3; st = 0; warned = []; A.sfx.at(pos, "fall", 1.0, .7)
 		3:
 			pos.y = 24.0 * (1 - pow(clampf(st / .16, 0, 1), .8)); if st < .16: return
 			pos.y = 0; rig.plant(); rig.squash(.8); _thump(goal, 4.4, 1.5); A.impact(pos + Vector3(0, 1, 0), Color(.60, .12, .50)); A.roll = .03; held = [rest_of(0), rest_of(1)]; stuck = [2.4, 2.4]; _open_up(2.4); _begin_("open")
@@ -172,7 +172,7 @@ func _pounce(dt: float) -> void:
 
 func _tail(dt: float) -> void:
 	match leg:
-		0: goal = pos - facing * 3.9; wait_for = .85 * T.v.warn; warned = A.fx.warn_circle(goal, 4.1, wait_for + .1); A.sfx.at(pos, "warn", .9, .9); leg = 1; st = 0
+		0: goal = pos - facing * 3.9; wait_for = .85 * A.warning(); warned = A.fx.warn_circle(goal, 4.1, wait_for + .1); A.sfx.at(pos, "warn", .9, .9); leg = 1; st = 0
 		1: rig.whip = -1.6 * smoothstep(0, .8, st / wait_for); if st >= wait_for: leg = 2; st = 0; warned = []; A.sfx.at(pos, "swing3", 1.0, .5); A.sfx.at(pos, "dash", .8, .6)
 		2:
 			rig.whip = lerpf(-1.6, 1.9, clampf(st / .16, 0, 1))

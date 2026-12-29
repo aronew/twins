@@ -13,7 +13,7 @@ var way := Vector3.BACK; var left := 0; var from_ := Vector3.ZERO; var end_ := V
 func setup(arena, kind_: String, at: Vector3, _guard := 0.0) -> void:
 	_build(arena, kind_, at, Body.new(), HP, .78, 1.5); core = _piece("core", 0, .75, 1.5); hold = 3.4
 func covers() -> Array: return [[pos + Vector3(0, 1.7, 0), 1.0]]
-func circles() -> Array: return [[goal, 2.7, 1.05 * T.v.warn - st if leg == 1 else 0.0]] if act == "fall" and leg in [1, 2] else [[pos, 2.9, wait_for - st]] if act == "swipe" and leg == 0 else []
+func circles() -> Array: return [[goal, 2.7, 1.05 * A.warning() - st if leg == 1 else 0.0]] if act == "fall" and leg in [1, 2] else [[pos, 2.9, wait_for - st]] if act == "swipe" and leg == 0 else []
 func lanes() -> Array: return [[from_, end_, HALF, maxf(0, wait_for - st)]] if act == "draw" and leg == 1 else []
 func attacking() -> bool: return act in ["draw", "crescents", "fall", "swipe"]
 func hot_core() -> bool: return open_t > 0 and act in ["kneel", "broken"] or act == "fallen"
@@ -74,7 +74,7 @@ func _walk(dt: float) -> void:
 # --- the draw
 
 func _line() -> void:
-	var d := _kit() + Vector3(A.kit.vel.x, 0, A.kit.vel.z) * .10 - pos; d.y = 0; way = d.normalized() if d.length() > .3 else facing; from_ = pos; end_ = pos + way * .6
+	var d := _kit() + leading(.10) - pos; d.y = 0; way = d.normalized() if d.length() > .3 else facing; from_ = pos; end_ = pos + way * .6
 	for i in 30:
 		var q := pos + way * (.8 + i * .4); if q.distance_to(pos) > LONG or A.ground(q + way * .8) < 0 or _rock(q, .6).size(): break
 		end_ = q
@@ -82,7 +82,7 @@ func _draw(dt: float) -> void:
 	match leg:
 		0:
 			if tick == 0: tick = 1; left = 1 if not stirred() else 2 if not angry else 3; A.sfx.at(pos, "draw", .9, .7)
-			wait_for = (1.0 if tick == 1 else .62) * T.v.warn; _line(); warned = A.fx.warn_lane(from_, way, from_.distance_to(end_) + .6, HALF * 2, wait_for); A.sfx.at(pos, "warn", .8, 1.25); leg = 1; st = 0; slit = 0
+			wait_for = (1.0 if tick == 1 else .62) * A.warning(); _line(); warned = A.fx.warn_lane(from_, way, from_.distance_to(end_) + .6, HALF * 2, wait_for); A.sfx.at(pos, "warn", .8, 1.25); leg = 1; st = 0; slit = 0
 		1:
 			if st < wait_for * .55:   # the line follows you, and then it stays
 				_line(); if warned.size() and is_instance_valid(warned[0]): var l := from_.distance_to(end_) + .6; warned[0].global_transform = Transform3D(Basis.looking_at(way, Vector3.UP).scaled_local(Vector3(HALF, 1, l * .5)), from_ + way * l * .5 + Vector3(0, .05, 0))
@@ -110,7 +110,7 @@ func _aside(at: Vector3, d: Vector3) -> void:
 func _crescents(dt: float) -> void:
 	_look(_kit(), dt, 5.0)
 	match leg:
-		0: leg = 1; st = 0; wait_for = (.62 if tick == 0 else .42) * T.v.warn; tick += 1; A.sfx.at(pos, "draw", .8, 1.1); A.sfx.at(pos, "warn", .7, 1.4)
+		0: leg = 1; st = 0; wait_for = (.62 if tick == 0 else .42) * A.warning(); tick += 1; A.sfx.at(pos, "draw", .8, 1.1); A.sfx.at(pos, "warn", .7, 1.4)
 		1: if st >= wait_for: leg = 2; st = 0; _throw()
 		2:
 			if st > .30 and tick < (2 if not angry else 3): leg = 0
@@ -125,10 +125,10 @@ func _fall_cut(dt: float) -> void:
 	match leg:
 		0:
 			if tick == 0: tick = 1; A.sfx.at(pos, "leap", 1.0, .9); A.fx.puff(pos, 10, Color(.80, .74, .66), 6); A.fx.ring(pos, 2.4, Fx.WHITE, .25)
-			pos.y = 16.0 * pow(st / .26, 1.4); if st >= .26: hidden = true; leg = 1; st = 0; goal = _room(k, .9); warned = A.fx.warn_circle(goal, 2.7, 1.05 * T.v.warn + .10); A.sfx.at(pos, "warn", .9, 1.0)
+			pos.y = 16.0 * pow(st / .26, 1.4); if st >= .26: hidden = true; leg = 1; st = 0; goal = _room(k, .9); warned = A.fx.warn_circle(goal, 2.7, 1.05 * A.warning() + .10); A.sfx.at(pos, "warn", .9, 1.0)
 		1:
-			if st < .68 * T.v.warn: goal = goal.lerp(_room(k, .9), 1 - exp(-dt * 8)); if warned.size() and is_instance_valid(warned[0]): warned[0].position = Vector3(goal.x, .05, goal.z)
-			pos = Vector3(goal.x, 18, goal.z); if st >= 1.05 * T.v.warn: leg = 2; st = 0; warned = []; A.sfx.at(pos, "fall", .7, 1.3)
+			if st < .68 * A.warning(): goal = goal.lerp(_room(k, .9), 1 - exp(-dt * 8)); if warned.size() and is_instance_valid(warned[0]): warned[0].position = Vector3(goal.x, .05, goal.z)
+			pos = Vector3(goal.x, 18, goal.z); if st >= 1.05 * A.warning(): leg = 2; st = 0; warned = []; A.sfx.at(pos, "fall", .7, 1.3)
 		2:
 			pos.y = 18.0 * (1 - st / .10); if st < .10: return
 			pos.y = 0; hidden = false; rig.plant(); var to := k - pos; to.y = 0; facing = to.normalized() if to.length() > .4 else facing; rig.snap("down"); A.sfx.at(pos, "slam", 1.0, 1.1); A.sfx.at(pos, "slice", 1.0, .7); A.fx.cracks(pos, 3.4, Fx.PINK, 1.6); A.fx.ring(pos, 3.6, Fx.WHITE, .28); A.fx.puff(pos, 12, Color(.80, .74, .66), 7); A.kick(Vector3(0, 0, .4)); A.rumble(.8, .2); A.punch = maxf(A.punch, .8); A.fx.line(pos + Vector3(0, 7, 0), pos, .7, Fx.WHITE, .18)
@@ -139,7 +139,7 @@ func _fall_cut(dt: float) -> void:
 func _swipe(_dt: float) -> void:
 	match leg:
 		0:
-			if tick == 0: tick = 1; wait_for = .55 * T.v.warn; warned = A.fx.warn_circle(pos, 2.9, wait_for); A.sfx.at(pos, "draw", .8, 1.2)
+			if tick == 0: tick = 1; wait_for = .55 * A.warning(); warned = A.fx.warn_circle(pos, 2.9, wait_for); A.sfx.at(pos, "draw", .8, 1.2)
 			if st >= wait_for: leg = 1; st = 0; warned = []; A.sfx.at(pos, "swing3", 1.0, 1.1); for q: String in ["cut0", "cut1"]: A.fx.slash(pos, facing if q == "cut0" else -facing, q, 3.0, Fx.PINK, .22, 1.0)
 			if leg == 1: A.kit.struck(pos, 2.95, 1.2, pos)
 		1: facing = facing.rotated(Vector3.UP, _dt * 22 * (1 - clampf(st / .28, 0, 1))); if st > .40: _over(.5)
