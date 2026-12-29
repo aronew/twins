@@ -525,7 +525,17 @@ func _guards() -> void:
 		A.spawn("mite", A.home + Vector3(2, 0, 2)); var light: float = A.purse.light; b.hurt(99999, "nova", b.pos, "bowl"); check("  its end is a scene, not a pop", b.act == "dying" and not b.gone, b.act); await until(func() -> bool: A.kit.hearts = 99; return b.gone, 4); check("  and then it is over", b.gone and A.boss != b, b.act); await until(calm, 4); check("  the small ones go down with it, and the way is open", A.run_.phase != "fight" and A.purse.light >= light, A.run_.phase)
 
 func _bramble() -> void:
-	print("Bramble"); var b := await keeper_(1, "stomp"); check("its belly is hidden while it walks", not b.core.on); var hp: float = b.hp; b.hurt(100, "loaded", b.pos + Vector3(0, 0, -9), "kit"); var shell: float = hp - b.hp; check("  its shell lets less through", shell > 20 and shell < 60, shell)
+	print("Bramble"); var b := await keeper_(1, "stomp"); check("its belly is hidden while it walks", not b.core.on)
+	var walker: Node3D = b.rig; var wrong := 0; var good := 0
+	var tip := func(i: int) -> Vector3: return walker.paws[i].transform * Vector3(0, -.9, 0)
+	var tips: Array = range(4).map(tip)
+	for t in 120:
+		walker.pose(1.0 / 60, Vector3(0, 0, -2.1))
+		for i in 4:
+			var p: Vector3 = tip.call(i); var ahead: bool = p.z < tips[i].z - .005; var lifted: bool = walker.paws[i].position.y > walker.paws[i].get_meta("rest").y + .06; tips[i] = p
+			if lifted: good += int(ahead); wrong += int(not ahead)
+	check("  its paws go forward in the air, not backward", good > wrong * 4, [good, wrong])
+	b = await keeper_(1, "stomp"); var hp: float = b.hp; b.hurt(100, "loaded", b.pos + Vector3(0, 0, -9), "kit"); var shell: float = hp - b.hp; check("  its shell lets less through", shell > 20 and shell < 60, shell)
 	await at_(b, "stomp", 1); var t0 := await until(func() -> bool: A.kit.pos = b.pos + b.facing * 2.6; A.kit.vel = Vector3.ZERO; return A.kit.hearts < 99, 3); check("the stomp warns you first", t0 > .7 and A.kit.hearts == 98, "%.2f s" % t0)
 	b = await keeper_(1, "stomp"); var spot: Vector3 = A.back_on(b.pos + Vector3(-6.5, 0, 2.5), 1.0); await until(func() -> bool: A.kit.pos = spot; return b.waves.size() > 0, 6); await until(func() -> bool: A.kit.pos = spot; A.shots.theirs.clear(); return A.kit.pos.distance_to(b.waves[0][0]) - b.waves[0][1] < 1.2, 4); check("  its ring comes for you", b.waves.size() > 0 and A.kit.hearts == 99); go(.03, {"dash_p": 1, "move": (b.pos - A.kit.pos).normalized()}); check("  a dash becomes a leap", A.kit.state == A.kit.LEAP, A.kit.state); go(.6); check("  right over it", A.kit.hearts == 99, A.kit.hearts)
 	# the spin
@@ -750,6 +760,24 @@ func _hero() -> void:
 			h.mood = m; h.mood_k = .5; for i in 14: h.animate(1.0 / 60, vel)
 			for i in h._at.size(): var t: Transform3D = h.bones.get_bone_pose(i); well = well and t.is_finite() and absf(t.basis.determinant() - 1.0) < .35; worst = maxf(worst, (h._in_body(h._at[i]).origin - h.hip.position).length())
 	check("no pose pulls him apart", well and worst < 1.7, worst)
+	# the run: a foot on the floor stays there, and comes forward through the air
+	h.mood = "run"; h.firing = true; var drift := 0.0; var steps := 0; var dragged := 0; var turned := []
+	for vel: Vector3 in [Vector3(0, 0, -3), Vector3(0, 0, -8), Vector3(0, 0, -12.8), Vector3(8, 0, 0), Vector3(-6, 0, -6), Vector3(0, 0, 7)]:
+		for i in 60: h.animate(1.0 / 240, vel)
+		var ball := func(k: int) -> Vector3: return h.limbs[6 + k * 3].transform * Vector3(0, -.15, -.17)
+		var at: Array = [ball.call(0), ball.call(1)]; var off: Array = [Vector3.INF, Vector3.INF]   # how far this foot has moved over the floor since it came down
+		for i in 240:
+			h.animate(1.0 / 240, vel)
+			for k in 2:
+				var p: Vector3 = ball.call(k); var go: Vector3 = (p - at[k]) * 240.0; at[k] = p
+				if p.y > .012:
+					if off[k] != Vector3.INF and off[k].length() > 0: drift = maxf(drift, off[k].length()); steps += 1
+					off[k] = Vector3.ZERO
+				elif off[k] != Vector3.INF:
+					off[k] += ((go + vel) / 240.0).slide(Vector3.UP); dragged += int(go.dot(vel.normalized()) > 1.0)
+		turned.append((-h.limbs[6].basis.z).slide(Vector3.UP).normalized())
+	check("a foot on the floor stays where it is while he runs over it", steps > 20 and drift < .08, [steps, drift]); check("  and is never pushed forward along the floor", dragged == 0, dragged)
+	check("his feet point where he runs, though he aims ahead", turned[3].x > .85 and turned[4].x < -.45 and turned[1].z < -.9, turned[3]); check("  and backing off he still faces you", turned[5].z < -.7, turned[5]); check("  while his chest keeps aiming", (h.hip.transform * h.chest.transform).basis.z.z > .9)
 	h.mood = "run"; h.firing = false; for i in 60: h.animate(1.0 / 60, Vector3.ZERO)
 	var calm: float = maxf(h._loose[0][0].length(), h._loose[1][0].length()); for i in 4: h.position.x += .4; h.animate(1.0 / 60, Vector3(24, 0, 0))
 	var late: Vector3 = h._loose[0][0]; check("his trousers stay behind when he dashes off", late.x < -.03 and calm < .01, [calm, late.x]); for i in 70: h.animate(1.0 / 60, Vector3.ZERO)

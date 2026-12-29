@@ -182,18 +182,22 @@ func animate(dt: float, vel: Vector3, spin := 0.0) -> void:
 	var on := swinging(); var hand := Basis()
 	if on: hand = _swing_pose(); stiff = 46.0 if swing_t < .10 else 24.0
 	for i in now.size(): now[i] = now[i].lerp(want[i], 1 - exp(-dt * stiff))
+	# a step has to be exact, so it is laid over the eased pose and not eased itself
+	var stepping: bool = mood == "run" and not on and sp > .5; _gait = move_toward(_gait, 1.0 if stepping else 0.0, dt * (14.0 if stepping else 10.0)); var k_ := smoothstep(0, 1, _gait); var beat := cos(_walk) * k_ * go
 	_spring(dt); _squash = move_toward(_squash, 0, dt * 5.0); body.scale = Vector3(1 + _squash * .12, 1 - _squash * .2, 1 + _squash * .12)
 	body.transform = Transform3D(Basis.from_euler(Vector3(spin, 0, 0)).scaled_local(body.scale), Vector3(0, .85, 0) - Basis.from_euler(Vector3(spin, 0, 0)) * Vector3(0, .85, 0) * body.scale)
-	hip.position = now[HIP]; hip.rotation = now[HIPR] + _lean * .5; chest.rotation = now[CHEST] + _lean * .5; head.rotation = now[HEAD]
+	hip.position = now[HIP] - Vector3(0, _low * .028 * k_ * go, 0); hip.rotation = now[HIPR] + _lean * .5 + Vector3(0, beat * .20, sin(_walk) * .05 * k_ * go); chest.rotation = now[CHEST] + _lean * .5 - Vector3(0, beat * (.42 - .22 * aim_k), sin(_walk) * .05 * k_ * go); head.rotation = now[HEAD] + Vector3(0, beat * .20 * (1 - aim_k), 0)
 	var up := hip.transform * chest.transform
 	for i in 2:
-		var s := 1.0 - 2.0 * i; var a := up * _root[i * 2]; var r := _bend(a, now[HR + i], _long[i * 4], _long[i * 4 + 1], Vector3(.7 * s, -1, .55)); _reach(i, 0, up.basis, a, r[0], r[1])
+		var s := 1.0 - 2.0 * i; var a := up * _root[i * 2]; var pump := beat * s * (1 - aim_k); var r := _bend(a, now[HR + i] + Vector3(-.03 * s * absf(pump), -.07 * pump, .27 * pump), _long[i * 4], _long[i * 4 + 1], Vector3(.7 * s, -1, .55)); _reach(i, 0, up.basis, a, r[0], r[1])
 		var g := guns[i]; var kick_ := pow(recoil[i], 1.6); g.position = r[1]; g.rotation = Vector3(lerpf(-.55, 0, aim_k) + kick_ * .75, 0, 0) if not on else Vector3(-.4, 0, 0); g.visible = not (on and i == 0) and not mood in ["draw", "nova", "hurl"]; if loose[i]: loose[i].visible = not empty[i]; loose[i].rotation.y = _time * 5.0
 		if on and i == 0: _grip(0, r[1], -hand.z, r[1] - r[0])
 		elif g.visible: _grip(i, r[1], g.basis.y, -g.basis.z)
 		else: hands[i].transform = Transform3D(limbs[i * 2 + 1].basis, r[1])
-		var foot := limbs[6 + i * 3]; foot.rotation = Vector3(-clampf((now[FR + i].y - .05) * 2.2, 0, 1.1) * (1.0 if now[FR + i].z > -.1 else -.3), hip.rotation.y * .6, 0)
-		var b := hip.transform * _root[i * 2 + 1]; var heel := foot.basis * Vector3(0, float(J.ankle[1]) - .05, 0); var f: Array = _bend(b, now[FR + i] + heel, _long[i * 4 + 2], _long[i * 4 + 3], Vector3(.18 * s, .1, -1)); _reach(i, 1, hip.basis, b, f[0], f[1]); foot.position = f[1]
+		var foot := limbs[6 + i * 3]; foot.rotation = Vector3(lerpf(-clampf((now[FR + i].y - .05) * 2.2, 0, 1.1) * (1.0 if now[FR + i].z > -.1 else -.3), -_step[i].z, k_), lerpf(hip.rotation.y * .6, _legs + .16 * s, k_), 0)
+		var b := hip.transform * _root[i * 2 + 1]; var heel := foot.basis * Vector3(0, float(J.ankle[1]) - .05, 0); var ankle := now[FR + i] + heel
+		if k_ > 0: ankle = ankle.lerp(_course * _step[i].x + _course.cross(Vector3.UP) * .075 * s + Vector3(0, _step[i].y, 0), k_); now[FR + i] = ankle - heel
+		var f: Array = _bend(b, ankle, _long[i * 4 + 2], _long[i * 4 + 3], Vector3(.18 * s, .1, -1).rotated(Vector3.UP, _legs * k_)); _reach(i, 1, hip.basis, b, f[0], f[1]); foot.position = f[1]
 	sword.visible = on or mood == "slam" or mood == "draw"
 	if sword.visible: sword.position = hands[0].position; sword.basis = hand if on else Basis.from_euler(Vector3(1.9, 0, 0)) if mood == "slam" else Basis.from_euler(Vector3(.25, PI - .5, 0)); sword.scale = Vector3.ONE * minf(1, .4 + swing_t * 14) if on else Vector3.ONE
 	_ear_v += (-_ear * 260 - _ear_v * 13 + Vector3(acc.z, 0, -acc.x).limit_length(60) * -1.6) * dt; _ear = (_ear + _ear_v * dt).limit_length(.7)
@@ -206,18 +210,42 @@ func _to(p: Array, k: float) -> void:
 	for i in p.size(): want[i] = p[i]
 	stiff = k
 
-## Feet follow the way you are going, whichever way you face. The chest leans into speed and into turns.
+## One step of a run, as the ankle travels: [when, (ahead, height, heel up)] while the foot is in the air. First running, then going backwards.
+const SWING := [[[.26, Vector3(-.40, .45, 1.45)], [.50, Vector3(-.08, .41, 1.10)], [.73, Vector3(.25, .43, .40)], [.90, Vector3(.33, .27, -.05)]],
+	[[.35, Vector3(.12, .34, .25)], [.70, Vector3(-.20, .30, .75)]]]
+var _legs := 0.0; var _back := false; var _gait := 0.0; var _step: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]; var _course := Vector3.FORWARD; var _low := 0.0
+
+## The foot on the floor. s: 0 when it comes down, 1 when it leaves. It rolls over the ball of the foot, which stays where it is.
+func _planted(s: float, front: float, reach: float) -> Vector3:
+	var tip := .60 * maxf(0, 1.0 - s / .4) if _back else 1.0 * pow(clampf((s - .3) / .7, 0, 1), 1.5)
+	var ball_ := (front - reach * s) * (-1.0 if _back else 1.0); return Vector3(ball_ - .17 * cos(tip) + .15 * sin(tip), .17 * sin(tip) + .15 * cos(tip), tip)
+
+## Where the ankle is in the step. u: 0 when the foot comes down, on the floor until down, then through the air to 1.
+func _stride(u: float, down: float, front: float, reach: float, lift: float) -> Vector3:
+	if u < down: return _planted(u / down, front, reach)
+	var at: Array[float] = [down * .7, down]; var p: Array[Vector3] = [_planted(.7, front, reach), _planted(1.0, front, reach)]
+	for q: Array in SWING[1 if _back else 0]: at.append(lerpf(down, 1.0, q[0])); p.append(Vector3(q[1].x, .15 + (q[1].y - .15) * lift, q[1].z * lift))
+	at.append_array([1.0, 1.0 + down * .3]); p.append_array([_planted(0.0, front, reach), _planted(.3, front, reach)]); var i := 1
+	while i < at.size() - 3 and u > at[i + 1]: i += 1
+	return p[i].cubic_interpolate_in_time(p[i + 1], p[i - 1], p[i + 2], (u - at[i]) / (at[i + 1] - at[i]), at[i + 1] - at[i], at[i - 1] - at[i], at[i + 2] - at[i])
+
+## The legs run the way he goes, whichever way he aims: the hips turn there, and past the side he runs backwards. The chest leans into speed and into turns.
 func _run(dt: float, _vv: Vector3, sp: float, go: float, d: Vector3) -> void:
-	_walk += dt * (sp / 2.75) * TAU * .5 * (1.0 if sp > .2 else 0.0) * 2.0; var fwd := -d.z; var turn := clampf(-d.x * (1.0 if fwd > -.3 else -1.0), -1, 1) * .55 * go
-	want[HIP] = Vector3(0, .80 - .05 * go - .03 * absf(sin(_walk)) * go + sin(_time * 2.6) * .008 - .04 * aim_k * (1 - go), -.03 * go); want[HIPR] = Vector3(-.16 * go * signf(fwd + .3), turn, sin(_walk) * .07 * go)
-	want[CHEST] = Vector3(clampf(_acc.z * .006, -.3, .3) - .14 * go * signf(fwd + .3), -turn + sin(_walk) * .14 * go, clampf(-_acc.x * .006, -.28, .28) - d.x * .10 * go); want[HEAD] = Vector3(.24 * go, 0, 0) - Vector3(want[CHEST].x * .4, 0, want[CHEST].z * .6)
-	for i in 2:
-		var p := _walk + PI * i; var s := 1.0 - 2.0 * i; var reach := .46 * go; var step := d * cos(p) * reach
-		want[FR + i] = REST[FR + i].lerp(Vector3(.09 * s, .05, 0), go) + Vector3(step.x, maxf(0, sin(p)) * .36 * go, step.z)
+	var fast := clampf((sp - 8.0) / 4.8, 0, 1); var way := atan2(-d.x, -d.z) if sp > .3 else 0.0
+	if absf(way) > 2.05: _back = true
+	elif absf(way) < 1.45: _back = false
+	_legs = lerpf(_legs, wrapf(way + PI, -PI, PI) if _back else way, 1 - exp(-dt * 24)); if sp > .3: _course = -d if _back else d
+	var long := (lerpf(1.0, 1.9, sp / 3.0) if sp < 3.0 else lerpf(1.9, 2.75, (sp - 3.0) / 5.0) if sp < 8.0 else lerpf(2.75, 3.6, fast)) * (.74 if _back else 1.0)   # metres for a right and a left step
+	_walk += dt * sp / long * TAU; var reach := minf(.74 if not _back else .50, long * .6); var front := .36 if not _back else .17; var down := reach / long; var lift := clampf(sp / 7.0, .35, 1.0)
+	for i in 2: _step[i] = _stride(fposmod(_walk / TAU + .5 * i, 1.0), down, front, reach, lift)
+	_low = cos((_walk - down * PI) * 2.0)   # 1 when a foot is flat below him, -1 in the middle of a leap
+	var turn := clampf(_legs * .72, -.95, .95) * go; var ahead := -.30 if _back else 1.0; var bow := (.15 + .13 * fast) * go * ahead
+	want[HIP] = Vector3(0, .80 - .045 * go - .02 * fast + sin(_time * 2.6) * .008 * (1 - go) - .04 * aim_k * (1 - go), -.03 * go); want[HIPR] = Vector3(-bow, turn, 0)
+	want[CHEST] = Vector3(clampf(_acc.z * .006, -.3, .3) - bow * .85, -turn, clampf(-_acc.x * .006, -.28, .28) - d.x * .10 * go); want[HEAD] = Vector3((.24 * go + .16 * fast) * ahead, 0, 0) - Vector3(want[CHEST].x * .4, 0, want[CHEST].z * .6)
 
 func _arms() -> void:
 	for i in 2:
-		var s := 1.0 - 2.0 * i; var p := _walk + PI * i; var go := clampf(_v.length() / 6.0, 0, 1); var low := Vector3(.30 * s, .84, -.10).lerp(Vector3(.28 * s, .90, -.06 + cos(p) * .26), go); var up := Vector3(.17 * s, 1.17, -.52)
+		var s := 1.0 - 2.0 * i; var go := clampf(_v.length() / 6.0, 0, 1); var low := Vector3(.30 * s, .84, -.10).lerp(Vector3(.28 * s, .90, -.06), go); var up := Vector3(.17 * s, 1.17, -.52)
 		var k := pow(recoil[i], 1.6); want[HR + i] = low.lerp(up, aim_k) + Vector3(0, .07, .17) * k
 	want[CHEST].y += (recoil[0] - recoil[1]) * .16 * aim_k; want[CHEST].x += (recoil[0] + recoil[1]) * .05
 

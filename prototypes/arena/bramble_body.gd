@@ -82,7 +82,7 @@ func pose(dt: float, vel: Vector3, coil := 0.0, _tumble := 0.0) -> void:
 	# legs: two and two, slow and heavy. Pulled in while it spins, and kicking when it lies there
 	for i in 4:
 		var j: Node3D = paws[i]; var s: float = j.get_meta("s"); var f: float = j.get_meta("f"); var ph := _walk + (0.0 if i == 0 or i == 3 else PI); var up := maxf(0, cos(ph)) * go; var rest: Vector3 = j.get_meta("rest"); var kick_ := sin(_t * 15.0 + i * 1.9) * _flip
-		j.position = rest * Vector3(1 - _tuck * .42, 1, 1 - _tuck * .42) + Vector3(0, up * .30 + _tuck * .18 - _rear * (.12 if f > 0 else -.10), 0); j.rotation = Vector3(-sin(ph) * .42 * go + kick_ * .45 + _rear * (.5 if f < 0 else -.42), 0, kick_ * .25 * s); j.scale = Vector3.ONE * lerpf(1.0, .42, _tuck)
+		j.position = rest * Vector3(1 - _tuck * .42, 1, 1 - _tuck * .42) + Vector3(0, up * .30 + _tuck * .18 - _rear * (.12 if f > 0 else -.10), 0); j.rotation = Vector3(sin(ph) * .42 * go + kick_ * .45 + _rear * (.5 if f < 0 else -.42), 0, kick_ * .25 * s); j.scale = Vector3.ONE * lerpf(1.0, .42, _tuck)
 		var down := up < .05
 		if down and not _was_down[i] and go > .3 and on_step.is_valid(): on_step.call(i, j.global_transform * Vector3(.4 * s, -.9, .24 * f))
 		_was_down[i] = down

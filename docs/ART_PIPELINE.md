@@ -220,7 +220,9 @@ How he was made, and how the next character can be:
 2. **Model:** the picked picture became a 3D model in one go (19.75 credits). It is kept untouched in [`art/hero/`](../art/hero/).
 3. **Our own script** ([`models/make/hero.py`](../prototypes/arena/models/make/hero.py)) turns it into a game character in about 15 seconds. It halves the triangles to 9,500, makes head and hands bigger, closes the hands round the guns, and gives him 25 bones. Higgsfield's skeleton (5 credits) was not needed, and would not have had the springy parts.
 4. **Colours:** every spot becomes one of eight colours from our palette, flat. Thin glowing lines and the eyes are marked, so Echo's can shine.
-5. **Movement:** all the moves from before work on him, because the new bones follow the old joints.
+5. **Movement:** all the moves from before work on him, because the new bones follow the old joints. Only the run had to be made new. The old one ran in reverse: feet went forward on the floor and back through the air. A small body in a poncho hid that, and long trousers and big shoes did not.
+
+**The run now.** A foot that is down stays exactly where it is while he runs over it. Then the heel kicks up behind, and the knee drives forward. Steps get longer with speed, not only faster. When he shoots to one side, hips and feet turn to where he runs while his chest keeps aiming. When he backs off, he runs backward. *Rule for every walker we make: measure the foot against the floor. If it slides, the walk is wrong, however good a single picture looks.*
 
 **What makes his clothes look like cloth.** Real weave would only shimmer at the size he has on screen. So it is done the way anime does it:
 
