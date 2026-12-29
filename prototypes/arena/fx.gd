@@ -83,16 +83,25 @@ func gush(p: Vector3, along: Vector3, size: float, life := .34) -> void:
 	x = x.normalized(); var y := z.cross(x); var n := MeshInstance3D.new(); n.mesh = _quad; var m := ShaderMaterial.new(); m.shader = BLOOD; m.set_shader_parameter("seed", randf()); m.set_shader_parameter("grain", grain); m.render_priority = 1; n.material_override = m; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(n); n.global_transform = Transform3D(Basis(x * size, y * size, z), p + x * size + z * .6); live.append([n, m, 0.0, life])
 
+## What is under a mark: an island, or a small stone on the way. A mark ends where that ends.
+var under := Callable()
+func _slab(p: Vector3) -> Array:
+	var q := _isle_at(p, -1.0); return q if q.size() or not under.is_valid() else under.call(p)
+func _keep(m: ShaderMaterial, q: Array) -> void: if q.size(): m.set_shader_parameter("isle", Vector4(q[0].x, q[0].y, q[1], q[2])); m.set_shader_parameter("turn", q[3] * .3)
+
 ## The mark a heavy cut leaves in the stone: white hot, then black.
 func scar(a: Vector3, b: Vector3, w: float, c := GOLD, life := 2.2) -> void:
+	var q := _slab((a + b) * .5); if q.is_empty(): q = _slab(a)
+	if q.is_empty(): q = _slab(b)
+	if q.is_empty(): return   # nothing down there to cut
 	var d := b - a; d.y = 0; if d.length() < .2: return
-	var s := _shape(10, Transform3D(Basis.looking_at(d.normalized(), Vector3.UP) * Basis(Vector3.UP, PI * .5) * Basis().scaled(Vector3(d.length() * .5, 1, w)), Vector3((a.x + b.x) * .5, .05, (a.z + b.z) * .5)), life, c); var q := _isle_at((a + b) * .5, -1.0)
-	if q.size(): s[1].set_shader_parameter("isle", Vector4(q[0].x, q[0].y, q[1], q[2])); s[1].set_shader_parameter("turn", q[3] * .3)
+	var s := _shape(10, Transform3D(Basis.looking_at(d.normalized(), Vector3.UP) * Basis(Vector3.UP, PI * .5) * Basis().scaled(Vector3(d.length() * .5, 1, w)), Vector3((a.x + b.x) * .5, .05, (a.z + b.z) * .5)), life, c)
+	_keep(s[1], q)
 
 func ring(p: Vector3, r: float, c := WHITE, life := .34) -> void: _shape(2, Transform3D(Basis().scaled(Vector3(r, 1, r)), Vector3(p.x, maxf(p.y, 0) + .07, p.z)), life, c)
 func cracks(p: Vector3, r: float, c := GOLD, life := 1.5) -> void:
 	var a := _shape(8, Transform3D(Basis().scaled(Vector3(r, 1, r)), Vector3(p.x, .045, p.z)), life, c)
-	for q: Array in isles: if ((Vector2(p.x, p.z) - (q[0] as Vector2)) / Vector2(q[1], q[2])).length() < 1.05: a[1].set_shader_parameter("isle", Vector4(q[0].x, q[0].y, q[1], q[2])); a[1].set_shader_parameter("turn", q[3] * .3)
+	_keep(a[1], _slab(p))
 func star(p: Vector3, r: float, c := CYAN, life := .13) -> void:
 	_shape(3, Transform3D((cam.global_basis if cam else Basis()).scaled(Vector3.ONE * r * 1.35), p + (cam.global_basis.z * 1.0 if cam else Vector3.ZERO)), life, c, false)
 func warn_circle(p: Vector3, r: float, life: float) -> Array: return _shape(4, Transform3D(Basis().scaled(Vector3(r, 1, r)), p + Vector3(0, .05, 0)), life, PINK)

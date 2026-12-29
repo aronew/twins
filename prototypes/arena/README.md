@@ -4,7 +4,7 @@ Milestone 1 of the [design document](../../docs/GDD.md): simple shapes, finished
 
 ## Play
 
-Open this folder in Godot 4.7 and press F5. You start at home. **Stand on the compass to begin a run.** The first one after opening the game begins in Runestone Court, the newest place. Choose how Echo will fight and a super, clear the island, open the chest, pick a card, and choose a way on: stepping stones, a jump pad, a zipline or a sky ray. After the guard at the end of a level, a giant pad takes you home to spend what you found.
+Open this folder in Godot 4.7 and press F5. You start at home. **Stand on the compass to begin a run.** The first one after opening the game begins in Amber Meadow. After that you see all four places, in a shuffled order, before one comes back. Choose how Echo will fight and a super, clear the island, open the chest, pick a card, and choose a way on: stepping stones, a jump pad, a zipline or a sky ray. After the guard at the end of a level, a giant pad takes you home to spend what you found.
 
 - Dash, and you **sprint** until you let go. Hold **Space** to keep dashing. Dash out of a blow at the last moment for 2 seconds of critical hits.
 - **F** drinks your healing flask. You have one, and it fills up at home.
@@ -32,14 +32,17 @@ Press Tab. The game waits while you drag the sliders, and your numbers are kept.
 | `flight.gd` | The giant pad and the flight through the clouds |
 | `roost.gd`, `village.gd`, `npc.gd` | Home: how it works, what stands there, and who lives there |
 | `purse.gd` | Gems, Light, prices, and saving |
-| `works.gd` | Runestone Court: puts the broken machine, walls, trees, stones and water of every island together |
-| `yard.gd` | What people built on the Lantern Wharf: the deck, lanterns, ropes, masts, stalls |
+| `lay.gd` | What the four places share: finding room for the great thing behind a fight, cliffs, water, trees and mist |
+| `meadow.gd`, `ruins.gd`, `works.gd`, `dock.gd` | Amber Meadow, Crimson Ruins, Runestone Court and Lantern Wharf: each puts the scenery of its islands together |
+| `yard.gd` | Planks and ropes for the Lantern Wharf |
 | `isle.gd` | The test island: where everything stands, its water, wind, shadows and what you see in the distance |
 | `models/relic.glb`, `models/paint.png` | Its sculpted stones, and the painted picture that covers them |
-| `models/works.glb`, `models/runes.png` | The sculpted pieces of Runestone Court, and the eight signs that glow on them |
-| `models/make/` | The code that sculpts and paints them. `python relic.py` makes all of them, `python relic.py bust gate` only those. `works.py` and `runes.py` do the same for Runestone Court. Needs numpy, numba, scipy, scikit-image, fast-simplification and Pillow |
+| `models/meadow.glb`, `ruins.glb`, `works.glb`, `dock.glb`, `land.glb` | The sculpted pieces of the four places, and the cliffs and ledges they share |
+| `models/runes.png` | The eight signs that glow in Runestone Court |
+| `models/make/` | The code that sculpts and paints them. `python relic.py` makes all of them, `python relic.py bust gate` only those. `meadow.py`, `ruins.py`, `works.py`, `dock.py` and `land.py` do the same for the four places, and `runes.py` paints the signs. Needs numpy, numba, scipy, scikit-image, fast-simplification and Pillow |
 | `relic.gdshaderinc`, `relic.gdshader`, `cubes.gdshader`, `afar.gdshader` | The painted stone: shared part, the test island's, the lighter one for the Court's cut cubes, and the cheap one for ruins far away |
 | `rune.gdshader` | The signs that glow |
+| `window.gdshaderinc`, `*_open.gdshader` | The hole that opens around the hero when something tall covers them, and the same paints with that hole in them |
 | `ivy.gdshader`, `water.gdshader`, `fall.gdshader`, `cloth.gdshader`, `shaft.gdshader` | How its stone, creepers, water, waterfalls, cloth and beams of light look |
 | `craft.gd` | Builds low-poly shapes: rock, crystals, trees, snowy pines, arches |
 | `rides.gd` | The ways between islands: jump pad, zipline, sky ray |

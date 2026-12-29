@@ -43,7 +43,7 @@ func _ready() -> void:
 	var t0 := Time.get_ticks_msec()
 	# parts can run side by side: -- moves, -- moves _air_and_slams _shared, or -- play dance
 	var a := OS.get_cmdline_user_args()
-	if a.is_empty() or a[0] == "moves": for part: String in a.slice(1) if a.size() > 1 else ["_moving", "_volt", "_tide", "_bloom", "_burst", "_swift", "_twin", "_fused", "_guns", "_armory", "_hands", "_hands2", "_finds", "_blade", "_combos", "_flow", "_air_and_slams", "_styles", "_echo", "_nova", "_shared", "_foes", "_cards", "_rides", "_levels", "_stones", "_purse", "_home", "_run", "_music", "_sound", "_guards", "_bramble", "_kasa", "_tatsu", "_flask", "_slow", "_fields", "_court", "_isle", "_quick", "_hero", "_nofall", "_room", "_flights", "_pop", "_mole", "_reed", "_bell", "_kite", "_five", "_jelly", "_hound", "_fist", "_prism", "_late", "_who", "_tempest", "_enraged", "_vesper", "_mines", "_storm", "_king", "_crown", "_apart"]: await call(part)
+	if a.is_empty() or a[0] == "moves": for part: String in a.slice(1) if a.size() > 1 else ["_moving", "_volt", "_tide", "_bloom", "_burst", "_swift", "_twin", "_fused", "_guns", "_armory", "_hands", "_hands2", "_finds", "_blade", "_combos", "_flow", "_air_and_slams", "_styles", "_echo", "_nova", "_shared", "_foes", "_cards", "_rides", "_levels", "_stones", "_purse", "_home", "_run", "_music", "_sound", "_guards", "_bramble", "_kasa", "_tatsu", "_flask", "_slow", "_fields", "_meadow", "_ruins", "_court", "_wharf", "_sight", "_isle", "_quick", "_hero", "_nofall", "_room", "_flights", "_pop", "_mole", "_reed", "_bell", "_kite", "_five", "_jelly", "_hound", "_fist", "_prism", "_late", "_who", "_tempest", "_enraged", "_vesper", "_mines", "_storm", "_king", "_crown", "_apart"]: await call(part)
 	if a.is_empty() or a[0] == "play": await _soak([a[1]] if a.size() > 1 else ["cross", "dance", "bounce", "thread", "encore", "tag"])
 	if a.is_empty() or a[0] == "journey": await _journey(int(a[1]) if a.size() > 1 else 1)
 	OS.remove_logger(errors); check("no script errors", errors.n == 0, "%d, first: %s" % [errors.n, errors.first])
@@ -674,38 +674,67 @@ func _fields() -> void:
 		check(W.LOOKS[l].name + (": every fight stands on the floor somebody built" if l >= W.COURT else ": every island is a meadow"), floors == (P.nodes.size() if l >= W.COURT else 0) and (grass > 0), [floors, grass]); check("  nothing at the front edge hides anyone", high < 1.0, snappedf(high, .01))
 		var was: Node = W.stones.get([l, 0]); W.begin(P); W.work(99999.0); check("  its stepping stones are built once", was != null and W.stones[[l, 0]] == was)
 		W.enter(W.places[0]); for i in 200: W.breathe(.016)
-		check("  snow or rising light only where it belongs", W.drift_.visible == (l >= W.COURT))
+		check("  snow or rising light only where it belongs", W.drift_.visible == W.dark(l))
 	A.simple = true; for i in 300: W.breathe(.016)
 	check("a slow machine leaves the snow out", not W.drift_.visible); A.simple = false; W.thin = false
 
-## Runestone Court is put together anew every time, so what must always hold is checked over many islands.
-func _court() -> void:
-	print("Runestone Court"); run_(); var W = A.world; var Works = W.Works; var some := {}; var nodes := 0; var tall := 0.0; var across := []; var inside := []; var loose := 0.0; var bare := 0; var great := {}; var none := 0; var slow := 0.0
+## The four places are put together anew every time, so what must always hold is checked over many islands.
+func _meadow() -> void: _site(0, "hollow", ["stool", "rock0", "rock2"]); _brook()
+func _ruins() -> void: _site(1, "gate", ["column"])
+func _court() -> void: _site(3, "door", ["block"])
+## Whatever covers the hero opens up, and a mark on the floor ends where the floor ends.
+func _sight() -> void:
+	run_(); print("Seeing the hero"); var W = A.world; var all := []
+	while W.jobs.size(): W.jobs.pop_front().call()
+	var P0: Dictionary = W.places[0]; W.enter(P0); var out: Vector3 = Vector3(P0.at.x, 0, P0.at.y) + P0.node.get_meta("great_at") * Vector3(1, 0, 1) + Vector3(0, 0, -3)
+	A.kit.pos = Vector3(P0.at.x, 0, P0.at.y); W.opened = 0; W._see_through(.1); var shut := func() -> int: return (W.land + W.Works._skins.values() + W.Lay._skins.values()).filter(func(m: ShaderMaterial) -> bool: return m.shader in W.OPEN.values()).size()
+	check("in a fight every paint is the quick one", shut.call() == 0, shut.call())
+	A.kit.pos = out; W._see_through(.1); for m: ShaderMaterial in W.land + W.Works._skins.values() + W.Lay._skins.values(): if m.shader in W.OPEN: all.append(m.shader.resource_path)
+	check("behind something tall, everything that can cover the hero opens up", all.is_empty() and shut.call() > 9, [all, shut.call()])
+	A.kit.pos = Vector3(P0.at.x, 0, P0.at.y); for i in 8: W._see_through(.1)
+	check("  and closes again on the next island", shut.call() == 0, shut.call())
+	open_ground(); W = A.world; A.set_island(0, PackedVector2Array()); for i in range(1, A.islands.size()): A.set_island(i, PackedVector2Array())
+	A.fx.isles = []; var off := 0.0
+	for q: Array in [[Vector2(40, 3), 2.4, 1.7, .3], [Vector2(-31, 22), 1.4, 2.6, 1.9], [Vector2(8, -50), 3.0, 3.0, .0]]:
+		A.set_island(0, W.shape(q[0], q[1], q[2], q[3])); var r: Array = A.slab(Vector3(q[0].x + .3, 0, q[0].y - .2)); if r.is_empty(): off = 99.0; continue
+		off = maxf(off, maxf((r[0] as Vector2).distance_to(q[0]), maxf(absf(r[1] - q[1]), maxf(absf(r[2] - q[2]), absf(r[3] - q[3])))))
+	check("the game knows the shape of every small stone", off < .01, off)
+	var at := Vector3(8, 0, -50); var n: int = A.fx.live.size(); A.fx.scar(at, at + Vector3(4.5, 0, 0), .3); var m: ShaderMaterial = A.fx.live.back()[1] if A.fx.live.size() > n else null
+	check("a cut across the edge of a stone ends where the stone ends", m and (m.get_shader_parameter("isle") as Vector4).distance_to(Vector4(8, -50, 3, 3)) < .02, m)
+	n = A.fx.live.size(); A.fx.scar(at + Vector3(20, 0, 0), at + Vector3(24, 0, 0), .3); check("  and over thin air it leaves none", A.fx.live.size() == n)
+
+func _wharf() -> void: _site(4, "beacon", ["stock"])
+func _site(look: int, last: String, solid: Array) -> void:
+	run_(); var W = A.world; print(W.LOOKS[look].name); var Works = W.SITES[look]; var some := {}; var nodes := 0; var tall := 0.0; var high := ""; var across := []; var inside := []; var loose := 0.0; var which := []; var bare := 0; var great := {}; var none := 0; var slow := 0.0
 	for sd: int in [41, 42, 46, 50, 77, 90, 123, 7, 1001, 555]:
-		var P: Dictionary = W.Level.make(sd, [1, 2, 4][sd % 3], W.COURT); W.begin(P)
+		var P: Dictionary = W.Level.make(sd, [1, 2, 4][sd % 3], look); W.begin(P)
 		while W.jobs.size(): var t0 := Time.get_ticks_usec(); W.jobs.pop_front().call(); slow = maxf(slow, (Time.get_ticks_usec() - t0) * .001)
 		for q: Dictionary in P.nodes:
-			nodes += 1; var main: PackedVector2Array = q.area.polys[0]; var ways: Array = q.plan.ways; var isles: Array = q.plan.isles.slice(1); var blocks: Array = q.plan.blocks; var seen := {}; var held := {}; var big := ""
+			nodes += 1; var main: PackedVector2Array = q.area.polys[0]; var ways: Array = q.plan.ways; var isles: Array = q.plan.isles.slice(1); var blocks: Array = q.plan.blocks; var seen := {}; var held := {}; var big: String = q.area.node.get_meta("great");
 			var heaps: Dictionary = q.area.node.get_meta("heaps")
 			for made: String in heaps: for name_: String in heaps[made]:
-				if name_ in Works.GREAT: big = name_
 				if not some.has(name_): some[name_] = _few(Works.part(name_))
 				for X: Transform3D in heaps[made][name_]:
 					for u: Vector3 in some[name_]:
 						var v := X * u; if v.y < .3: continue
 						var f := Vector2(v.x, v.z); var a := f.angle(); var far: float = W.Level.reach(main, a)
-						if made != "air" and a > .5 and a < 2.6 and f.length() > far + .1 and f.length() < far + 1.2 and not isles.any(func(o: Array) -> bool: return f.distance_to(o[0]) < o[1] + 2.0): tall = maxf(tall, v.y)
+						if made != "air" and a > .5 and a < 2.6 and f.length() > far + .1 and f.length() < far + 1.2 and not isles.any(func(o: Array) -> bool: return f.distance_to(o[0]) < o[1] + 2.0): if v.y > tall: tall = v.y; high = name_
 						if v.y > 4.5: continue
-						for w: float in ways: var d := Vector2.from_angle(w); var l := f.dot(d) - float(W.Level.reach(main, w)); if l > -1.0 and l < 12.0 and absf(f.dot(d.orthogonal())) < 1.7: across.append([sd, q.i, name_])
+						for w: float in ways: var d := Vector2.from_angle(w); var l := f.dot(d) - float(W.Level.reach(main, w)); if l > -1.0 and l < 12.0 and absf(f.dot(d.orthogonal())) < 1.7: across.append([sd, q.i, name_, made, X.origin.snappedf(.1), snappedf(w, .01)])
 						var by := -1; for k in blocks.size(): if f.distance_to(Vector2(blocks[k][0].x, blocks[k][0].z)) < 2.2: by = k
-						if by >= 0 and made == "stone": held[by] = true; if v.y > .5 and name_.begins_with("block") and W.Level.inside(main, f, .8): loose = maxf(loose, f.distance_to(Vector2(blocks[by][0].x, blocks[by][0].z)) - float(blocks[by][1]))
+						if by >= 0 and made in ["stone", "wood"]: held[by] = true; if v.y > .5 and solid.any(func(k: String) -> bool: return name_.begins_with(k)) and Vector2(X.origin.x, X.origin.z).distance_to(Vector2(blocks[by][0].x, blocks[by][0].z)) < 1.0 and W.Level.inside(main, f, .8): var l := f.distance_to(Vector2(blocks[by][0].x, blocks[by][0].z)) - float(blocks[by][1]); if l > loose: loose = l; which = [sd, q.i, name_, snappedf(v.y, .1)]
 						elif by < 0 and v.y > .9 and v.y < 3.0 and W.Level.inside(main, f, .7): inside.append([sd, q.i, name_])
 			bare += blocks.size() - held.size(); great[big] = great.get(big, 0) + 1; none += 1 if big == "" else 0
-			if q.kind == "gate": seen[big] = true; if big != "door": great["gate without a door"] = great.get("gate without a door", 0) + 1
-	check("all %d islands have something great behind the fight" % nodes, none == 0, great); check("  not always the same", great.size() >= 4, great); check("  and the door stands at the end", not great.has("gate without a door"), great)
-	check("nothing in front hides anyone", tall < 1.0, snappedf(tall, .01)); check("nothing stands across a way", across.is_empty(), across.slice(0, 4)); check("no wall stands on the floor, where you would run through it", inside.is_empty(), inside.slice(0, 4))
-	check("everything you bump into is there to see", bare == 0, bare); check("  and as wide as it looks", loose < .5, snappedf(loose, .01)); check("no single step of building holds up the game", slow < 45, slow)
-	W.enter(W.places[0]); check("it has its own light and sees far", A.cam.far == 260, A.cam.far); A.practice(); check("  and the old light is back elsewhere", A.cam.far == 180 or A.world.look == W.COURT, A.cam.far)
+			if q.kind == "gate": seen[big] = true; if big != last: great["another end"] = great.get("another end", 0) + 1
+	check("all %d islands have something great behind the fight" % nodes, none == 0, great); check("  not always the same", great.size() >= Works.GREAT.size() - (1 if look == W.COURT else 0), great); check("  and the same one always stands at the end", not great.has("another end"), great)
+	check("nothing in front hides anyone", tall < 1.0, [snappedf(tall, .01), high]); check("nothing stands across a way", across.is_empty(), across.slice(0, 4)); check("no wall stands on the floor, where you would run through it", inside.is_empty(), inside.slice(0, 4))
+	check("everything you bump into is there to see", bare == 0, bare); check("  and as wide as it looks", loose < .5, [snappedf(loose, .01), which]); check("no single step of building holds up the game", slow < 45, slow)
+	W.enter(W.places[0]); check("it has its own light and sees far", A.cam.far == 260, A.cam.far); A.roost.enter(false); check("  and the old light is back at home", A.cam.far == 180 and not A.sun2.visible, A.cam.far)
+## The stream of Amber Meadow is only looks: it is as shallow as the grass is high, so nothing you walk on may change.
+func _brook() -> void:
+	var W = A.world; var P: Dictionary = W.Level.make(40, 1, 0); W.begin(P); W.work(99999.0); var wet := 0
+	for q: Dictionary in P.nodes: if q.kind == "fight": wet += 1 if W.carpets.any(func(e: Array) -> bool: return e.size() > 3 and e[0].get_ref() and q.area.node.is_ancestor_of(e[0].get_ref())) else 0
+	check("every fight in the meadow knows who stands in its stream", wet == P.nodes.filter(func(q: Dictionary) -> bool: return q.kind == "fight").size(), wet)
 func _few(mesh: Mesh) -> PackedVector3Array:
 	var all: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]; var few := PackedVector3Array(); var by := maxi(1, all.size() / 260)
 	for i in range(0, all.size(), by): few.append(all[i])
@@ -838,7 +867,7 @@ func _isle() -> void:
 	go(2.0); for f in A.foes.duplicate(): f.idle = true; f.armour = false; f.hurt(9999, "gun", f.pos + Vector3(0, 0, 1), "spark")
 	go(1.0); check("  they do not come back one by one", A.comebacks.is_empty() and A.foes.is_empty(), A.foes.map(func(f: Node3D) -> String: return "%s %d" % [f.kind, f.hp])); go(2.6); check("  the next group does", A.foes.size() == A.ISLE_WAVES[1].size() and A.wave == 2)
 	A.next_foe(); check("  no boss drops in here", not is_instance_valid(A.boss)); A.try_rides(); check("  and no rides leave", A.rides.on.is_empty())
-	A.practice(); A._camera(0, true); check("the old light is back afterwards", W.look == 0 and not A.sun2.visible and A.cam.far == 180.0 and A.sun.rotation_degrees.is_equal_approx(Vector3(-44, -38, 0)))
+	A.practice(); A._camera(0, true); check("the light of the next place is there afterwards", W.look == 0 and A.sun2.visible and A.cam.far == 260.0 and A.sun.rotation_degrees.is_equal_approx(W.sun_of(0)))
 	A.practice(true); check("it is only built once", W.jobs.is_empty() and W.look == W.RELIC); A.to_isle(); check("the same key brings you home", A.flight.busy()); go(4.0); check("  and you are", A.mode == "home" and W.look == 2)
 
 func _slow() -> void:

@@ -4,11 +4,12 @@ render_mode specular_disabled;
 #include "floor.gdshaderinc"
 uniform vec3 stone : source_color = vec3(0.5); uniform vec3 seam : source_color = vec3(0.3); uniform vec3 inlay : source_color = vec3(0.9, 0.6, 0.2);
 uniform sampler2D paint : filter_linear_mipmap, repeat_enable; uniform float cracked = 0.0; uniform float split = 0.0;   // a stone that will not hold: dark lines from the middle, wider and wider
+uniform vec3 water1 : source_color = vec3(0.04, 0.20, 0.34); uniform vec3 water2 : source_color = vec3(0.07, 0.32, 0.44); uniform vec3 water3 : source_color = vec3(0.45, 0.80, 0.86); uniform vec3 who = vec3(0.0, -99.0, 0.0); uniform vec3 who2 = vec3(0.0, -99.0, 0.0);   // the stream: deep, shallow, light on it; and who is wading in it (measured from the middle of the island)
 uniform vec2 court = vec2(1.0); uniform vec3 wet[7]; uniform float hot = 0.0; varying vec3 l;
 float cut(float x) { return clamp(x / max(fwidth(x), 0.0005) + 0.5, 0.0, 1.0); }
 void vertex() { l = VERTEX; }
 void fragment() {
-	vec2 p = l.xz; vec2 j = vec2(noise(p * 3.1), noise(p * 3.1 + 40.0)) - 0.5; float px = max(fwidth(p.x) + fwidth(p.y), 0.001) * 0.6; vec3 t0 = turf(p);
+	bool wild = kind < 2 || kind == 8; vec2 p = l.xz; vec2 j = vec2(noise(p * 3.1), noise(p * 3.1 + 40.0)) - 0.5; float px = max(fwidth(p.x) + fwidth(p.y), 0.001) * 0.6; vec3 t0 = turf(p);
 	// under the grass it is dark, with the feet of the blades; where it is worn away you see soil, brushed on in long soft strokes
 	float fine = noise(p * vec2(9.0, 3.2)) * 0.6 + noise(p * vec2(21.0, 6.0) + 8.0) * 0.4; vec3 c = t0 * (0.74 + 0.22 * fine); float bald = worn(p); float brush = noise(p * vec2(1.1, 3.6) + 12.0) * 0.6 + noise(p * vec2(2.9, 8.5) + 31.0) * 0.4;
 	c = mix(c, mix(mix(soil, t0, 0.35) * (0.86 + 0.26 * brush), t0 * 0.9, (1.0 - bald) * 0.6), smoothstep(0.05, 0.75, bald));
@@ -65,13 +66,24 @@ void fragment() {
 		c = mix(c, gold * 0.80, cut(st8 + 0.02)); c = mix(c, mix(vec3(0.30, 0.16, 0.48), vec3(0.38, 0.22, 0.58), step(0.0, (r4.x - r4.y) * p.x * p.y)), cut(st8 - 0.055)); c = mix(c, gold * 1.05, cut(st4 + 0.03)); bool lit_ = (p.x * p.y > 0.0) == (ab.x > ab.y); c = mix(c, lit_ ? gold * 1.18 : vec3(0.32, 0.15, 0.58), cut(st4 - 0.065)); c = mix(c, vec3(0.86, 0.76, 0.92), cut(0.20 - ab.x - ab.y));
 		c = mix(c, c * vec3(0.80, 0.72, 0.94), smoothstep(0.62, 1.0, er) * 0.55); float beat = 0.72 + 0.28 * sin(TIME * 18.0); c = mix(c, mix(c * vec3(1.1, 0.35, 0.65), vec3(1.0, 0.16, 0.52), 0.55), hot * beat * 0.80);
 	}
-	if (kind == 7) {   // the test island: quiet dark turf, an old way of cool flagstones, and the line where the sword went through
-		c = mix(c, c * vec3(0.80, 0.78, 1.02), smoothstep(0.35, 0.75, noise(p * 0.22 + 3.0)) * 0.6); vec2 id; float e = trail(p, id); float k = h(id + 11.0); vec4 pt = texture(paint, p * 0.19 + k * 3.0); vec3 st = stone * mix(0.56, 0.92, smoothstep(0.15, 0.9, pt.g * 0.75 + k * 0.25)); st = mix(st, seam, pt.r * 0.45); st = mix(st, t0, 0.22); st = mix(st, st * vec3(0.90, 0.92, 1.12), step(0.6, k));
+	if (kind == 7 || kind == 9) {   // the test island and the Crimson Ruins: quiet dark turf, an old way of cool flagstones, and the line where the sword went through
+		c = mix(c, c * vec3(0.80, 0.78, 1.02), smoothstep(0.35, 0.75, noise(p * 0.22 + 3.0)) * 0.6); vec2 id; float e = kind == 7 ? trail(p, id) : avenue(p, id); float k = h(id + 11.0); vec4 pt = texture(paint, p * 0.19 + k * 3.0); vec3 st = stone * mix(0.56, 0.92, smoothstep(0.15, 0.9, pt.g * 0.75 + k * 0.25)); st = mix(st, seam, pt.r * 0.45); st = mix(st, t0, 0.22); st = mix(st, st * vec3(0.90, 0.92, 1.12), step(0.6, k));
 		float moss = smoothstep(0.0, 0.22, (pt.b - 0.66) + 0.40 * smoothstep(0.16, 0.0, e) + 0.20 * step(0.75, k)); st = mix(st, mix(t0 * 0.75, t0 * 1.10, pt.g), moss * 0.8); c = mix(c, seam * 0.55, cut(e + 0.09) * 0.85); c = mix(c, st, cut(e)); c = mix(c, min(st * 1.25 + 0.01, vec3(0.9)), cut(e) * (1.0 - cut(e - 0.04)) * (1.0 - moss) * 0.5);
-		float wide; float s = slit(p, wide); float w2 = wide; float side_ = step(0.0, p.x * 0.36 + p.y * 0.25 - 0.808); c = mix(c, mix(inlay, stone * 1.4, 0.45) * (0.72 + 0.3 * pt.g), cut(w2 + mix(0.035, 0.085, side_) * smoothstep(0.0, 0.06, wide) - s) * step(0.01, wide) * 0.8); c = mix(c, vec3(0.055, 0.03, 0.10), cut(w2 - s) * step(0.012, wide));
+		float wide; float s = kind == 7 ? slit(p, wide) : struck(p, wide); float w2 = wide; float side_ = kind == 7 ? step(0.0, p.x * 0.36 + p.y * 0.25 - 0.808) : step(stroke.z, dot(p, stroke.xy)); c = mix(c, mix(inlay, stone * 1.4, 0.45) * (0.72 + 0.3 * pt.g), cut(w2 + mix(0.035, 0.085, side_) * smoothstep(0.0, 0.06, wide) - s) * step(0.01, wide) * (kind == 7 ? 0.8 : 0.45)); c = mix(c, vec3(0.055, 0.03, 0.10), cut(w2 - s) * step(0.012, wide));
 	}
-	if (kind != 2 && kind != 5 && kind != 6 && kind != 7) { vec2 fi; float fe = flags(p, UV.x, fi); vec3 ft = mix(s * (0.76 + 0.30 * h(fi + 3.0)), t0, 0.14 + 0.25 * step(0.75, h(fi + 6.0))); c = mix(c, t0 * 0.46, cut(fe + 0.07) * 0.75); c = mix(c, ft, cut(fe)); c = mix(c, min(ft * 1.2, vec3(0.98)), cut(fe) * (1.0 - cut(fe - 0.045)) * 0.7); }
-	if (kind != 2 && kind != 5 && kind != 6 && kind != 7) { vec2 z; float e = loose(p, z); c = mix(c, t0 * 0.48, cut(e + 0.09) * 0.8); c = mix(c, s, cut(e)); c = mix(c, min(s * 1.18, vec3(0.98)), cut(e) * cut(-z.y * 0.6 + z.x * 0.2 - 0.02)); }
+	if (kind == 10) {   // the meadow: quiet dark turf, and a stream you can wade through. The bank is wet earth with pebbles, the water flat and clear, with thin lines of light that run with it
+		c = mix(c, c * vec3(0.84, 0.80, 0.98), smoothstep(0.35, 0.75, noise(p * 0.22 + 3.0)) * 0.55); float e = stream(p) + (noise(p * 1.7 + 30.0) - 0.5) * 0.42 + (noise(p * 4.4) - 0.5) * 0.12;
+		if (e > -1.1) {
+			vec3 bank = soil * (0.80 + 0.30 * brush); c = mix(c, bank, smoothstep(-0.75, -0.30, e + 0.35 * (noise(p * 0.9) - 0.5))); vec2 g = p * 2.1; vec2 gi = floor(g); vec2 gf = fract(g) - 0.5 - 0.5 * (vec2(h(gi + 2.0), h(gi + 6.0)) - 0.5); float gr = 0.20 + 0.22 * h(gi + 9.0); float pb = gr - length(gf * vec2(0.85, 1.25)); float there = step(0.52, h(gi + 13.0)) * smoothstep(-0.95, -0.35, e);
+			vec3 peb = stone * (0.72 + 0.5 * h(gi + 21.0)); c = mix(c, bank * 0.55, cut(pb * 0.45 + 0.05) * there); c = mix(c, mix(peb, peb * 1.30, step(0.02, dot(gf, vec2(-0.5, -0.86)))), cut(pb * 0.45) * there);
+			float in_ = cut(e); float y = p.y - TIME * 1.15; float lay = noise(vec2(p.x * 1.1 + 0.25 * sin(p.y * 0.8), y * 0.42)) * 0.62 + noise(vec2(p.x * 3.1, y * 1.05) + 9.0) * 0.38; vec3 w = mix(water2, water1, smoothstep(0.05, 0.85, e + 0.2 * (lay - 0.5))); w = mix(w, w * 0.80, step(0.56, lay)); w = mix(w, peb * vec3(0.40, 0.66, 0.74), cut(pb * 0.45) * step(0.5, h(gi + 13.0)) * smoothstep(0.75, 0.10, e) * 0.55);
+			float streak = smoothstep(0.655, 0.675, noise(vec2(p.x * 2.6 + 0.3 * sin(p.y * 0.9 + 1.0), y * 0.34) + 21.0)); w = mix(w, water3, streak * 0.42); float lace = cut(0.050 - abs(e - 0.06 - 0.035 * sin(TIME * 1.3 + p.y * 1.7))) * step(0.34, noise(vec2(p.y * 1.4 - TIME * 0.5, 2.0))); w = mix(w, water3, lace * 0.9);
+			for (int i = 0; i < 2; i++) { vec3 q = i == 0 ? who : who2; float r = length(p - q.xz); float up_ = 1.0 - smoothstep(0.15, 0.6, q.y); if (r < 2.2 && q.y > -50.0) { float t1 = fract(TIME * 1.1 + float(i) * 0.4); float t2 = fract(t1 + 0.5); w = mix(w, water3, up_ * 0.75 * max(cut(0.035 - abs(r - 0.35 - 1.2 * t1)) * (1.0 - t1), cut(0.035 - abs(r - 0.35 - 1.2 * t2)) * (1.0 - t2))); } }
+			c = mix(c, c * 0.62, cut(e + 0.07) * (1.0 - in_)); c = mix(c, w, in_);
+		}
+	}
+	if (wild) { vec2 fi; float fe = flags(p, UV.x, fi); vec3 ft = mix(s * (0.76 + 0.30 * h(fi + 3.0)), t0, 0.14 + 0.25 * step(0.75, h(fi + 6.0))); c = mix(c, t0 * 0.46, cut(fe + 0.07) * 0.75); c = mix(c, ft, cut(fe)); c = mix(c, min(ft * 1.2, vec3(0.98)), cut(fe) * (1.0 - cut(fe - 0.045)) * 0.7); }
+	if (wild) { vec2 z; float e = loose(p, z); c = mix(c, t0 * 0.48, cut(e + 0.09) * 0.8); c = mix(c, s, cut(e)); c = mix(c, min(s * 1.18, vec3(0.98)), cut(e) * cut(-z.y * 0.6 + z.x * 0.2 - 0.02)); }
 	if (cracked > 0.5) {
 		float r = length(p); float a = atan(p.y, p.x) / 6.28318 + 0.5 + (noise(p * 1.9) - 0.5) * 0.16; float w = 6.28318 * r / 7.0; float ray = abs(fract(a * 7.0) - 0.5) * w; float loop_ = abs(r - 1.05 - (noise(p * 2.3 + 5.0) - 0.5) * 0.8); float g2 = min(ray, loop_); float wide = 0.035 + 0.15 * split;
 		c = mix(c, mix(stone, base, 0.35), 0.45); c = mix(c, min(c * 1.25, vec3(1.0)), cut(wide + 0.05 - g2) * 0.7); c = mix(c, deep * 0.22, cut(wide - g2));

@@ -23,3 +23,10 @@ renderer/rendering_method.mobile="gl_compatibility"
 anti_aliasing/quality/msaa_3d=2
 lights_and_shadows/directional_shadow/size=2048
 environment/defaults/default_clear_color=Color(0.2, 0.17, 0.33, 1)
+
+[shader_globals]
+
+hero_at={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}

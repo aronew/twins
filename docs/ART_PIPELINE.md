@@ -114,16 +114,16 @@ A level is in one of four places. You see all four before one comes back.
 | | Amber Meadow | Crimson Ruins | Runestone Court | Lantern Wharf |
 |---|---|---|---|---|
 | From | your yellow-green mockup | your crimson mockup | your third Windblown screenshot | your second Windblown screenshot |
-| Floor | `#77721f` grass | `#5c1e2a` grass, broken paving | `#33235f` big worn slabs with a faint carved gear | `#3b2748` planks with snow on them |
-| Opposite | `#6a4a83` violet rock | `#83678c` mauve rock | `#c4585c` coral grass and moss, copper gears, teal trees | `#4bb6e6` icy pines |
-| Light | amber crystals and tanks | pale crystals | carvings that glow violet | warm lanterns, each with its own pool of light |
-| Shadow on the floor | branches | branches and a broken wheel | a great gear, and cubes hanging in the air | pines and a string of flags |
-| In the air | | | small lights that rise | snow |
-| Sky | blue | pink | violet blue going down to rose | deep violet blue |
+| Floor | dark golden grass, a stream across it | deep red grass, broken paving | big worn violet slabs with a faint carved gear | dark planks, snow near the edge |
+| Opposite | violet rock, pink and yellow leaves | pale mauve stone, orange trees | coral grass and moss, copper gears, teal trees | icy blue ice and pines, magenta sails |
+| Light | lanterns in warm yellow | low red sun | carvings that glow violet | warm lanterns, each with its own pool of light |
+| Shadow on the floor | leaves and branches | branches and a broken wheel | a great gear, and cubes hanging in the air | pines, sails and ropes |
+| In the air | golden motes | orange motes | small lights that rise | snow |
+| Sky | blue | violet going down to rose | violet blue going down to rose | deep violet blue |
 
-Rules the last two follow:
+Rules they follow:
 
-- **A dark floor needs brighter edges.** Enemies and Echo get a stronger, paler outline of light there.
+- **A dark floor needs brighter edges.** Enemies and Echo get a stronger, paler outline of light in all four.
 - **Warm light means a lantern.** It is orange and soft. Gold stays for gems and finishers, and hot pink for danger.
 - **Tall things stand behind.** At the front edge, nothing is high enough to hide anyone. A check measures it.
 - **Something must break the main colour.** The purple court needs its rust and coral grass, and the blue wharf needs its lanterns and magenta cloth.
@@ -174,7 +174,7 @@ So a new gate or statue costs a few lines and half a minute, and all of it stays
 
 ### Runestone Court, rebuilt
 
-The first of the four places brought up to the test island's quality. It is a sample: the other three follow once we know what you think of this one. Fights, enemies, controls and the routes that change every time stay as they were.
+The first of the four places brought up to the test island's quality. [The other three](#the-other-three-places-rebuilt) followed. Fights, enemies, controls and the routes that change every time stay as they were.
 
 ![Runestone Court, from the game](images/runestone_court.jpg)
 
@@ -211,11 +211,77 @@ The first of the four places brought up to the test island's quality. It is a sa
 
 The floor is about as dark as Windblown's. What stands behind the fight is as bright as on the test island and calmer, so the eye stays on the fight. The floor's colour is a little stronger than Windblown's, because the purple is what makes this place itself.
 
-**What it costs.** Without a graphics card, a picture takes 1.4 times as long as in the Crimson Ruins, and three quarters of the test island's time (about 165 draws and 243,000 triangles on the practice island). Building a level got quicker: under a quarter of a second in all, spread over many pictures. A real graphics card still has to confirm that it runs smoothly.
+**What it costs.** Without a graphics card, a picture takes 1.4 times as long as in the Crimson Ruins of that time, and three quarters of the test island's time (about 165 draws and 243,000 triangles on the practice island). Building a level got quicker: under a quarter of a second in all, spread over many pictures. A real graphics card still has to confirm that it runs smoothly.
 
-**What did not change.** The other three places, the test island, home and the three boss arenas were compared with the version before, pixel by pixel. There is no difference.
+**What did not change then.** The other three places, the test island, home and the three boss arenas were compared with the version before, pixel by pixel. There is no difference.
 
-**Seeing it.** The first run after opening the game begins here. After that, the places come in a shuffled order again.
+### The other three places, rebuilt
+
+After the Court, the same recipe went into Amber Meadow, Crimson Ruins and Lantern Wharf. Fights, enemies, controls and the routes that change every time stay as they were. The boss arenas, home and the test island stay as they are.
+
+[Watch a walk and fights in all three](images/three_places_clip.mp4), with sound. A bot plays.
+
+**Amber Meadow.** People lived here once, and the forest has taken it back.
+
+![Amber Meadow, from the game](images/amber_meadow.jpg)
+
+| Where | What you see | What happened |
+|---|---|---|
+| Where you land, and behind some fights | A giant old tree grows up through a watchtower. A lantern hangs from one of its branches | Nobody has kept watch for a very long time |
+| Behind a fight | Water comes out of rocks as big as carts and becomes a stream. It crosses the field and falls over the front edge | This is where the first people settled |
+| Where there is little room | A small lookout with half its wall gone | The storm took the other half |
+| The last island | The stump of the oldest tree. Somebody has cut a door in it, and light comes out | Somebody still lives here |
+
+The stream is only for looks. You run through it as fast as over grass, and it makes rings around your feet.
+
+**Crimson Ruins.** The test island's world: guardians held the bridge, and they lost.
+
+![Crimson Ruins, from the game](images/crimson_ruins.jpg)
+
+| Where | What you see | What happened |
+|---|---|---|
+| Where you land, and behind some fights | A guardian of stone, broken off at the chest, with their sword beside them | They were the last one standing |
+| Behind a fight | Broken arches and rows of columns, overgrown with red leaves | This was the guardians' hall |
+| Behind a fight | A stone guardian, cut off clean at the waist | Something went through them in one stroke. What is loose drifts off towards the storm |
+| The last island | A gate with steps. Its arch is broken, and the pieces hang in the air | Whoever broke it came from the other side |
+
+**Lantern Wharf.** A harbour in the sky, on the night it froze.
+
+![Lantern Wharf, from the game](images/lantern_wharf.jpg)
+
+| Where | What you see | What happened |
+|---|---|---|
+| Where you land, and behind some fights | A ship lies frozen into the rock. Its magenta sails still move, and there is light in its windows | It wanted to leave and was one day too late |
+| Behind a fight | A waterfall, frozen as it fell | The cold came within one night |
+| Where there is little room | A crane with a crate still on its rope | Everyone dropped what they were doing |
+| The last island | A lighthouse whose beam still turns | Somebody keeps it lit, for ships that might come back |
+
+**How they are made.** 64 new sculpted pieces, from four scripts of ours: [`meadow.py`](../prototypes/arena/models/make/meadow.py), [`ruins.py`](../prototypes/arena/models/make/ruins.py), [`dock.py`](../prototypes/arena/models/make/dock.py), and [`land.py`](../prototypes/arena/models/make/land.py) for the cliffs and ledges they share. No bought models, no generator, no credits. Whatever the Court taught us about finding room for a great thing, hanging cliffs and letting water fall is now in one place ([`lay.gd`](../prototypes/arena/lay.gd)), so a fifth place would take much less work.
+
+**Measured** the same way as the Court, in the fights:
+
+| | Floor: light | Floor: colour | Behind it: light | Behind it: busyness |
+|---|---|---|---|---|
+| Your Windblown arch picture | 19 | 73 | 62 | 2.2 |
+| Amber Meadow, before | 55 to 56 | 81 to 83 | 58 to 59 | 3.3 to 3.6 |
+| Amber Meadow, now | 27 to 31 | 81 to 85 | 51 to 57 | 2.4 to 3.2 |
+| Crimson Ruins, before | 31 to 36 | 65 to 70 | 45 to 47 | 2.9 to 3.2 |
+| Crimson Ruins, now | 16 to 19 | 75 to 80 | 46 to 53 | 2.7 to 2.9 |
+| Lantern Wharf, before | 19 to 20 | 76 to 77 | 34 to 37 | 3.1 |
+| Lantern Wharf, now | 17 to 20 | 72 to 76 | 46 to 55 | 2.2 to 3.4 |
+
+What counts is the step between the two. The floors of the meadow and the ruins got about half as bright, and in the ruins and on the Wharf what lies behind the fight got brighter. So the fight stands out and you still see far. The Wharf's floor was dark already. The meadow stays the brightest of the four on purpose: its gold is what makes it this place, and violet enemies stand out against it.
+
+**What the checks look at.** Many hundred islands of each place: every one has its great thing, nothing stands across a way, nothing in front hides anyone, and everything you can bump into is as wide as it looks. Islands are built in small steps while you play. The longest step took 34 thousandths of a second, with three other checks running beside it.
+
+**You always see the hero.** The great things stand behind the fight, but on the way to the next island you run behind them. There, whatever covers the hero opens up around them, with manga dots at the edge of the hole. It is only switched on between islands, because in a fight nothing stands in front of anyone and the plain paint is quicker to draw.
+
+**What it costs.** Without a graphics card, a picture takes 0.42 to 0.50 seconds in all four places. They weigh about the same: 165 to 194 draws and 221,000 to 385,000 triangles on the practice islands. A real graphics card still has to confirm that it runs smoothly.
+
+**What did not change.** Home, the test island and the three boss arenas were compared with the version before, pixel by pixel. Only what is random every time differs, such as the speed lines when Tempest appears.
+
+**Seeing it.** The first run after opening the game begins in Amber Meadow. After that, all four places come in a shuffled order before one comes back. All four are on the practice ground, too.
+
 
 ---
 

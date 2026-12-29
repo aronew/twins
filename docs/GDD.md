@@ -749,7 +749,7 @@ Simple shapes, finished motion: [`prototypes/arena`](../prototypes/arena/README.
 - The game was silent apart from its sound effects. Now it has music that knows where you are, whether you fight, and whether Echo is there.
 - The final boss was going to be the Sunkeeper, a guardian that drank the sun. You sent Aurelion, the Prism Sovereign, and he is much better: he is the reason for the storm, so beating him is the end of the story and not only of the run.
 
-- You asked for a look that can stand next to Windblown, so there is now a [test island](ART_PIPELINE.md#the-test-island): sculpted ruins, a fallen guardian, water and wind. You liked it, so [Runestone Court](ART_PIPELINE.md#runestone-court-rebuilt) got the same treatment as a sample. The other three places follow once you have played it.
+- You asked for a look that can stand next to Windblown, so there is now a [test island](ART_PIPELINE.md#the-test-island): sculpted ruins, a fallen guardian, water and wind. You liked it, so [Runestone Court](ART_PIPELINE.md#runestone-court-rebuilt) got the same treatment as a sample, and then [the other three places](ART_PIPELINE.md#the-other-three-places-rebuilt) did.
 - The sounds of the first fight were made from simple tones. Now every sound in the game is a real one with several takes, and every place, guard and boss has a finished track.
 
 **What stands in for something better:** all the art.

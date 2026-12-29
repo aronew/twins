@@ -20,11 +20,11 @@ var tapped := {}; var trig := [false, false]
 func _ready() -> void:
 	T.load_saved(); process_priority = -1; purse = Purse.new(); purse.keep = auto; purse.load_saved(); run_ = Run.new(); add_child(run_); run_.setup(self)
 	cam = Camera3D.new(); cam.fov = 15; cam.near = 5; cam.far = 180; cam.rotation_degrees.x = -30; add_child(cam); cam.current = true; _light(); world = World.new(); add_child(world); world.setup(self)
-	sfx = Sfx.new(); sfx.A = self; add_child(sfx); music = Music.new(); add_child(music); music.setup(self); fx = Fx.new(); fx.cam = cam; fx.isles = outline; add_child(fx); fx.gem_got.connect(_picked)
+	sfx = Sfx.new(); sfx.A = self; add_child(sfx); music = Music.new(); add_child(music); music.setup(self); fx = Fx.new(); fx.cam = cam; fx.isles = outline; fx.under = slab; add_child(fx); fx.gem_got.connect(_picked)
 	fam = Family.new(); add_child(fam); deck = Deck.new(); deck.A = self; add_child(deck); fam.setup(self); shots = Shots.new(); shots.A = self; add_child(shots); armory = Armory.new(); armory.A = self; add_child(armory); kit = Kit.new(); add_child(kit); kit.setup(self); echo = Echo.new(); add_child(echo); echo.setup(self); power = Power.new(); add_child(power); power.setup(self); rides = Rides.new(); add_child(rides); rides.setup(self); path = Path.new(); add_child(path); path.setup(self); loot = Loot.new(); add_child(loot); loot.setup(self); flight = Flight.new(); add_child(flight); flight.setup(self); roost = Roost.new(); add_child(roost); roost.setup(self)
 	var under := CanvasLayer.new(); add_child(under); post = ColorRect.new(); post.set_anchors_preset(Control.PRESET_FULL_RECT); post.mouse_filter = Control.MOUSE_FILTER_IGNORE; var pm := ShaderMaterial.new(); pm.shader = preload("res://post.gdshader"); post.material = pm; under.add_child(post)
 	var layer := CanvasLayer.new(); layer.layer = 2; add_child(layer); hud = Hud.new(); hud.A = self; layer.add_child(hud); cards = Cards.new(); cards.A = self; layer.add_child(cards)
-	if auto: run_.first = world.COURT; roost.enter(false); roost.landed()   # the newest place comes first, once, so you can judge it
+	if auto: run_.first = 0; roost.enter(false); roost.landed()   # Amber Meadow comes first, once: a bright beginning, and one of the newest places
 	else: practice()
 	_camera(0, true)
 
@@ -63,6 +63,12 @@ func ground(p: Vector3) -> int:
 	var q := Vector2(p.x, p.z)
 	for i in boxes.size(): if boxes[i].has_point(q) and Geometry2D.is_point_in_polygon(q, islands[i]): return i
 	return -1
+
+## The small stone at this place: middle, half width, half depth, turn, as in World.shape.
+func slab(p: Vector3) -> Array:
+	var i := ground(p); if i < 0 or islands[i].size() != 8: return []
+	var v := islands[i]; var m := (v[0] + v[4]) * .5; var a := v[0] - m; var b := v[2] - m; var r := Vector2(sqrt(a.x * a.x + b.x * b.x), sqrt(a.y * a.y + b.y * b.y))
+	return [m, r.x, r.y, (atan2(a.y / r.y, a.x / r.x) - PI / 8) / .3]
 
 ## Ground can come and go: stones rise, give way and move, and the ray flies off.
 func add_island(p := PackedVector2Array()) -> int: islands.append(p); boxes.append(Rect2()); set_island(islands.size() - 1, p); return islands.size() - 1
@@ -525,7 +531,7 @@ func _camera(d: float, now := false) -> void:
 	_look_through(d, now); kicked = kicked.lerp(Vector3.ZERO, minf(1, d * 15)); punch = move_toward(punch, 0, d * (5.0 + punch * 4)); roll = lerpf(roll, 0, minf(1, d * 9))
 	var want: Vector3 = Vector3(kit.pos.x, 0, kit.pos.z) + kit.aim * 1.7 + Vector3(kit.vel.x, 0, kit.vel.z) * (.07 if not quick() else .15)
 	var deep: bool = world.look == world.RELIC; var calm: bool = foes.is_empty() and (deep or mode != "practice"); if mode == "practice" and not deep: want.x -= 1.3
-	var open_: float = (1.0 if calm else .42) if deep else (.58 if calm else .20) if world.look == world.COURT and not is_instance_valid(boss) else 0.0   # back and lower where there is something behind the fight to see; closer while there is one
+	var open_: float = (1.0 if calm else .42) if deep else (.58 if calm else .20) if world.SITES.has(world.look) and not is_instance_valid(boss) else 0.0   # back and lower where there is something behind the fight to see; closer while there is one
 	_open = lerpf(_open, open_, 1.0 - exp(-d * (.7 if calm else 1.8))) if not now else open_
 	want = want.lerp(home + Vector3(.4, 0, -5.4), (.55 if deep else .22) * _open) + Vector3(0, 1.7, 0) * _open
 	if mode == "home": want = want.lerp(home, .30) + Vector3(0, 0, -2.2)

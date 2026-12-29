@@ -8,7 +8,7 @@ func pieces() -> Array: return [core]
 
 func _build(arena, kind_: String, at: Vector3, body: Node3D, health: float, wide: float, mid_: float) -> void:
 	A = arena; kind = kind_; guard = 1.0; pos = at; home = at; seat = at; r = wide; mid = mid_; give = 0.0; dry = false; full = health * T.v.foe_hp; hp = full; facing = Vector3.BACK; state = MOVE; enough = .26; turn_max = PI
-	rig = body; add_child(rig); if A.world.look >= A.world.COURT: rig.rim = Color(.72, .86, 1.0); rig.rim_power = 1.0   # brighter edges where the floor is dark
+	rig = body; add_child(rig); if A.world.dark(A.world.look): rig.rim = Color(.72, .86, 1.0); rig.rim_power = 1.0   # brighter edges where the floor is dark
 	rig.build(kind); position = pos; rig.face(facing); rig.plant(); visible = false; A.boss = self; block = [pos, -9.0, true]; A.blocks.append(block)
 
 ## Down on the ground, wherever it is now, with room all round it.

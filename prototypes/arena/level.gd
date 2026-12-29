@@ -114,7 +114,7 @@ static func _place(g: RandomNumberGenerator, look: int, kind: String, ways: Arra
 static func _court(who: String) -> Dictionary:
 	if who == "aurelion": return {"look": 6, "court": Throne.SIZE, "lobes": [[Vector2.ZERO, Throne.SIZE.x, Throne.SIZE.y, 20.0]], "main": Throne.outline(), "isles": [[Vector2.ZERO, Throne.SIZE.x, Throne.SIZE.y, 0.0]], "blocks": [], "props": [], "kind": "gate"}
 	var main := PackedVector2Array(); for i in 28: var a := TAU * i / 28; main.append(Vector2(cos(a), sin(a)) * COURT)
-	return {"look": 5 if who == "vesper" else 1, "court": COURT, "lobes": [[Vector2.ZERO, COURT.x, COURT.y, 20.0]], "main": main, "isles": [[Vector2.ZERO, COURT.x, COURT.y, 0.0]], "blocks": [], "props": [], "kind": "gate"}
+	return {"look": 5 if who == "vesper" else 8, "court": COURT, "lobes": [[Vector2.ZERO, COURT.x, COURT.y, 20.0]], "main": main, "isles": [[Vector2.ZERO, COURT.x, COURT.y, 0.0]], "blocks": [], "props": [], "kind": "gate"}
 
 ## A place laid out by hand (practice), with as much more room as the others. The small islands beside it move out, so the gaps stay the same.
 static func wider(P: Dictionary) -> Dictionary:

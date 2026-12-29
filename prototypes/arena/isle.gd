@@ -99,14 +99,14 @@ static func _water(W: Node3D, node: Node3D, L: Dictionary) -> void:
 	for j in 44: for i in 20:
 		var q := [get_.call(i, j), get_.call(i + 1, j), get_.call(i + 1, j + 1), get_.call(i, j + 1)]; if q.all(func(z: Array) -> bool: return z[1] < -.9) or (q[2][0] as Vector2).y > 8.7: continue
 		for k: int in [0, 1, 2, 0, 2, 3]: var z: Array = q[k]; st.set_normal(Vector3.UP); st.set_uv(Vector2(z[1], .15 + .95 * smoothstep(-5.0, 4.0, z[0].y))); st.add_vertex(Vector3(z[0].x, -.30, z[0].y))
-	var m := ShaderMaterial.new(); m.shader = WATER; m.set_shader_parameter("splash", Vector3(12.6, -8.35, 1.5)); var n := MeshInstance3D.new(); n.mesh = st.commit(); n.material_override = m; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; node.add_child(n); W.fluids.append(m)
+	var m := ShaderMaterial.new(); m.shader = WATER; m.set_shader_parameter("splash", Vector3(12.6, -8.35, 1.5)); var n := MeshInstance3D.new(); n.mesh = st.commit(); n.material_override = m; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; node.add_child(n); W.flows.append(m)
 	_fall(W, node, Vector3(12.6, 2.36, -8.72), 1.55, 2.75, .55, L, 1.0); _fall(W, node, Vector3(15.1, -.29, 8.35), 3.1, 15.0, 1.1, L)
 
 static func _fall(W: Node3D, node: Node3D, p: Vector3, wide: float, deep: float, out: float, L: Dictionary, lands := 0.0, far := 0.0) -> void:
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var n := 12; var rows: Array = []
 	for i in n + 1: var k := float(i) / n; rows.append(Vector3(0, .02 - deep * pow(k, 1.7), out * (1.0 - pow(1.0 - k, 2.2))))
 	for i in n: for v: Array in [[i, 0], [i + 1, 0], [i + 1, 1], [i, 0], [i + 1, 1], [i, 1]]: var k: float = float(v[0]) / n; st.set_uv(Vector2(v[1], k)); st.set_normal(Vector3.BACK); st.add_vertex(rows[v[0]] + Vector3((v[1] - .5) * wide * (1.0 + k * .16), 0, .10 * sin(v[1] * PI)))
-	var f := ShaderMaterial.new(); f.shader = FALL; f.set_shader_parameter("haze", L.haze); f.set_shader_parameter("long_", deep); f.set_shader_parameter("wide", wide); f.set_shader_parameter("lands", lands); f.set_shader_parameter("far", far); var m := MeshInstance3D.new(); m.mesh = st.commit(); m.material_override = f; m.position = p; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; node.add_child(m); W.fluids.append(f)
+	var f := ShaderMaterial.new(); f.shader = FALL; f.set_shader_parameter("haze", L.haze); f.set_shader_parameter("long_", deep); f.set_shader_parameter("wide", wide); f.set_shader_parameter("lands", lands); f.set_shader_parameter("far", far); var m := MeshInstance3D.new(); m.mesh = st.commit(); m.material_override = f; m.position = p; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; node.add_child(m); W.flows.append(f)
 
 ## Old trees, all blown the same way, with red crowns. Some grow on ledges below the front edge: they frame the picture and never stand in the way.
 static func _trees(W: Node3D, node: Node3D, c: RefCounted, L: Dictionary, stone: Material) -> void:
@@ -122,11 +122,14 @@ static func _edges(W: Node3D, node: Node3D, c: RefCounted, L: Dictionary) -> voi
 	var m := ShaderMaterial.new(); m.shader = IVY; put(node, "ivy", m)
 
 ## The only cloth left: tied to the hilt, as long as the wind lets it be.
-static func _cloth(node: Node3D, L: Dictionary) -> void:
-	for q: Array in [[Vector3(-7.45, 6.25, -10.2), Vector3(5.6, 1.7, 1.2), .95, 0.0], [Vector3(-7.45, 6.1, -10.25), Vector3(3.9, .5, 1.9), .7, 1.0]]:
+static func _cloth(node: Node3D, _L: Dictionary) -> void: cloth(node, [[Vector3(-7.45, 6.25, -10.2), Vector3(5.6, 1.7, 1.2), .95], [Vector3(-7.45, 6.1, -10.25), Vector3(3.9, .5, 1.9), .7]])
+## Torn cloth in the wind: [where it is tied, where it reaches, how wide].
+static func cloth(node: Node3D, list: Array) -> void:
+	for q: Array in list:
 		var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var n := 26; var side := Vector3(-.25, 1, .1).normalized()
 		for i in n: for j in 3: for v: Array in [[i, j], [i + 1, j], [i + 1, j + 1], [i, j], [i + 1, j + 1], [i, j + 1]]: var k: float = float(v[0]) / n; var u: float = v[1] / 3.0; st.set_uv(Vector2(k, u)); st.set_normal(Vector3.BACK); st.add_vertex((q[1] as Vector3) * k + side * (u - .5) * float(q[2]) * (.35 + .65 * minf(k * 4.0, 1.0)))
-		var m := ShaderMaterial.new(); m.shader = CLOTH; var c := MeshInstance3D.new(); c.mesh = st.commit(); c.material_override = m; c.position = q[0]; node.add_child(c)
+		var m := ShaderMaterial.new(); m.shader = CLOTH; if (q as Array).size() > 3: m.set_shader_parameter("color", q[3]); m.set_shader_parameter("dark", (q[3] as Color).darkened(.62))
+		var c := MeshInstance3D.new(); c.mesh = st.commit(); c.material_override = m; c.position = q[0]; node.add_child(c)
 
 ## The sun comes in low through a second gate that you never see, only its shadow; and through the leaves. You see the beams, too.
 static func _light(W: Node3D, node: Node3D, L: Dictionary) -> void:
@@ -150,7 +153,7 @@ static func _light(W: Node3D, node: Node3D, L: Dictionary) -> void:
 	for q: Array in [[P.call(-1.3, 9.5), 2.0, .26], [P.call(1.2, 8.0), 1.7, .30], [P.call(.2, 12.0), 1.2, .24], [Vector2(5.4, -8.6), 1.5, .34], [Vector2(3.9, -9.2), .9, .28], [Vector2(-1.0, 6.6), 1.4, .16]]:
 		var bs := SurfaceTool.new(); bs.begin(Mesh.PRIMITIVE_TRIANGLES); var o := Vector3(q[0].x, 0, q[0].y); var x := up.cross(Vector3(0, .5, .866)).normalized() * float(q[1]); var top := o + up * 17.0
 		for v: Array in [[top - x * .7, 0, 0], [top + x * .7, 1, 0], [o + x, 1, 1], [top - x * .7, 0, 0], [o + x, 1, 1], [o - x, 0, 1]]: bs.set_uv(Vector2(v[1], v[2])); bs.add_vertex(v[0])
-		var m := ShaderMaterial.new(); m.shader = SHAFT; m.set_shader_parameter("much", q[2]); m.set_shader_parameter("seed", o.x); m.render_priority = 3; var b := MeshInstance3D.new(); b.mesh = bs.commit(); b.material_override = m; b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; node.add_child(b); W.fluids.append(m)
+		var m := ShaderMaterial.new(); m.shader = SHAFT; m.set_shader_parameter("much", q[2]); m.set_shader_parameter("seed", o.x); m.render_priority = 3; var b := MeshInstance3D.new(); b.mesh = bs.commit(); b.material_override = m; b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; node.add_child(b); W.flows.append(m)
 
 ## Behind and below: more of the same ruin, paler and bluer the farther it is. One tall rock was cut by the same sword.
 static func _far(W: Node3D, node: Node3D, L: Dictionary) -> void:

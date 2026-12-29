@@ -189,3 +189,18 @@ def glb(things, where):
     while len(blob) % 4: blob.append(0)
     j = json.dumps({"asset": {"version": "2.0", "generator": "sculpt.py"}, "scene": 0, "scenes": [{"nodes": list(range(len(nodes)))}], "nodes": nodes, "meshes": meshes, "accessors": acc, "bufferViews": views, "buffers": [{"byteLength": len(blob)}]}, separators=(",", ":")).encode(); j += b" " * (-len(j) % 4)
     with open(where, "wb") as f: f.write(struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(j) + 8 + len(blob)) + struct.pack("<II", len(j), 0x4E4F534A) + j + struct.pack("<II", len(blob), 0x004E4942) + bytes(blob))
+
+def make(things, name, keep, only=()):
+    """Sculpt these (or only those whose name begins like that; the rest is taken from the last time) and write models/<name>.glb. Something that grows on other things (Ivy) comes last and is given all of them."""
+    import os, pickle, time
+    os.makedirs(keep, exist_ok=True); out = []; t0 = time.time(); have = {}
+    for t in things:
+        p = f"{keep}/{t.name}.pkl"; mine = not only or any(t.name.startswith(o) for o in only)
+        if hasattr(t, "grow"):
+            if all(s[0] in have for s in t.starts): t.grow(have)
+            else: continue
+        elif mine: t.mesh(); pickle.dump((t.v, t.t, t.n, t.c, t.uv), open(p, "wb"))
+        elif os.path.exists(p): t.v, t.t, t.n, t.c, t.uv = pickle.load(open(p, "rb"))
+        else: continue
+        out.append(t); have[t.name] = t
+    where = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", name + ".glb"); glb(out, where); print(sum(len(t.t) for t in out), "faces,", round(time.time() - t0), "s,", os.path.getsize(where) // 1024, "KB")
