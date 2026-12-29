@@ -16,11 +16,12 @@ func fresh() -> void:
 	on = true; n = 0; last_look = -1; taught.clear(); clock = 0; cards_got = 0; A.deck.empty(false); A.guns = ["spark", "spark"]; A.styles = []; A.purse.new_run(); A.kills = 0; A.fight = 0; A.promise = ""; A.meter = A.T.v.twin_need * .5
 
 ## Which place comes next. A run can begin anywhere. All places come in a shuffled order before any comes back, and never the same twice in a row.
-var bag: Array = []
+var bag: Array = []; var first := -1   # the place the next run begins in. Once, then it is a surprise again
 func _look() -> int:
 	var all: Array = A.world.FIELDS
 	if fixed >= 0: var f: int = all[fixed % all.size()]; return f if f != last_look else all[(fixed + 1) % all.size()]
 	if bag.is_empty() or not on: bag = all.duplicate(); bag.shuffle(); if bag[-1] == last_look: bag.push_front(bag.pop_back())
+	if first >= 0 and not on: bag.erase(first); bag.push_back(first); first = -1
 	return bag.pop_back()
 
 ## Draw the next level and start building it. Never the same colours twice in a row.

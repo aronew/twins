@@ -4,7 +4,7 @@ extends Node3D
 const Craft := preload("res://craft.gd"); const Level := preload("res://level.gd"); const Village := preload("res://village.gd"); const Yard := preload("res://yard.gd"); const YARD := preload("res://yard.gdshader"); const LAND := preload("res://land.gdshader"); const GROUND := preload("res://ground.gdshader"); const GRASS := preload("res://grass.gdshader"); const CARPET := preload("res://carpet.gdshader"); const MIST := preload("res://mist.gdshader"); const DISTANT := preload("res://distant.gdshader"); var distant: Array = []   # [material, look]
 const FLUID := preload("res://fluid.gdshader")
 ## Colours read from the mockups. The last two have floors that somebody built (yard.gd): floor, joint and carved are theirs, and the first six colours are the grass beside them.
-const COURT := 3; const WHARF := 4; const BELL := 5; const Belfry := preload("res://belfry.gd"); const THRONE := 6; const Throne := preload("res://throne.gd"); const RELIC := 7; const Isle := preload("res://isle.gd")   # BELL: where Vesper waits. THRONE: where it ends. RELIC: the test island
+const COURT := 3; const WHARF := 4; const BELL := 5; const Belfry := preload("res://belfry.gd"); const THRONE := 6; const Throne := preload("res://throne.gd"); const RELIC := 7; const Isle := preload("res://isle.gd"); const Works := preload("res://works.gd")   # BELL: where Vesper waits. THRONE: where it ends. RELIC: the test island
 static func laid(l: int) -> bool: return l == COURT or l == WHARF   # a floor of slabs or planks
 const FIELDS := [0, 1, COURT, WHARF]   # the looks a level can have; 2 is home
 const LOOKS := [
@@ -14,8 +14,8 @@ const LOOKS := [
 		"lid": Color("bda28a"), "rock": Color("83678c"), "low": Color("453060"), "gem": Color("d9b8ff"), "fluid": Color("2fded0"), "haze": Color("c9aaf0"), "top": Color("eaa2c4"), "bottom": Color("a384e2"), "cloud": Color("fbd3e0"), "shade": Color("d3a0dd"), "sun": Color(1.0, .88, .76), "sun_k": .92, "sky": Color(.82, .68, 1.0), "sky_k": .38},
 	{"name": "Home", "base": Color("4b7a2a"), "lit": Color("6a942f"), "deep": Color("2f6030"), "soil": Color("66683a"), "blade": Color("74a03a"), "blade2": Color("35773a"), "leaf": Color("5f9f3a"), "leaf2": Color("d98aa8"), "bark": Color("5e4a52"), "plant": Color("d9cfe6"), "stone": Color("90838e"), "seam": Color("62536a"), "inlay": Color("d08d40"),
 		"lid": Color("a3959a"), "rock": Color("8a7d90"), "low": Color("484a70"), "gem": Color("c08cff"), "fluid": Color("5ccdf0"), "haze": Color("a9cdf7"), "top": Color("3f88e8"), "bottom": Color("cfe5fd"), "cloud": Color("ffffff"), "shade": Color("a8cbf8"), "sun": Color(1.0, .95, .84), "sun_k": .84, "sky": Color(.74, .80, 1.0), "sky_k": .44},
-	{"name": "Runestone Court", "base": Color("a83a34"), "lit": Color("cc5a3c"), "deep": Color("7a2440"), "soil": Color("7a4a4a"), "blade": Color("d4583c"), "blade2": Color("a02e44"), "leaf": Color("2f9f9a"), "leaf2": Color("4cae5e"), "bark": Color("4e3350"), "plant": Color("f0a24c"), "stone": Color("a79fbe"), "seam": Color("5c4e80"), "inlay": Color("d9ccff"),
-		"floor": Color("4b1d82"), "joint": Color("1c0850"), "carved": Color("a994ff"), "lid": Color("6c50c6"), "rock": Color("412aa8"), "low": Color("20105e"), "gem": Color("b9a4ff"), "fluid": Color("8f74ff"), "haze": Color("b8b2f2"), "top": Color("7fc2ea"), "bottom": Color("f4d8dc"), "cloud": Color("fff4ee"), "shade": Color("d6bfe8"), "sun": Color(1.0, .90, .86), "sun_k": .94, "sky": Color(.74, .66, 1.0), "sky_k": .40},
+	{"name": "Runestone Court", "base": Color("5c2450"), "lit": Color("96405f"), "deep": Color("3a1a46"), "soil": Color("7a4a4a"), "blade": Color("c4585c"), "blade2": Color("8a3060"), "leaf": Color("2f9f9a"), "leaf2": Color("4cae5e"), "bark": Color("4e3350"), "plant": Color("f0a090"), "stone": Color("a79fbe"), "seam": Color("5c4e80"), "inlay": Color("d9ccff"),
+		"floor": Color("33235f"), "joint": Color("140b34"), "carved": Color("a994ff"), "lid": Color("5f50b8"), "rock": Color("43349a"), "low": Color("1e1354"), "gem": Color("b9a4ff"), "fluid": Color("8f74ff"), "haze": Color("a48fe6"), "top": Color("7d74e2"), "bottom": Color("ffb9b4"), "cloud": Color("ffdcd8"), "shade": Color("bb93e2"), "sun": Color(1.0, .80, .60), "sun_k": 1.14, "sky": Color(.60, .56, 1.0), "sky_k": .46},
 	{"name": "Lantern Wharf", "base": Color("1f4a74"), "lit": Color("3a6f9c"), "deep": Color("1a2f62"), "soil": Color("7f90d8"), "blade": Color("4a86b4"), "blade2": Color("27567e"), "leaf": Color("4bb6e6"), "leaf2": Color("7a78f2"), "bark": Color("4a3242"), "plant": Color("c9d6ff"), "stone": Color("8c96dc"), "seam": Color("3c3a86"), "inlay": Color("b4c4ff"),
 		"floor": Color("3b2748"), "joint": Color("120a2a"), "carved": Color("8496ee"), "snow": Color("97aaf6"), "lid": Color("7f92ee"), "rock": Color("5148bc"), "low": Color("262072"), "gem": Color("8fd8ff"), "fluid": Color("7fc4ff"), "haze": Color("7f8cf6"), "top": Color("4a48d6"), "bottom": Color("8fa6fb"), "cloud": Color("b6c2ff"), "shade": Color("7880f0"), "sun": Color(.90, .84, 1.0), "sun_k": .86, "sky": Color(.58, .58, 1.0), "sky_k": .46},
 	{"name": "The Stormbell", "base": Color("4c5a3f"), "lit": Color("6f7d52"), "deep": Color("2e3a3c"), "soil": Color("5a4c5e"), "blade": Color("6b8a5c"), "blade2": Color("4a6c58"), "leaf": Color("5d8f56"), "leaf2": Color("8f6fc0"), "bark": Color("5a3f4a"), "plant": Color("e2607a"), "stone": Color("a08fae"), "seam": Color("1b2a3c"), "inlay": Color("8a6a58"),
@@ -87,8 +87,8 @@ func place(a: Dictionary, at: Vector2) -> void: a.at = at; a.node.position = Vec
 ## Stand here from now on: this is the ground, these are the edges, these are the things in the way.
 func enter(a: Dictionary) -> void:
 	here = a; look = a.look; dawn = false; if A.echo and A.echo.rig: for m: ShaderMaterial in A.echo.rig.mats.values(): m.set_shader_parameter("rim", Color(.70, .72, 1.0) if look >= COURT else A.echo.rig.rim)   # Echo is dark: on a dark floor they need a paler edge
-	var deep: bool = look == RELIC; A.sun.rotation_degrees = Isle.SUN if deep else Vector3(-44, -38, 0); A.sun2.visible = deep; if deep: A.sun2.rotation_degrees = Isle.SUN2; A.sun2.light_color = Isle.SUN2_C; A.sun2.light_energy = Isle.SUN2_K
-	A.cam.far = 330.0 if deep else 180.0; A.sky.position.z = -310.0 if deep else -160.0; fit_sky()   # you see much farther there
+	var deep: bool = look == RELIC; A.sun.rotation_degrees = sun_of(look); A.sun2.visible = TWO.has(look); if TWO.has(look): var q: Array = TWO[look]; A.sun2.rotation_degrees = q[1]; A.sun2.light_color = q[2]; A.sun2.light_energy = q[3]
+	A.cam.far = 330.0 if deep else 260.0 if look == COURT else 180.0; A.sky.position.z = -310.0 if deep else -240.0 if look == COURT else -160.0; fit_sky()   # you see much farther there
 	A.islands.clear(); A.outline.clear(); A.blocks.clear(); A.home = Vector3(a.at.x, 0, a.at.y)
 	A.boxes.clear()
 	for q: Array in a.lobes + a.isles.slice(1): A.outline.append([q[0] + a.at, q[1], q[2], q[3]])
@@ -96,7 +96,12 @@ func enter(a: Dictionary) -> void:
 	for b: Array in a.blocks: A.blocks.append([b[0] + A.home, b[1]])
 
 ## The painted sky always fills the picture, whatever the lens.
-func fit_sky() -> void: A.sky.scale = Vector3.ONE * (1.95 if look == RELIC else 1.0) / A.nearer()
+func fit_sky() -> void: A.sky.scale = Vector3.ONE * (1.95 if look == RELIC else 1.5 if look == COURT else 1.0) / A.nearer()
+
+## The places with two lights: where the low warm sun stands, and where the cool one comes from on the other side, its colour and its strength.
+const TWO := {RELIC: [Isle.SUN, Isle.SUN2, Isle.SUN2_C, Isle.SUN2_K], COURT: [Works.SUN, Works.SUN2, Works.SUN2_C, Works.SUN2_K]}
+static func sun_of(l: int) -> Vector3: return TWO[l][0] if TWO.has(l) else Vector3(-44, -38, 0)
+func second() -> float: return TWO[look][3] if TWO.has(look) else 0.0
 
 func only(a: Dictionary) -> void: for o in areas: if o != a: o.node.visible = false
 ## Two places to go next, never the one you are in, and never two that look alike.
@@ -129,7 +134,8 @@ func _begin(P: Dictionary, seed_: int) -> Dictionary:
 	if P.look == THRONE: todo = Throne.jobs(self, node, L, land[THRONE], pieces); return {"look": P.look, "isles": P.isles, "lobes": P.lobes, "polys": polys, "blocks": P.blocks, "node": node, "at": Vector2.ZERO, "todo": todo, "pieces": pieces}
 	if P.look == RELIC: return {"look": P.look, "isles": P.isles, "lobes": P.lobes, "polys": polys, "blocks": P.blocks, "node": node, "at": Vector2.ZERO, "todo": Isle.jobs(self, node, L, RELIC)}
 	for k in P.isles.size():
-		var q: Array = P.isles[k]; var poly: PackedVector2Array = polys[k]; todo.append(func() -> void: _top(node, poly, q[0], P.look, k == 0, P.get("court", Vector2.ZERO)); if k > 0 or P.look < COURT: _tufts(c, poly, q[0], grass, L, k == 0 and not P.has("home"), P.blocks, P.has("court"))); todo.append(func() -> void: _rock(c, poly, q[0], L, k == 0 or P.has("home"), 1.0, P.look if laid(P.look) and k == 0 else 0))
+		var q: Array = P.isles[k]; var poly: PackedVector2Array = polys[k]; todo.append(func() -> void: _top(node, poly, q[0], P.look, k == 0, P.get("court", Vector2.ZERO)); if k > 0 or P.look < COURT: _tufts(c, poly, q[0], grass, L, k == 0 and not P.has("home"), P.blocks, P.has("court"))); todo.append(func() -> void: _rock(c, poly, q[0], L, k == 0 or P.has("home"), 1.0, P.look if laid(P.look) and k == 0 or P.look == COURT else 0))
+	if P.look == COURT: todo.append_array(Works.jobs(self, c, node, P, L, polys[0], grass, seed_)); todo.append(_finish.bind(c, node, grass, P.look, polys)); return {"look": P.look, "isles": P.isles, "lobes": P.get("lobes", [P.isles[0]]), "polys": polys, "blocks": P.blocks, "node": node, "at": Vector2.ZERO, "todo": todo}
 	if laid(P.look): todo.append_array(_edge(c, polys[0], L, P.look, P.get("ways", [.785, 2.356, -.785, -2.356]), true))
 	if not P.has("home"): for b: Array in P.blocks: todo.append(_block.bind(c, b[0], b[1], L, P.look))
 	if not P.has("home"): for part in 5: todo.append(func() -> void: _under(c, polys[0], L, P.look, part))   # in small steps, so building never costs a frame
@@ -168,11 +174,11 @@ func hide_all() -> void: for a in areas + places + ([hub] if hub.size() else [])
 ## Eight stepping stones in the colours of a place, built once and used again and again.
 func _stock(l: int, i: int) -> void:
 	if stones.has([l, i]): return
-	var L: Dictionary = LOOKS[l]; var q: Array = Level.STONES[i]; var poly := shape(Vector2.ZERO, q[0], q[1], q[2]); var c := Craft.new(200 + l * 20 + i); var grass: Array = []; var n := Node3D.new(); _top(n, poly, Vector2.ZERO, l, false, Vector2.ZERO, true); _rock(c, poly, Vector2.ZERO, L, false, .62 if i < 5 else .85, l if l >= COURT else 0); if l < COURT: _tufts(c, poly, Vector2.ZERO, grass, L, false, [])
-	if laid(l): for job: Callable in _edge(c, poly, L, l, [], false): job.call()
-	if i >= 5 and l == COURT: Yard.cube(c, Vector3(-q[0] * .62, 0, -q[2] * .3 - q[1] * .55), .85, .3, L, 2); Yard.cube(c, Vector3(-q[0] * .62 + .8, 0, -q[2] * .3 - q[1] * .55 + .1), .5, -.2, L, 0, true)
-	elif i >= 5 and l == WHARF: Yard.lamp_post(c, Vector3(-q[0] * .62, 0, -q[2] * .3 - q[1] * .55), 1.9, L); Yard.barrel(c, Vector3(-q[0] * .62 + .8, 0, -q[2] * .3 - q[1] * .55), .9, L)
-	elif i >= 5: c.cluster(Vector3(-q[0] * .62, 0, -q[2] * .3 - q[1] * .55), .9, L.gem, 4)
+	var L: Dictionary = LOOKS[l]; var q: Array = Level.STONES[i]; var poly := shape(Vector2.ZERO, q[0], q[1], q[2]); var c := Craft.new(200 + l * 20 + i); var grass: Array = []; var n := Node3D.new(); _top(n, poly, Vector2.ZERO, l, false, Vector2.ZERO, true); _rock(c, poly, Vector2.ZERO, L, false, .62 if i < 5 else .85, l if l >= COURT else 0) if l != COURT else null; if l < COURT: _tufts(c, poly, Vector2.ZERO, grass, L, false, [])
+	if l == COURT: Works.stone(c, n, i, q, L)
+	elif laid(l): for job: Callable in _edge(c, poly, L, l, [], false): job.call()
+	if i >= 5 and l == WHARF: Yard.lamp_post(c, Vector3(-q[0] * .62, 0, -q[2] * .3 - q[1] * .55), 1.9, L); Yard.barrel(c, Vector3(-q[0] * .62 + .8, 0, -q[2] * .3 - q[1] * .55), .9, L)
+	elif i >= 5 and l != COURT: c.cluster(Vector3(-q[0] * .62, 0, -q[2] * .3 - q[1] * .55), .9, L.gem, 4)
 	_finish(c, n, grass, l, [poly]); stones[[l, i]] = n
 func stone(l: int, v: int) -> Node3D:
 	_stock(l, v); return stones[[l, v]].duplicate()
@@ -180,13 +186,8 @@ func stone(l: int, v: int) -> Node3D:
 ## The edge of a floor that somebody built, in small jobs.
 func _edge(c: RefCounted, poly: PackedVector2Array, L: Dictionary, l: int, ways: Array, main: bool) -> Array:
 	var out: Array = []
-	if l == COURT:
-		var rim: Array = []; for i in poly.size(): var a := poly[i]; var b := poly[(i + 1) % poly.size()]; var per := maxi(1, roundi(a.distance_to(b) / (1.55 if main else 1.1))); for k in per: rim.append(a.lerp(b, (k + .5) / per))
-		for i in range(0, rim.size(), 12): out.append(Yard.rim.bind(c, rim, Vector2.ZERO, L, main, i, i + 12))
-		out.append(Yard.frame.bind(c, poly, ways, main))
-	else:
-		for i in 3: out.append(Yard.boards.bind(c, poly, main, i, L))
-		if main: out.append(Yard.rail.bind(c, poly, ways, L)); out.append(Yard.grove.bind(c, poly, ways, L))
+	for i in 3: out.append(Yard.boards.bind(c, poly, main, i, L))
+	if main: out.append(Yard.rail.bind(c, poly, ways, L)); out.append(Yard.grove.bind(c, poly, ways, L))
 	return out
 
 ## built: a floor of slabs or planks, where the look has one. Otherwise it is a meadow.
@@ -199,7 +200,8 @@ func _top(node: Node3D, poly: PackedVector2Array, mid: Vector2, l: int, main: bo
 	for k in ["base", "lit", "deep", "soil", "stone", "seam", "inlay"]: m.set_shader_parameter(k, LOOKS[l][k])
 	m.set_shader_parameter("kind", 2 if court.x > 0 else 1 if l == 1 and main else 0); if court.x > 0: m.set_shader_parameter("court", court); m.set_shader_parameter("stone", Color("7d6c98")); m.set_shader_parameter("seam", Color("3a2b56")); m.set_shader_parameter("inlay", Color("f0ac4c"))
 	if l == BELL: m.set_shader_parameter("kind", 5); m.set_shader_parameter("stone", LOOKS[l].slate); m.set_shader_parameter("seam", LOOKS[l].seam); m.set_shader_parameter("inlay", LOOKS[l].inlay); m.set_shader_parameter("wet", Level.PUDDLES)
-	if built: m = ShaderMaterial.new(); m.shader = YARD; m.set_shader_parameter("kind", l); m.set_shader_parameter("stone", LOOKS[l].floor); m.set_shader_parameter("seam", LOOKS[l].joint); m.set_shader_parameter("inlay", LOOKS[l].carved); m.set_shader_parameter("turn", Yard.turn(poly, l)); m.set_shader_parameter("sign_", 1.0 if main else 0.0)
+	if built: m = ShaderMaterial.new(); m.shader = YARD; m.set_shader_parameter("kind", l); m.set_shader_parameter("stone", LOOKS[l].floor); m.set_shader_parameter("seam", LOOKS[l].joint); m.set_shader_parameter("inlay", LOOKS[l].carved); for k in ["base", "lit", "deep"]: m.set_shader_parameter(k, LOOKS[l][k])
+	if built: m.set_shader_parameter("turn", Yard.turn(poly, l)); m.set_shader_parameter("sign_", 1.0 if main else 0.0)
 	n.material_override = m; n.position = Vector3(mid.x, 0, mid.y); n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; node.add_child(n)
 	if court.x <= 0 and not built: _carpet(node, poly, mid, l, main)
 	if main: _shade(node, poly, l)
@@ -210,16 +212,19 @@ func _rock(c: RefCounted, poly: PackedVector2Array, mid: Vector2, L: Dictionary,
 	for i in poly.size(): var a := poly[i]; var b := poly[(i + 1) % poly.size()]; var per := maxi(1, roundi(a.distance_to(b) / (1.75 if main else 1.2))); for k in per: rim.append(a.lerp(b, float(k) / per))
 	var n := rim.size(); var size_ := (poly[0] - mid).length(); var levels := [[.004, 1.0], [-.16, 1.045], [-1.5, 1.05], [-4.2, .94], [-7.6, .70], [-11.0, .38], [-14.5, .06]] if main else [[.004, 1.0], [-.14, 1.07], [-1.2, 1.08], [-3.0, .92], [-5.4 * deep, .60], [-8.4 * deep, .08]]; var rows: Array = []
 	if yard == WHARF: levels = [[-1.25, .72], [-1.40, 1.10], [-2.5, 1.13], [-5.2, .98], [-8.6, .70], [-12.0, .36], [-15.0, .06]] if main else [[-.62, .5], [-.74, .92], [-1.6, .94], [-3.0, .80], [-5.0 * deep, .52], [-7.6 * deep, .08]]   # under a deck the rock is lower and wider, with snow on it
+	if yard == COURT: levels = [[.004, 1.0], [-.12, 1.008], [-.75, .985], [-1.0, .86], [-7.0, .60], [-11.0, .34], [-14.5, .06]] if main else [[.004, 1.0], [-.12, 1.01], [-.7, .98], [-.9, .78], [-5.0, .50], [-7.4, .08]]   # only the thickness of the floor: the cubes round it are the rock (works.gd)
 	for j in levels.size():
 		var row: Array = []
-		for i in n: var o: Vector2 = rim[i] - mid; var jag: float = 0.0 if j == 0 else c.r(-.045, .055) * (1.0 + j * .5) + (.05 if (i / 2) % 2 == 0 and j > 1 and j < 5 else 0.0); var q: Vector2 = mid + o * (levels[j][1] + jag) + o.normalized() * (c.r(.1, .5) if j == 1 else 0.0); row.append(Vector3(q.x, levels[j][0] + (0.0 if j == 0 else c.r(-.16, .16) * size_ * .05 * j), q.y))
+		for i in n: var o: Vector2 = rim[i] - mid; var jag: float = 0.0 if j == 0 or yard == COURT and j < 4 else c.r(-.045, .055) * (1.0 + j * .5) + (.05 if (i / 2) % 2 == 0 and j > 1 and j < 5 else 0.0); var q: Vector2 = mid + o * (levels[j][1] + jag) + o.normalized() * (c.r(.1, .5) if j == 1 and yard != COURT else 0.0); row.append(Vector3(q.x, levels[j][0] + (0.0 if j == 0 else c.r(-.16, .16) * size_ * .05 * j), q.y))
 		rows.append(row)
 	for j in levels.size() - 1:
 		for i in n:
 			var k := (i + 1) % n; var a: Vector3 = rows[j][i]; var out := Vector3(a.x - mid.x, 0, a.z - mid.y).normalized(); var col: Color = L.lid if j == 0 else (L.rock as Color).lerp(L.low, clampf((j - 1) * .24, 0, 1)); out += Vector3.UP * (3.0 if j == 0 else 0.0)
+			if yard == COURT and j == 0: col = (L.floor as Color).lightened(.10)
 			if j > 0: col = col.lightened(.12) if (i / 2) % 2 == 0 else col.darkened(.10)
 			c.tri(a, rows[j][k], rows[j + 1][i], c.tone(col, .08), out, 0.0, Vector3.ONE); c.tri(rows[j][k], rows[j + 1][k], rows[j + 1][i], c.tone(col, .08), out, 0.0, Vector3.ONE)
-	if yard == COURT or yard == WHARF and not main: return   # cubes stand there instead, or nothing
+	if yard == COURT: return
+	if yard == WHARF and not main: return
 	# the columns. Low in front, so they never hide anyone; taller at the back
 	var step := 1 if main else 2
 	for i in range(0, n, step):
@@ -247,7 +252,7 @@ func _tufts(c: RefCounted, poly: PackedVector2Array, mid: Vector2, out: Array, L
 
 ## The shadow of big trees, and in the ruins of a great broken wheel. Drawn flat, high up toward the sun, so what falls on the floor has exactly the shape laid out here. It comes in from two sides and leaves most of the middle in the light.
 func _shade(node: Node3D, poly: PackedVector2Array, l: int) -> void:
-	var g := RandomNumberGenerator.new(); g.seed = hash(poly.size()) + int(absf(poly[0].x) * 977.0) + int(absf(poly[0].y) * 131.0); var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var up: Vector3 = A.sun.basis.z; var tall := 11.0; var off := Vector3(up.x, up.y, up.z) * (tall / up.y); var n := [0]
+	var g := RandomNumberGenerator.new(); g.seed = hash(poly.size()) + int(absf(poly[0].x) * 977.0) + int(absf(poly[0].y) * 131.0); var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var up: Vector3 = Basis.from_euler(sun_of(l) * PI / 180.0).z; var tall := 11.0; var off := Vector3(up.x, up.y, up.z) * (tall / up.y); var n := [0]
 	var patch := func(p: Vector2, r: float, sway: float) -> void:
 		var k := 8 + g.randi() % 4; var pts: Array = []; var turn_ := g.randf() * TAU; var long := g.randf_range(.72, 1.0); for i in k * 2: pts.append(p + (Vector2.from_angle(TAU * i / (k * 2.0) + g.randf_range(-.13, .13)) * r * (g.randf_range(.88, 1.10) if i % 2 == 0 else g.randf_range(.76, .94)) * Vector2(1, long)).rotated(turn_))
 		for i in pts.size(): for v: Vector2 in [p, pts[i], pts[(i + 1) % pts.size()]]: st.set_uv(Vector2(sway, p.x)); st.add_vertex(Vector3(v.x, 0, v.y))
@@ -257,9 +262,14 @@ func _shade(node: Node3D, poly: PackedVector2Array, l: int) -> void:
 	var first := g.randf_range(2.2, 3.6)
 	for t in 3:
 		var a: float = first + [0.0, 2.3, 4.0][t] + g.randf_range(-.3, .3); var R := Level.reach(poly, a); var d := Vector2.from_angle(a); var root := d * (R + 2.5); var top := d * R * ([.62, .74, .80][t] as float); var side := d.orthogonal()
-		if l == COURT:   # heaps of cubes, some of them in the air
-			var lean := PI * .25 + g.randf_range(-.12, .12); var u := Vector2.from_angle(lean); var c0 := d * R * ([.86, .74, .80][t] as float)
-			for i in [6, 4, 5][t]: var s := g.randf_range(.8, 1.9) * (1.0 if i else 1.4); var e := c0 + (side * g.randf_range(-.42, .42) + d * g.randf_range(-.26, .20)) * R * (1.0 if i else 0.0); bar.call(e - u * s, e + u * s, s * .72, s * .72)
+		if l == COURT and t == 0:   # one great gear, somewhere above, that you never see
+			var c := d * R * .74; var rad := R * .56; var turn := g.randf() * TAU
+			for i in 36: var p := Vector2.from_angle(turn + TAU * i / 36.0); var q := Vector2.from_angle(turn + TAU * (i + 1) / 36.0); bar.call(c + p * rad, c + q * rad, rad * .13, rad * .13)
+			for i in 14: if not i in [4, 5]: var p := Vector2.from_angle(turn + TAU * i / 14.0); bar.call(c + p * rad * 1.08, c + p * rad * 1.30, rad * .115, rad * .075)
+			for i in 6: if i != 1: var p := Vector2.from_angle(turn + TAU * i / 6.0); bar.call(c + p * rad * .2, c + p * rad * .92, rad * .10, rad * .07)
+			patch.call(c, rad * .27, 0.0); continue
+		if l == COURT and t == 1:   # blocks in the air
+			var u := Vector2.from_angle(PI * .25 + g.randf_range(-.12, .12)); for i in 4: var s := g.randf_range(.6, 1.5); var e := d * R * .80 + (side * g.randf_range(-.42, .42) + d * g.randf_range(-.26, .20)) * R; bar.call(e - u * s, e + u * s, s * .72, s * .72)
 			continue
 		if l == WHARF and t < 2:   # pines, and a rope of flags
 			for i in 2:
@@ -333,8 +343,7 @@ func _grass(node: Node3D, list: Array) -> void:
 	var n := MultiMeshInstance3D.new(); n.multimesh = mm; n.material_override = blades[0]; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; node.add_child(n)
 
 func _block(c: RefCounted, p: Vector3, rad: float, L: Dictionary, l: int) -> void:
-	if l == COURT: Yard.court_block(c, p, rad, L)
-	elif l == WHARF: Yard.wharf_block(c, p, rad, L)
+	if l == WHARF: Yard.wharf_block(c, p, rad, L)
 	elif l == 0:
 		if rad > .8: _crate(c, p + Vector3(-.12, .62, 0), 1.24, c.r(.2, .7)); c.cluster(p + Vector3(.75, 0, .42), .8, L.gem, 4); c.column(p + Vector3(-.5, 0, .62), .42, .30, -.3, 6, .9, L.lid, L.rock, L.low)
 		else: c.column(p, .66, .85, -.3, 7, 1.05, L.lid, L.rock, L.low); c.cluster(p + Vector3(.1, .7, .1), .85, L.gem, 5)
@@ -351,7 +360,7 @@ func _crate(c: RefCounted, p: Vector3, s: float, turn: float) -> void:
 
 ## A ledge outside the edge, standing on its own columns. Gives the place on top of it.
 func _ledge(c: RefCounted, main: PackedVector2Array, a: float, out: float, rad: float, top: float, L: Dictionary) -> Vector3:
-	var p := Vector2.from_angle(a) * (Level.reach(main, a) + out + (.7 if L.has("floor") else 0.0)); if L.lid == LOOKS[COURT].lid: Yard.pier(c, Vector3(p.x, top, p.y), rad, top, L); return Vector3(p.x, top, p.y)
+	var p := Vector2.from_angle(a) * (Level.reach(main, a) + out + (.7 if L.has("floor") else 0.0))
 	c.column(Vector3(p.x, 0, p.y), rad, top, -7.5, 9, .45, L.snow if L.has("snow") else L.lid.lerp(L.base, .55), L.rock, L.low, .10)
 	for i in 7: var b: float = TAU * i / 7.0 + c.r(-.2, .2); c.column(Vector3(p.x + cos(b) * rad * .92, 0, p.y + sin(b) * rad * .92), c.r(.5, .95), top + (c.r(.0, .5) if sin(b) < .2 else c.r(-.6, -.1)), c.r(-5, -3), 6, .7, L.lid, L.rock, L.low)
 	return Vector3(p.x, top, p.y)
@@ -389,7 +398,6 @@ func _under(c: RefCounted, main: PackedVector2Array, L: Dictionary, l: int, part
 		c.column(p * Vector3(1, 0, 1), rad, top, -17.0, 8, .55, L.snow if l == WHARF else L.lid.lerp(L.blade, .6), L.rock, L.low, .12); for k in 3: var b: float = c.r(0, TAU); c.column(Vector3(p.x + cos(b) * rad, 0, p.z + sin(b) * rad), rad * c.r(.35, .55), top - c.r(.3, 2.2), -15.0, 6, .6, L.lid, L.rock, L.low)
 		if l == WHARF:
 			c.rough = true; Yard.pines(c, p, c.r(3.4, 4.4), L, 3 if i % 4 != 3 else 1); c.rough = false; if i % 4 == 3: Yard.lantern(c, p + Vector3(1.0, 1.1, .8), 1.1, 0.0); c.pipe([p + Vector3(1.0, -.2, .8), p + Vector3(1.0, .85, .8)], [.09, .07], Yard.WOOD2, 5)
-		elif i % 4 == 3 and l == COURT: Yard.wall(c, p, 1.6, L, 1)
 		elif i % 4 == 3 and l == BELL: Belfry.gems(c, p, 2.2)
 		elif i % 4 == 3 and l == 1: _pillar(c, p, c.r(1.6, 2.8), L); c.leaves(p + Vector3(.8, .3, .6), .8, .7, L.leaf)
 		elif i % 4 == 3: c.cluster(p, 2.2, L.gem, 5); c.leaves(p + Vector3(1.0, .3, .5), .8, .7, L.leaf)
@@ -501,9 +509,17 @@ func _fall(node: Node3D, p: Vector3, wide: float, l: int) -> void:
 ## [things, how high their tops are, how far they repeat, how pale]
 func _far(l: int) -> void:
 	var L: Dictionary = LOOKS[l]
+	if l == COURT:   # more of the machine
+		for depth in 3:
+			var wide: float = [96.0, 130.0, 190.0][depth]; var g := RandomNumberGenerator.new(); g.seed = 23 + depth; var n: int = [7, 8, 7][depth]
+			for i in n: var x := fmod(i * .618034 + .13 * depth, 1.0) * wide; var z := (i + g.randf_range(-.25, .25)) / n * wide; var node := Works.far(depth, i + depth, L); node.rotation.y = g.randf_range(-.6, .6); node.scale = Vector3.ONE * ([.95, 2.1, 4.0][depth] as float) * g.randf_range(.85, 1.15); add_child(node); far_.append([node, Vector3(x, [-15.0, -27.0, -46.0][depth] + g.randf_range(-2.0, 2.0) * (depth + 1), z), l, wide, [22.0, 44.0, 78.0][depth]])
+		for q: Array in [[-13.0, .40, 24.0], [-26.0, .55, 46.0]]:
+			var mist := MeshInstance3D.new(); var z := QuadMesh.new(); z.size = Vector2(260, 170); z.orientation = PlaneMesh.FACE_Y; mist.mesh = z; var mm := ShaderMaterial.new(); mm.shader = MIST; mm.set_shader_parameter("tint", (L.haze as Color).lerp(L.cloud, .45)); mm.set_shader_parameter("much", q[1]); mm.render_priority = -20 if q[0] > -20 else -21; mist.material_override = mm; mist.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mist); far_.append([mist, Vector3(0, q[0], 0), l, 0.0, q[2]])
+		for depth in 3: distant.append([Works.skin("far%d" % depth, L), l])
+		return
 	var set_: Array = []; for i in 4: set_.append(_cliff(Craft.new(90 + i + l * 10), L, l, i, 1.0))
 	for depth in 3:
-		var m := ShaderMaterial.new(); m.shader = DISTANT; distant.append([m, l]); m.set_shader_parameter("sun_way", A.sun.basis.z); m.set_shader_parameter("haze", (L.haze as Color).lerp(L.bottom, .25 * depth)); m.set_shader_parameter("foot", [30.0, 46.0, 74.0][depth]); m.set_shader_parameter("far", [.26, .50, .70][depth])
+		var m := ShaderMaterial.new(); m.shader = DISTANT; distant.append([m, l]); m.set_shader_parameter("sun_way", Basis.from_euler(sun_of(l) * PI / 180.0).z); m.set_shader_parameter("haze", (L.haze as Color).lerp(L.bottom, .25 * depth)); m.set_shader_parameter("foot", [30.0, 46.0, 74.0][depth]); m.set_shader_parameter("far", [.26, .50, .70][depth])
 		var n := ([9, 9, 8] if l != THRONE else [6, 6, 5])[depth] as int; var small := .52 if l == THRONE else 1.0; var wide: float = [78.0, 104.0, 150.0][depth]; var g := RandomNumberGenerator.new(); g.seed = 7 + l * 3 + depth
 		for i in n:   # spread evenly, then nudged, so there is never a heap in one place and nothing in another
 			var x := fmod(i * .618034 + .13 * depth, 1.0) * wide; var z := (i + g.randf_range(-.25, .25)) / n * wide; var node := MeshInstance3D.new(); node.mesh = set_[i % 4]; node.material_override = m; node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; node.rotation.y = g.randf_range(-.7, .7); node.scale = Vector3.ONE * ([1.0, 1.9, 3.4][depth] as float) * g.randf_range(.88, 1.12) * small; add_child(node)
@@ -518,8 +534,7 @@ func _cliff(c: RefCounted, L: Dictionary, l: int, i: int, s: float) -> ArrayMesh
 	var top: Color = L.snow if l == WHARF else (L.lid as Color).lerp(L.blade, .72); c.rough = true
 	for k in 6:
 		var a: float = TAU * k / 6.0 + c.r(-.3, .3); var d: float = c.r(1.2, 3.2) * s if k else 0.0
-		if l == COURT: var u: float = c.r(2.2, 3.8) * s; var up: float = c.r(-3.6, -.6) * s if k else 0.0; var p := Vector3(cos(a) * d, up, sin(a) * d); c.slab(p - Vector3(0, 15.0 * s, 0), Vector3(u, 30.0 * s, u), Basis(Vector3.UP, c.r(-.2, .2)), c.tone(L.rock, .1), .004, .02); c.slab(p, Vector3(u * .92, .12 * s, u * .92), Basis(), top if k % 3 == 0 else L.lid, .0, .3)
-		else: c.column(Vector3(cos(a) * d, 0, sin(a) * d), c.r(1.5, 2.6) * s, c.r(-3.6, -.6) * s if k else 0.0, -30.0 * s, 7, .75, top, L.rock, L.low, .14)
+		c.column(Vector3(cos(a) * d, 0, sin(a) * d), c.r(1.5, 2.6) * s, c.r(-3.6, -.6) * s if k else 0.0, -30.0 * s, 7, .75, top, L.rock, L.low, .14)
 	if l == WHARF:
 		match i:
 			0: Yard.pines(c, Vector3.ZERO, 5.4 * s, L, 4)
@@ -527,10 +542,6 @@ func _cliff(c: RefCounted, L: Dictionary, l: int, i: int, s: float) -> ArrayMesh
 			2: Yard.pines(c, Vector3(-.6, 0, 0) * s, 4.6 * s, L, 3); Yard.pines(c, Vector3(1.8, -1.0, .8) * s, 3.2 * s, L, 2)
 			_: Yard.stall(c, Vector3(0, .1, .4), L); Yard.pines(c, Vector3(-1.8, -.2, -1.2) * s, 4.0 * s, L, 2)
 		return c.done()
-	if l == COURT and i % 2:
-		if i == 1: Yard.wall(c, Vector3.ZERO, 2.6 * s, L)
-		else: Yard.gate(c, Vector3.ZERO, 5.4 * s, L)
-		c.leaves(Vector3(1.9, .1, 1.3) * s, 1.1 * s, .7, L.leaf2); return c.done()
 	match i:
 		0: c.tree(Vector3.ZERO, 5.0 * s, L.bark, L.leaf); c.tree(Vector3(2.0, -1.5, .8) * s, 3.4 * s, L.bark, L.leaf2)
 		1:
@@ -557,6 +568,7 @@ func breathe(dt: float) -> void:
 	for key: String in ["top", "bottom", "cloud", "shade", "sun", "sky"]: tint[key] = (tint[key] as Color).lerp(L[key], k)
 	for key: String in ["sun_k", "sky_k"]: tint[key] = lerpf(tint[key], L[key], k)
 	var s := A.sky.material_override as ShaderMaterial; s.set_shader_parameter("top", tint.top); s.set_shader_parameter("low", tint.bottom); s.set_shader_parameter("cloud", tint.cloud); s.set_shader_parameter("shade", tint.shade); storm = lerpf(storm, 1.0 if look == 2 and not A.roost.won or look != THRONE and is_instance_valid(A.boss) and not A.boss.idle and not A.boss.kind in ["bramble", "kasa", "tatsu"] else 0.0, k); s.set_shader_parameter("swirl", storm); maw = lerpf(maw, 1.0 if look == THRONE and not dawn else 0.0, k * (.5 if dawn else 1.0)); s.set_shader_parameter("maw", maw); morning = lerpf(morning, 1.0 if look == THRONE and dawn else 0.0, k * (.6 if dawn else 1.0)); s.set_shader_parameter("sunup", morning); A.sun.light_color = tint.sun; A.env.ambient_light_color = tint.sky; var c: Vector3 = A.focus
+	if look == COURT: Works.breathe(c)
 	for q: Array in distant: if q[1] == look: q[0].set_shader_parameter("sun", tint.sun); q[0].set_shader_parameter("sky", tint.sky); q[0].set_shader_parameter("much", Vector2(A.sun.light_energy, A.env.ambient_light_energy))
 	for q: Array in far_:
 		q[0].visible = q[2] == look and not (thin and q[3] == 0); if not q[0].visible: continue

@@ -43,7 +43,7 @@ func _ready() -> void:
 	var t0 := Time.get_ticks_msec()
 	# parts can run side by side: -- moves, -- moves _air_and_slams _shared, or -- play dance
 	var a := OS.get_cmdline_user_args()
-	if a.is_empty() or a[0] == "moves": for part: String in a.slice(1) if a.size() > 1 else ["_moving", "_volt", "_tide", "_bloom", "_burst", "_swift", "_twin", "_fused", "_guns", "_armory", "_hands", "_hands2", "_finds", "_blade", "_combos", "_flow", "_air_and_slams", "_styles", "_echo", "_nova", "_shared", "_foes", "_cards", "_rides", "_levels", "_stones", "_purse", "_home", "_run", "_music", "_sound", "_guards", "_bramble", "_kasa", "_tatsu", "_flask", "_slow", "_fields", "_isle", "_quick", "_hero", "_nofall", "_room", "_flights", "_pop", "_mole", "_reed", "_bell", "_kite", "_five", "_jelly", "_hound", "_fist", "_prism", "_late", "_who", "_tempest", "_enraged", "_vesper", "_mines", "_storm", "_king", "_crown", "_apart"]: await call(part)
+	if a.is_empty() or a[0] == "moves": for part: String in a.slice(1) if a.size() > 1 else ["_moving", "_volt", "_tide", "_bloom", "_burst", "_swift", "_twin", "_fused", "_guns", "_armory", "_hands", "_hands2", "_finds", "_blade", "_combos", "_flow", "_air_and_slams", "_styles", "_echo", "_nova", "_shared", "_foes", "_cards", "_rides", "_levels", "_stones", "_purse", "_home", "_run", "_music", "_sound", "_guards", "_bramble", "_kasa", "_tatsu", "_flask", "_slow", "_fields", "_court", "_isle", "_quick", "_hero", "_nofall", "_room", "_flights", "_pop", "_mole", "_reed", "_bell", "_kite", "_five", "_jelly", "_hound", "_fist", "_prism", "_late", "_who", "_tempest", "_enraged", "_vesper", "_mines", "_storm", "_king", "_crown", "_apart"]: await call(part)
 	if a.is_empty() or a[0] == "play": await _soak([a[1]] if a.size() > 1 else ["cross", "dance", "bounce", "thread", "encore", "tag"])
 	if a.is_empty() or a[0] == "journey": await _journey(int(a[1]) if a.size() > 1 else 1)
 	OS.remove_logger(errors); check("no script errors", errors.n == 0, "%d, first: %s" % [errors.n, errors.first])
@@ -653,6 +653,7 @@ func _fields() -> void:
 	print("Places"); run_(); var W = A.world; var all: Array = W.FIELDS; var met: Array = []; A.run_.fixed = -1; A.run_.bag.clear(); A.run_.last_look = -1
 	A.run_.on = false; var first: int = A.run_._look(); A.run_.fresh(); check("the levels after the first are the other places", not first in A.run_.bag and A.run_.bag.size() == all.size() - 1, A.run_.bag); var firsts := {}; for i in 60: A.run_.on = false; firsts[A.run_._look()] = true
 	A.run_.on = true; check("  and a run can begin in any of them", firsts.size() == all.size(), firsts.keys()); A.run_.bag.clear(); A.run_.last_look = -1
+	A.run_.on = false; A.run_.first = W.COURT; A.run_.bag.clear(); var led: Array = [A.run_._look(), A.run_.first, A.run_.bag.has(W.COURT), A.run_.bag.size()]; check("the first run after opening the game begins in the newest place, just once", led == [W.COURT, -1, false, all.size() - 1], led); A.run_.on = true; A.run_.bag.clear(); A.run_.last_look = -1
 	for i in 40: var l: int = A.run_._look(); met.append(l); A.run_.last_look = l
 	var twice := 0; var whole := true
 	for i in 39: twice += 1 if met[i] == met[i + 1] else 0
@@ -676,6 +677,39 @@ func _fields() -> void:
 		check("  snow or rising light only where it belongs", W.drift_.visible == (l >= W.COURT))
 	A.simple = true; for i in 300: W.breathe(.016)
 	check("a slow machine leaves the snow out", not W.drift_.visible); A.simple = false; W.thin = false
+
+## Runestone Court is put together anew every time, so what must always hold is checked over many islands.
+func _court() -> void:
+	print("Runestone Court"); run_(); var W = A.world; var Works = W.Works; var some := {}; var nodes := 0; var tall := 0.0; var across := []; var inside := []; var loose := 0.0; var bare := 0; var great := {}; var none := 0; var slow := 0.0
+	for sd: int in [41, 42, 46, 50, 77, 90, 123, 7, 1001, 555]:
+		var P: Dictionary = W.Level.make(sd, [1, 2, 4][sd % 3], W.COURT); W.begin(P)
+		while W.jobs.size(): var t0 := Time.get_ticks_usec(); W.jobs.pop_front().call(); slow = maxf(slow, (Time.get_ticks_usec() - t0) * .001)
+		for q: Dictionary in P.nodes:
+			nodes += 1; var main: PackedVector2Array = q.area.polys[0]; var ways: Array = q.plan.ways; var isles: Array = q.plan.isles.slice(1); var blocks: Array = q.plan.blocks; var seen := {}; var held := {}; var big := ""
+			var heaps: Dictionary = q.area.node.get_meta("heaps")
+			for made: String in heaps: for name_: String in heaps[made]:
+				if name_ in Works.GREAT: big = name_
+				if not some.has(name_): some[name_] = _few(Works.part(name_))
+				for X: Transform3D in heaps[made][name_]:
+					for u: Vector3 in some[name_]:
+						var v := X * u; if v.y < .3: continue
+						var f := Vector2(v.x, v.z); var a := f.angle(); var far: float = W.Level.reach(main, a)
+						if made != "air" and a > .5 and a < 2.6 and f.length() > far + .1 and f.length() < far + 1.2 and not isles.any(func(o: Array) -> bool: return f.distance_to(o[0]) < o[1] + 2.0): tall = maxf(tall, v.y)
+						if v.y > 4.5: continue
+						for w: float in ways: var d := Vector2.from_angle(w); var l := f.dot(d) - float(W.Level.reach(main, w)); if l > -1.0 and l < 12.0 and absf(f.dot(d.orthogonal())) < 1.7: across.append([sd, q.i, name_])
+						var by := -1; for k in blocks.size(): if f.distance_to(Vector2(blocks[k][0].x, blocks[k][0].z)) < 2.2: by = k
+						if by >= 0 and made == "stone": held[by] = true; if v.y > .5 and name_.begins_with("block") and W.Level.inside(main, f, .8): loose = maxf(loose, f.distance_to(Vector2(blocks[by][0].x, blocks[by][0].z)) - float(blocks[by][1]))
+						elif by < 0 and v.y > .9 and v.y < 3.0 and W.Level.inside(main, f, .7): inside.append([sd, q.i, name_])
+			bare += blocks.size() - held.size(); great[big] = great.get(big, 0) + 1; none += 1 if big == "" else 0
+			if q.kind == "gate": seen[big] = true; if big != "door": great["gate without a door"] = great.get("gate without a door", 0) + 1
+	check("all %d islands have something great behind the fight" % nodes, none == 0, great); check("  not always the same", great.size() >= 4, great); check("  and the door stands at the end", not great.has("gate without a door"), great)
+	check("nothing in front hides anyone", tall < 1.0, snappedf(tall, .01)); check("nothing stands across a way", across.is_empty(), across.slice(0, 4)); check("no wall stands on the floor, where you would run through it", inside.is_empty(), inside.slice(0, 4))
+	check("everything you bump into is there to see", bare == 0, bare); check("  and as wide as it looks", loose < .5, snappedf(loose, .01)); check("no single step of building holds up the game", slow < 45, slow)
+	W.enter(W.places[0]); check("it has its own light and sees far", A.cam.far == 260, A.cam.far); A.practice(); check("  and the old light is back elsewhere", A.cam.far == 180 or A.world.look == W.COURT, A.cam.far)
+func _few(mesh: Mesh) -> PackedVector3Array:
+	var all: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]; var few := PackedVector3Array(); var by := maxi(1, all.size() / 260)
+	for i in range(0, all.size(), by): few.append(all[i])
+	return few
 
 ## Nobody falls out of the world any more, whatever they do.
 func _nofall() -> void:

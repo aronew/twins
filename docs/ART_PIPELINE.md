@@ -114,12 +114,12 @@ A level is in one of four places. You see all four before one comes back.
 | | Amber Meadow | Crimson Ruins | Runestone Court | Lantern Wharf |
 |---|---|---|---|---|
 | From | your yellow-green mockup | your crimson mockup | your third Windblown screenshot | your second Windblown screenshot |
-| Floor | `#77721f` grass | `#5c1e2a` grass, broken paving | `#4b1d82` smooth stone with a carved gear | `#3b2748` planks with snow on them |
-| Opposite | `#6a4a83` violet rock | `#83678c` mauve rock | `#a83a34` coral grass, rusted frame | `#4bb6e6` icy pines |
+| Floor | `#77721f` grass | `#5c1e2a` grass, broken paving | `#33235f` big worn slabs with a faint carved gear | `#3b2748` planks with snow on them |
+| Opposite | `#6a4a83` violet rock | `#83678c` mauve rock | `#c4585c` coral grass and moss, copper gears, teal trees | `#4bb6e6` icy pines |
 | Light | amber crystals and tanks | pale crystals | carvings that glow violet | warm lanterns, each with its own pool of light |
-| Shadow on the floor | branches | branches and a broken wheel | cubes hanging in the air | pines and a string of flags |
+| Shadow on the floor | branches | branches and a broken wheel | a great gear, and cubes hanging in the air | pines and a string of flags |
 | In the air | | | small lights that rise | snow |
-| Sky | blue | pink | pale blue and cream | deep violet blue |
+| Sky | blue | pink | violet blue going down to rose | deep violet blue |
 
 Rules the last two follow:
 
@@ -171,6 +171,51 @@ The floor matches. Behind it, bigger and simpler shapes and the wider lens close
 So a new gate or statue costs a few lines and half a minute, and all of it stays in one style. **This picture can be replaced by a better one**, painted by you or by a generator, and every stone in the game changes with it.
 
 **What it costs to draw:** 760,000 triangles and about 310 draw calls, inside the budget in [section 7](#7-technical-setup). It is about twice as heavy as Crimson Ruins on a machine without a graphics card. Nobody has measured it on a real one yet.
+
+### Runestone Court, rebuilt
+
+The first of the four places brought up to the test island's quality. It is a sample: the other three follow once we know what you think of this one. Fights, enemies, controls and the routes that change every time stay as they were.
+
+![Runestone Court, from the game](images/runestone_court.jpg)
+
+[Watch a walk and three fights in it](images/runestone_court_clip.mp4), with sound. A bot plays.
+
+**What it tells without a word.** One huge machine held the islands in place, and then it broke:
+
+| Where | What you see | What happened |
+|---|---|---|
+| Where you land | A wall with two copper gears that stand still | The heart of the machine has stopped |
+| Behind a fight | A broken wall with a giant gear stuck in it | The gear tore loose and rolled right through |
+| Behind a fight | Arches with water on top, and gears that still turn | A mill keeps working, for nobody |
+| Behind a fight | A tower whose upper half hangs in the air, block over block | The storm is taking it apart. Everything rises up and to the right, towards Aurelion |
+| The last island | A great door with steps, not quite shut, light in the gap | The builders left through it. Its two halves carry the sign for two who belong together |
+
+**How a level is put together.** The computer still draws a new level every time. For each island it picks one great thing for behind the fight, then walls and trees beside it, low stones in front, and a waterfall. Checks measure on 65 islands that nothing stands across a way, that nothing in front hides anyone, that every island has its great thing, and that everything you can bump into is as wide as it looks.
+
+**What makes it look like the test island:**
+
+- **43 sculpted pieces** from one script ([`models/make/works.py`](../prototypes/arena/models/make/works.py)): cut cubes, each a little askew, with chipped corners, plus gears, walls, the door, cliffs and stepping stones. No bought models and no generator.
+- **A calm, dark floor.** The bright violet is gone. Hero, enemies and bullets are the brightest things on it.
+- **Two lights:** low warm sun from the left, blue light from behind on the right.
+- **Eight glowing signs** on the stones, always the same few, so they read as writing.
+- **Three depths of ruins** behind and below, each paler than the one in front, with mist between.
+- **The camera sits a little lower**, and moves back when nobody is left to fight, so you see where you are.
+
+**Measured** the same way as the test island, on the four pictures above:
+
+| | Floor: light | Floor: colour | Behind it: light | Behind it: busyness |
+|---|---|---|---|---|
+| Your Windblown arch picture | 19 | 73 | 62 | 2.2 |
+| The test island | 18 | 70 | 51 | 3.8 |
+| Runestone Court | 16 to 17 | 81 to 82 | 44 to 54 | 2.6 to 3.4 |
+
+The floor is about as dark as Windblown's. What stands behind the fight is as bright as on the test island and calmer, so the eye stays on the fight. The floor's colour is a little stronger than Windblown's, because the purple is what makes this place itself.
+
+**What it costs.** Without a graphics card, a picture takes 1.4 times as long as in the Crimson Ruins, and three quarters of the test island's time (about 165 draws and 243,000 triangles on the practice island). Building a level got quicker: under a quarter of a second in all, spread over many pictures. A real graphics card still has to confirm that it runs smoothly.
+
+**What did not change.** The other three places, the test island, home and the three boss arenas were compared with the version before, pixel by pixel. There is no difference.
+
+**Seeing it.** The first run after opening the game begins here. After that, the places come in a shuffled order again.
 
 ---
 

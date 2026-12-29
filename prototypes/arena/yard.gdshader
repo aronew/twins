@@ -23,15 +23,18 @@ void fragment() {
 	if (kind == 3) {
 		// wide soft clouds of colour, brush strokes across them, and slabs so large that you mostly see their seams
 		float n = noise(p * vec2(0.17, 0.23) + 3.0) * 0.62 + noise(p * vec2(0.52, 0.71) + 9.0) * 0.38; float b = noise(q * vec2(0.9, 3.8) + 20.0) * 0.6 + noise(q * vec2(2.6, 9.0) + 41.0) * 0.4;
-		c = mix(stone * vec3(0.66, 0.74, 0.84), stone, smoothstep(0.28, 0.48, n)); c = mix(c, stone * vec3(1.24, 1.26, 1.10), smoothstep(0.50, 0.74, n)); c *= 0.90 + 0.18 * smoothstep(0.32, 0.66, b);
-		vec2 s = q + (vec2(noise(p * 0.7), noise(p * 0.7 + 30.0)) - 0.5) * 0.12; float row = floor(s.y / 2.7); s.x += h(vec2(row, 4.0)) * 3.6; vec2 id = vec2(floor(s.x / 3.6), row); vec2 f = fract(s / vec2(3.6, 2.7)); vec2 e = min(f, 1.0 - f) * vec2(3.6, 2.7); float d = min(e.x, e.y); float k = h(id + 1.0);
-		c *= 0.94 + 0.12 * k; c = mix(c, c * vec3(0.66, 0.60, 0.82), step(0.84, k) * cut(d - 0.10)); float there = smoothstep(0.34, 0.50, noise(p * 0.8 + 50.0)); c = mix(c, seam, cut(0.026 - d) * there * 0.85); c = mix(c, c * 1.35, cut(0.060 - d) * (1.0 - cut(0.026 - d)) * there * step(f.y, 0.5) * 0.7);
-		c = mix(c, c * 1.45 + 0.015, swirl(p, 2.6, 0.0, px) * 0.45); float near = smoothstep(0.52, 0.85, edge); float far_ = swirl(p + 1.3, 3.4, 40.0, px) * near;
+c = mix(stone * vec3(0.84, 0.86, 0.94), stone * vec3(1.13, 1.09, 1.03), smoothstep(0.32, 0.68, n)); c *= 0.95 + 0.09 * smoothstep(0.32, 0.66, b);   // calm: this is where you read the fight
+		vec2 s = q + (vec2(noise(p * 0.7), noise(p * 0.7 + 30.0)) - 0.5) * 0.12; float row = floor(s.y / 2.7); s.x += h(vec2(row, 4.0)) * 3.6; vec2 id = vec2(floor(s.x / 3.6), row); vec2 f = fract(s / vec2(3.6, 2.7)); vec2 e = min(f, 1.0 - f) * vec2(3.6, 2.7); float d = min(e.x, e.y) - 0.05 * smoothstep(0.55, 0.75, noise(p * 2.1 + 71.0)); float k = h(id + 1.0);
+		c *= 0.91 + 0.17 * k; float there = smoothstep(0.30, 0.44, noise(p * 0.8 + 50.0)); c = mix(c, seam, cut(0.034 - d) * mix(0.35, 0.90, there)); c = mix(c, c * 1.32, cut(0.085 - d) * (1.0 - cut(0.034 - d)) * there * step(f.y, 0.5) * 0.55);
+		float near = smoothstep(0.58, 0.90, edge); float far_ = swirl(p + 1.3, 3.4, 40.0, px) * near * 0.5;
 		if (sign_ > 0.5) {   // the carved gear
 			float r = length(p); float g = cut(0.050 - gear(p, 2.55, 10.0, 0.52)); g = max(g, cut(0.036 - abs(r - 2.02))); float in_ = atan(p.y, p.x) / 6.28318; float coil = fract(in_ - r * 0.85); g = max(g, cut(0.040 - abs(coil - 0.5) / 0.85) * step(0.18, r) * step(r, 1.35)); g = max(g, cut(0.036 - abs(r - 3.62)) * step(0.35, fract(in_ * 6.0 + 0.1)));
 			far_ = max(far_, g * smoothstep(0.26, 0.42, noise(p * 1.9 + 7.0)));
 		}
-		c = mix(c, mix(c, inlay, 0.34), far_); shine = inlay * far_ * (0.13 + 0.07 * sin(TIME * 1.4 - length(p) * 1.1)); c = mix(c, vec3(0.30, 0.12, 0.16), 0.40 * smoothstep(0.88, 1.0, edge) * smoothstep(0.30, 0.62, noise(p * 1.7 + 80.0)));   // rust washed down from the frame
+		c = mix(c, mix(c, inlay, 0.30), far_); shine = inlay * far_ * (0.09 + 0.05 * sin(TIME * 1.4 - length(p) * 1.1));
+		// moss: thick at the edge, and out along the joints
+		float mo = noise(p * vec2(0.42, 0.50) + 21.0) * 0.62 + noise(p * 1.5 + 4.0) * 0.28 + noise(p * 5.0) * 0.10 + 0.30 * smoothstep(0.70, 1.0, edge) - 0.13 * (1.0 - smoothstep(0.35, 0.72, edge)) + 0.055 * smoothstep(0.30, 0.0, d); float g_ = smoothstep(0.715, 0.728, mo); vec3 mc = mix(deep, base, smoothstep(0.72, 0.84, mo + 0.10 * (b - 0.5))); mc = mix(mc, lit, smoothstep(0.84, 0.98, mo + 0.12 * (noise(p * 3.1) - 0.5)) * 0.75);
+		c = mix(c, seam, (smoothstep(0.690, 0.715, mo) - g_) * 0.55); mc *= 0.74 + 0.40 * noise(p * vec2(5.0, 9.0)) + 0.14 * step(0.62, noise(p * vec2(9.0, 15.0) + 3.0)); c = mix(c, mc, g_ * 0.94); shine *= 1.0 - g_;
 	} else {
 		float w = 0.62; float row = floor(q.y / w); float fy = fract(q.y / w); float len = 4.6 + 3.2 * h(vec2(row, 2.0)); float x = q.x + h(vec2(row, 7.0)) * 9.0; float at_ = floor(x / len); float fx = (x / len - at_) * len; vec2 id = vec2(at_, row); float k = h(id + 1.0);
 		float ey = min(fy, 1.0 - fy) * w; float ex = min(fx, len - fx); float d = min(ey, ex); float warp = noise(vec2(x * 0.5, row * 3.0)) * 1.4; float grain = noise(vec2(x * 0.9 + k * 30.0, fy * 5.0 + warp + row * 7.0)) * 0.55 + noise(vec2(x * 2.6, fy * 13.0 + warp * 2.0 + row * 7.0)) * 0.45;

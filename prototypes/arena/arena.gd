@@ -24,7 +24,7 @@ func _ready() -> void:
 	fam = Family.new(); add_child(fam); deck = Deck.new(); deck.A = self; add_child(deck); fam.setup(self); shots = Shots.new(); shots.A = self; add_child(shots); armory = Armory.new(); armory.A = self; add_child(armory); kit = Kit.new(); add_child(kit); kit.setup(self); echo = Echo.new(); add_child(echo); echo.setup(self); power = Power.new(); add_child(power); power.setup(self); rides = Rides.new(); add_child(rides); rides.setup(self); path = Path.new(); add_child(path); path.setup(self); loot = Loot.new(); add_child(loot); loot.setup(self); flight = Flight.new(); add_child(flight); flight.setup(self); roost = Roost.new(); add_child(roost); roost.setup(self)
 	var under := CanvasLayer.new(); add_child(under); post = ColorRect.new(); post.set_anchors_preset(Control.PRESET_FULL_RECT); post.mouse_filter = Control.MOUSE_FILTER_IGNORE; var pm := ShaderMaterial.new(); pm.shader = preload("res://post.gdshader"); post.material = pm; under.add_child(post)
 	var layer := CanvasLayer.new(); layer.layer = 2; add_child(layer); hud = Hud.new(); hud.A = self; layer.add_child(hud); cards = Cards.new(); cards.A = self; layer.add_child(cards)
-	if auto: roost.enter(false); roost.landed()
+	if auto: run_.first = world.COURT; roost.enter(false); roost.landed()   # the newest place comes first, once, so you can judge it
 	else: practice()
 	_camera(0, true)
 
@@ -505,7 +505,7 @@ func show_all(d: float) -> void:
 	for f in foes: f.show_body(fdt)
 	shots.show_all(); armory.show_all(); fam.show_all(); _camera(d); power.show_all(); rides.breathe(frame); flight.show_all(); roost.show_body(frame); hud.queue_redraw(); var up_there: bool = kit.state == kit.NOVA and not kit.thrown
 	var want := 1.0 if twin_t >= 0 and not twin_hit else .85 if echo.dancing else .72 if up_there else .40 if slip_t > 0 else 0.0
-	dim = move_toward(dim, want, d * (7.0 if want > dim else 12.0)); world.breathe(d); sun.light_energy = lerpf(world.tint.sun_k, .06, dim); if sun2.visible: sun2.light_energy = lerpf(world.Isle.SUN2_K, .05, dim)
+	dim = move_toward(dim, want, d * (7.0 if want > dim else 12.0)); world.breathe(d); sun.light_energy = lerpf(world.tint.sun_k, .06, dim); if sun2.visible: sun2.light_energy = lerpf(world.second(), .05, dim)
 	env.ambient_light_energy = lerpf(world.tint.sky_k, .14, dim); (sky.material_override as ShaderMaterial).set_shader_parameter("dim", dim)
 	post.visible = T.v.fancy == 1 or (T.v.fancy == 2 and not simple); env.glow_enabled = post.visible; var pm := post.material as ShaderMaterial; pm.set_shader_parameter("punch", clampf(punch * .55, 0, 1)); pm.set_shader_parameter("hurt", stain); pm.set_shader_parameter("dim", dim)
 	ink -= d; lines = move_toward(lines, .62 if up_there and kit.st > .12 else 0.0, d * 4.0); if up_there: line_at = kit.palms() + Vector3(0, .9, 0)
@@ -524,9 +524,10 @@ func _look_through(d: float, now: bool) -> void:
 func _camera(d: float, now := false) -> void:
 	_look_through(d, now); kicked = kicked.lerp(Vector3.ZERO, minf(1, d * 15)); punch = move_toward(punch, 0, d * (5.0 + punch * 4)); roll = lerpf(roll, 0, minf(1, d * 9))
 	var want: Vector3 = Vector3(kit.pos.x, 0, kit.pos.z) + kit.aim * 1.7 + Vector3(kit.vel.x, 0, kit.vel.z) * (.07 if not quick() else .15)
-	var deep: bool = world.look == world.RELIC; if mode == "practice" and not deep: want.x -= 1.3
-	_open = lerpf(_open, (1.0 if foes.is_empty() else .42) if deep else 0.0, 1.0 - exp(-d * (.7 if foes.is_empty() and deep else 1.8))) if not now else 1.0 if deep else 0.0   # the test island: back and lower, so you see the place; closer in a fight
-	want = want.lerp(home + Vector3(.4, 0, -5.4), .55 * _open) + Vector3(0, 1.7, 0) * _open
+	var deep: bool = world.look == world.RELIC; var calm: bool = foes.is_empty() and (deep or mode != "practice"); if mode == "practice" and not deep: want.x -= 1.3
+	var open_: float = (1.0 if calm else .42) if deep else (.58 if calm else .20) if world.look == world.COURT and not is_instance_valid(boss) else 0.0   # back and lower where there is something behind the fight to see; closer while there is one
+	_open = lerpf(_open, open_, 1.0 - exp(-d * (.7 if calm else 1.8))) if not now else open_
+	want = want.lerp(home + Vector3(.4, 0, -5.4), (.55 if deep else .22) * _open) + Vector3(0, 1.7, 0) * _open
 	if mode == "home": want = want.lerp(home, .30) + Vector3(0, 0, -2.2)
 	_calm_ = lerpf(_calm_, 1.0 if mode == "home" else 0.0, 1.0 - exp(-d * 3.0)) if not now else 1.0 if mode == "home" else 0.0
 	if flight.busy(): want = Vector3(kit.pos.x, 0, kit.pos.z)

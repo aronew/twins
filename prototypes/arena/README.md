@@ -4,7 +4,7 @@ Milestone 1 of the [design document](../../docs/GDD.md): simple shapes, finished
 
 ## Play
 
-Open this folder in Godot 4.7 and press F5. You start at home. **Stand on the compass to begin a run.** Choose how Echo will fight and a super, clear the island, open the chest, pick a card, and choose a way on: stepping stones, a jump pad, a zipline or a sky ray. After the guard at the end of a level, a giant pad takes you home to spend what you found.
+Open this folder in Godot 4.7 and press F5. You start at home. **Stand on the compass to begin a run.** The first one after opening the game begins in Runestone Court, the newest place. Choose how Echo will fight and a super, clear the island, open the chest, pick a card, and choose a way on: stepping stones, a jump pad, a zipline or a sky ray. After the guard at the end of a level, a giant pad takes you home to spend what you found.
 
 - Dash, and you **sprint** until you let go. Hold **Space** to keep dashing. Dash out of a blow at the last moment for 2 seconds of critical hits.
 - **F** drinks your healing flask. You have one, and it fills up at home.
@@ -32,11 +32,15 @@ Press Tab. The game waits while you drag the sliders, and your numbers are kept.
 | `flight.gd` | The giant pad and the flight through the clouds |
 | `roost.gd`, `village.gd`, `npc.gd` | Home: how it works, what stands there, and who lives there |
 | `purse.gd` | Gems, Light, prices, and saving |
-| `yard.gd` | What people built in the Runestone Court and the Lantern Wharf: carved cubes, the rusted frame, the deck, lanterns, ropes, masts, stalls |
+| `works.gd` | Runestone Court: puts the broken machine, walls, trees, stones and water of every island together |
+| `yard.gd` | What people built on the Lantern Wharf: the deck, lanterns, ropes, masts, stalls |
 | `isle.gd` | The test island: where everything stands, its water, wind, shadows and what you see in the distance |
 | `models/relic.glb`, `models/paint.png` | Its sculpted stones, and the painted picture that covers them |
-| `models/make/` | The code that sculpts and paints them. `python relic.py` makes all of them, `python relic.py bust gate` only those. Needs numpy, numba, scipy, scikit-image, fast-simplification and Pillow |
-| `relic.gdshader`, `ivy.gdshader`, `water.gdshader`, `fall.gdshader`, `cloth.gdshader`, `shaft.gdshader` | How its stone, creepers, water, waterfalls, cloth and beams of light look |
+| `models/works.glb`, `models/runes.png` | The sculpted pieces of Runestone Court, and the eight signs that glow on them |
+| `models/make/` | The code that sculpts and paints them. `python relic.py` makes all of them, `python relic.py bust gate` only those. `works.py` and `runes.py` do the same for Runestone Court. Needs numpy, numba, scipy, scikit-image, fast-simplification and Pillow |
+| `relic.gdshaderinc`, `relic.gdshader`, `cubes.gdshader`, `afar.gdshader` | The painted stone: shared part, the test island's, the lighter one for the Court's cut cubes, and the cheap one for ruins far away |
+| `rune.gdshader` | The signs that glow |
+| `ivy.gdshader`, `water.gdshader`, `fall.gdshader`, `cloth.gdshader`, `shaft.gdshader` | How its stone, creepers, water, waterfalls, cloth and beams of light look |
 | `craft.gd` | Builds low-poly shapes: rock, crystals, trees, snowy pines, arches |
 | `rides.gd` | The ways between islands: jump pad, zipline, sky ray |
 | `deck.gd` | Every card and what it does |
@@ -70,7 +74,7 @@ Press Tab. The game waits while you drag the sliders, and your numbers are kept.
 | `music.gd`, `music/` | Which music plays when, and the music itself |
 | `music/make/` | The tracks, and the code that cuts them into layers |
 | `floor.gdshaderinc`, `ground.gdshader`, `carpet.gdshader` | The floor: where it is grass, bare earth or stone, and the blades that grow on it |
-| `yard.gdshader` | The two floors somebody built: carved purple stone, and planks with snow on them |
+| `yard.gdshader` | The two floors somebody built: big worn purple slabs, and planks with snow on them |
 | `lamp.gdshader`, `drift.gdshader` | Lantern light, and falling snow or rising light |
 | `land.gdshader`, `distant.gdshader`, `mist.gdshader` | Rock, trees and stone up close, the cheap version for the cliffs behind, and the mist between them |
 | `canopy.gdshader`, `pool.gdshader` | Branches that only show as a shadow, and the light under each twin |
