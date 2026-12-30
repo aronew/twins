@@ -173,8 +173,8 @@ func _keep(dt: float) -> void:
 static func _print(p: Dictionary) -> int: return hash(p.nodes.map(func(q: Dictionary) -> Array: return [q.kind, q.get("prize", ""), q.out, Vector2i(q.at)])) if p.has("nodes") else 0
 
 ## What the save says, once everything in it has been checked. Empty: there is no run to carry on with.
-func saved() -> Dictionary:
-	var d: Dictionary = A.purse.run; var num := func(k: String, low: int, high: int) -> int: return clampi(int(d.get(k)), low, high) if d.get(k) is float or d.get(k) is int else low
+func saved(d: Dictionary = A.purse.run) -> Dictionary:
+	var num := func(k: String, low: int, high: int) -> int: return clampi(int(d.get(k)), low, high) if d.get(k) is float or d.get(k) is int else low
 	var all := func(k: String, good: Callable) -> Array: return (d.get(k) as Array).filter(good) if d.get(k) is Array else []
 	if not d.get("stage") in STAGES or not (d.get("seed") is float or d.get("seed") is int): return {}
 	var whole := func(x: Variant) -> bool: return x is float or x is int
@@ -188,8 +188,8 @@ func saved() -> Dictionary:
 	if d.get("bought") is Dictionary: for k: Variant in d.bought: if k is String and Purse.WARES.has(k) and whole.call(d.bought[k]): q.bought[k] = clampi(int(d.bought[k]), 0, Purse.WARES[k][4])
 	return q
 ## One line about it, for the start screen.
-func told() -> String:
-	var q := saved(); if q.is_empty(): return ""
+func told(d: Dictionary = A.purse.run) -> String:
+	var q := saved(d); if q.is_empty(): return ""
 	return "At home, before level %d of %d" % [q.n + 1, Level.LAST] if q.stage == "home" else "Level %d of %d, %s" % [q.n, Level.LAST, A.world.LOOKS[q.look].name]
 
 ## Carry on. Through the clouds, to where you were.

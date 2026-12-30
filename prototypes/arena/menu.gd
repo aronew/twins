@@ -5,12 +5,14 @@ extends Control
 const Keys := preload("res://keys.gd"); const Prefs := preload("res://prefs.gd"); const Fx := preload("res://fx.gd"); const Deck := preload("res://deck.gd"); const BRUSH := preload("res://brush.gdshader"); const POTTA := preload("res://fonts/potta.ttf"); const Purse := preload("res://purse.gd")
 const INK := Color(.045, .035, .12); const PAPER := Color(1, .98, .95); const SOFT := Color(.80, .84, .96)
 var A; var font: Font; var page := "title"; var trail: Array = []; var sel := 0; var t := 0.0; var since := 0.0; var grab := ""; var grab_pad := false; var col := 0; var drag := -1; var told := ""; var told_t := 0.0; var veil := 0.0; var ask := {}; var pushed := Vector2.ZERO; var rest := 0.0; var list: Array = []; var lit := 0.0
-var dark: ColorRect; var logo: Array[ColorRect] = []; var mark: ColorRect
+var dark: ColorRect; var logo: Array[ColorRect] = []; var mark: ColorRect; var board: Control
+const PLACES := {0: preload("res://places/meadow.webp"), 1: preload("res://places/ruins.webp"), 2: preload("res://places/home.webp"), 3: preload("res://places/court.webp"), 4: preload("res://places/wharf.webp")}
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; font = A.hud.font
 	dark = ColorRect.new(); dark.set_anchors_and_offsets_preset(PRESET_FULL_RECT); var m := ShaderMaterial.new(); m.shader = Shader.new(); m.shader.code = "shader_type canvas_item; uniform float deep = .5; uniform float flat_ = 0.0; void fragment() { float k = mix(1.0 - smoothstep(.10, .78, UV.x), 1.0, flat_); COLOR = vec4(.045, .035, .12, deep * k); }"; dark.material = m; _under(dark)
 	for c: Array in [[Color(.10, .80, 1.0), Color(.35, .95, 1.0)], [Color(.42, .30, 1.0), Color(.66, .52, 1.0)]]: logo.append(_stroke(c[0], c[1], logo.size() * 5.0 + 2.0))
+	board = Control.new(); board.set_anchors_and_offsets_preset(PRESET_FULL_RECT); board.draw.connect(_boards); _under(board)
 	mark = _stroke(Color(.16, .84, 1.0), Color(.55, .97, 1.0), 9.0)
 func _under(c: Control) -> void: c.show_behind_parent = true; c.mouse_filter = MOUSE_FILTER_IGNORE; add_child(c)
 func _stroke(a: Color, b: Color, seed_: float) -> ColorRect:
@@ -18,13 +20,13 @@ func _stroke(a: Color, b: Color, seed_: float) -> ColorRect:
 func _lay(r: ColorRect, box: Rect2, k: float) -> void: r.visible = k > .01; r.position = box.position; r.size = box.size; var m := r.material as ShaderMaterial; m.set_shader_parameter("size", box.size); m.set_shader_parameter("k", clampf(k, 0, 1))
 
 ## The start screen over a living home: the world keeps moving behind it.
-func scenic() -> bool: return A.hud.menu and page in ["title", "options", "keys", "ask"] and A.mode == "home" and (page == "title" or trail.has("title"))
+func scenic() -> bool: return A.hud.menu and page in ["title", "slots", "options", "keys", "ask"] and A.mode == "home" and (page == "title" or trail.has("title"))
 
 # --- opening and closing
 
 func open(what: String) -> void: trail.clear(); _go(what); A.hud.menu = true; A.paused = true; A.tapped.clear()
 func shut() -> void: A.hud.menu = false; A.paused = false; A.tapped.clear(); grab = ""
-func _go(what: String) -> void: page = what; sel = 0; t = 0; lit = 0; grab = ""; col = 0; list = _items(); told = ""; sel = _first()
+func _go(what: String) -> void: page = what; sel = 0; t = 0; lit = 0; grab = ""; col = 0; list = _items(); told = ""; sel = _first(); if what == "slots": col = A.purse.now; sel = col
 func deeper(what: String) -> void: trail.append(page); trail.append(sel); _go(what)
 func back() -> void:
 	if grab != "": grab = ""; return
@@ -49,12 +51,17 @@ func _items() -> Array:
 	var out: Array = []; var web := OS.has_feature("web"); var P = A.purse
 	match page:
 		"title":
-			var run: String = A.run_.told(); var new: bool = not A.prefs.learnt() and P.runs == 0
-			if run != "": out = [_item("continue", "Continue", run), _item("drop", "Give up that run")]
-			else:
-				out = [_item("play", "Play", "It begins with a short lesson" if new else "Runs: %d.  Furthest: level %d of 6.%s" % [P.runs, P.best, "  Won: %d." % P.wins if P.wins else ""] if P.runs else "")]
-				if not new: out.append(_item("lesson", "Learn the moves", "The lesson from the beginning, about three minutes"))
+			var run: String = A.run_.told(); var here: Purse.Game = P.games[P.now]; var any: bool = P.games.any(func(g: Purse.Game) -> bool: return g.used()); var slot := "Slot %d.  " % (P.now + 1) if any else ""
+			if run != "": out = [_item("continue", "Continue", slot + run), _item("drop", "Give up that run")]
+			elif here.used(): out = [_item("play", "Continue", slot + _story(here))]
+			else: out = [_item("play", "Play", slot + "It begins with a short lesson")]
+			if any: out.append(_item("slots", "Save slots"))
+			if run == "" and here.used(): out.append(_item("lesson", "Learn the moves", "The lesson from the beginning, about three minutes"))
 			out.append(_item("options", "Options")); if not web: out.append(_item("quit", "Quit"))
+		"slots":
+			for i in Purse.SLOTS: out.append(_item("slot%d" % i, "Slot %d" % (i + 1), "", "slot"))
+			for i in Purse.SLOTS: if P.games[i].used(): out.append(_item("del%d" % i, "Delete", "", "del"))
+			out.append(_item("back", "Back"))
 		"pause":
 			out = [_item("on", "Carry on"), _item("options", "Options"), _item("moves", "Moves")]
 			if A.lesson.on: out.append(_item("skip", "Skip the lesson"))
@@ -85,10 +92,13 @@ func pick(i := sel) -> void:
 		"key": _listen(q.id); return
 	A.sfx.play("draw", .6, 1.4)
 	match q.id:
-		"continue": shut(); A.run_.carry_on()
-		"play": shut(); if not A.prefs.learnt() and A.purse.runs == 0: A.lesson.start()
+		"continue", "play": play(A.purse.now)
+		"slot0", "slot1", "slot2": play(int(q.id.right(1)))
+		"del0", "del1", "del2":
+			var n := int(q.id.right(1)); var g: Purse.Game = A.purse.games[n]; var gone: Array = ([] if g.run.is_empty() else ["the run that is waiting"]) + (["your upgrades"] if g.owned.size() else ["the Light you paid in"] if g.paid.size() else []) + ([] if g.light <= 0 else ["%d Light" % g.light]) + ["everything you have done"]
+			_ask("Delete slot %d?" % (n + 1), "Gone for good: %s.\nThe other slots and your settings stay as they are." % " and ".join([", ".join(gone.slice(0, -1)), gone[-1]].filter(func(s: String) -> bool: return s != "")), "Delete it", "Keep it", _emptied.bind(n))
 		"lesson": shut(); A.lesson.start()
-		"options", "keys", "moves": deeper(q.id)
+		"slots", "options", "keys", "moves": deeper(q.id)
 		"on": shut()
 		"back": back()
 		"skip": shut(); A.lesson.leave()
@@ -101,10 +111,27 @@ func pick(i := sel) -> void:
 		"yes": (ask.then as Callable).call()
 		"normal": Keys.restore({}); A.prefs.keep_keys(); _tell("Every key is where it was at the start.")
 func _ask(title: String, words: String, yes: String, no: String, then: Callable) -> void: ask = {"title": title, "words": words, "yes": yes, "no": no, "then": then}; deeper("ask")
+
+## Into one of the three games: back into its run, home, or into the lesson if it is new.
+func play(i: int) -> void:
+	var other: bool = i != A.purse.now; A.purse.choose(i); if other: _other()
+	shut(); var g: Purse.Game = A.purse.games[i]
+	if A.run_.told() != "": A.run_.carry_on()
+	elif not g.learnt and g.runs == 0: A.lesson.start()
+func _emptied(i: int) -> void:
+	A.purse.empty(i); _other(); back(); col = i
+	for k in list.size(): if list[k].id == "slot%d" % i: sel = k
+## Home as it is in the slot you are in now, with nothing left over from the one before.
+func _other() -> void:
+	var R = A.run_; R.on = false; R.phase = ""; R.bag = []; R.last_look = -1; if A.purse.runs == 0: R.first = 0
+	A.roost.kept = {}; A.roost.visits = 0; A.met = {}; A.hud.ticks.clear(); A.roost.enter(false); A.roost.landed(); A.flight.title = ""; A.flight.shown = 0; A.says_nothing(); A._camera(0, true); veil = 1.0
+## How far one of the games has come, in a line.
+func _story(g: Purse.Game) -> String: return "Runs: %d.  Furthest: level %d of 6.%s" % [g.runs, maxi(1, g.best), "  Won: %d." % g.wins if g.wins else ""] if g.runs else "No run yet"
 func _tell(s: String) -> void: told = s; told_t = 3.5
 
 ## Left and right on a setting.
 func _turn(way: int) -> void:
+	if page == "slots": _walk(way, 0); return
 	var q: Dictionary = list[sel]
 	if q.kind == "key": if (col == 1) != (way > 0): col = 1 - col; A.sfx.play("tick", .5, 1.6)
 	if not q.kind in ["bar", "pick"]: return
@@ -126,9 +153,23 @@ func _caught(c: int) -> void:
 
 func _move(way: int) -> void:
 	if list.is_empty(): return
+	if page == "slots": _walk(0, way); return
 	var i := sel
 	for k in list.size(): i = posmod(i + way, list.size()); if list[i].kind != "head": break
 	if i != sel: sel = i; lit = 0; A.sfx.play("tick", .5, 1.6)
+
+func _find(id: String) -> int:
+	for i in list.size(): if list[i].id == id: return i
+	return -1
+## Three slots side by side, with Delete under each that has something in it, and Back at the bottom.
+func _walk(x: int, y: int) -> void:
+	var q: Dictionary = list[sel]; var to := sel
+	if x and q.kind != "go":
+		for k in Purse.SLOTS:
+			col = posmod(col + x, Purse.SLOTS); to = _find(q.kind + str(col))
+			if to >= 0: break
+	elif y: var way: Array = ["slot%d" % col, "del%d" % col, "back"].filter(func(id: String) -> bool: return _find(id) >= 0); to = _find(way[posmod(way.find(q.id) + y, way.size())])
+	if to != sel: sel = to; lit = 0; A.sfx.play("tick", .5, 1.6)
 
 func handle(e: InputEvent) -> void:
 	if A.hud.cover: return
@@ -138,6 +179,7 @@ func handle(e: InputEvent) -> void:
 		if drag >= 0: _slide(p); return
 		for i in list.size(): if list[i].kind != "head" and _box(i).has_point(p):
 			if i != sel: sel = i; lit = 0; A.sfx.play("tick", .4, 1.6)
+			if list[i].kind in ["slot", "del"]: col = int(list[i].id.right(1))
 			if page == "keys" and list[i].kind == "key": col = int(p.x > _col(1) - 20)
 	elif e is InputEventMouseButton:
 		if not e.pressed: drag = -1; return
@@ -210,22 +252,32 @@ func _process(d: float) -> void:
 func _wide() -> bool: return page in ["options", "keys", "moves"]
 func _left() -> float: return maxf(80, size.x * .5 - 720)
 func _high() -> float: return {"options": 50.0, "keys": 45.0}.get(page, 66.0)
-func _top() -> float: return size.y * .5 + {"title": 40.0, "pause": -120.0, "options": -290.0, "keys": -270.0, "ask": 20.0, "moves": 350.0}[page]
+func _top() -> float: return size.y * .5 + {"title": 40.0, "pause": -120.0, "options": -290.0, "keys": -270.0, "ask": 20.0, "moves": 350.0, "slots": 0.0}[page]
 func _y(i: int) -> float:
+	if page == "slots": return _cell(i).get_center().y
 	var y := _top()
 	for k in i: y += _high() * (.86 if list[k].kind == "head" and list[k].name != "" else .3 if list[k].kind == "head" else 1.0) + (22.0 if list[k].sub != "" and not _wide() else 0.0)
 	return y
-func _box(i: int) -> Rect2: return Rect2(_left() - 30, _y(i) - _high() * .5, (520.0 if not _wide() else 1090.0 if page == "keys" else 900.0 if list[i].kind != "go" else 520.0), _high() + (22.0 if list[i].sub != "" and not _wide() else 0.0))
+const PIC := 196.0; const CARD := 402.0   # how high the picture on a slot is, and the whole slot
+func _slot(i: int) -> Rect2: var w := (minf(size.x - _left() * 2, 1500) - 60) / 3.0; return Rect2(_left() + (w + 30) * i, size.y * .5 - 292, w, CARD)
+func _cell(i: int) -> Rect2:
+	var q: Dictionary = list[i]; if q.kind == "go": return Rect2(_left() - 30, size.y * .5 + 246, 300, 66)
+	var r := _slot(int(q.id.right(1))); return r if q.kind == "slot" else Rect2(r.position.x + 8, r.end.y + 12, 210, 46)
+func _box(i: int) -> Rect2: return _cell(i) if page == "slots" else Rect2(_left() - 30, _y(i) - _high() * .5, (520.0 if not _wide() else 1090.0 if page == "keys" else 900.0 if list[i].kind != "go" else 520.0), _high() + (22.0 if list[i].sub != "" and not _wide() else 0.0))
 func _value() -> Vector2: return Vector2(_left() + 400, 0)
 func _bar(i: int) -> Rect2: return Rect2(_left() + 420, _y(i) - 8, 330, 16)
 func _col(i: int) -> float: return _left() + 340 + 360 * i
 
 func _place() -> void:
-	var warm: bool = A.hud.cover; var m := dark.material as ShaderMaterial; m.set_shader_parameter("deep", 1.0 if warm else .90 if _wide() or page == "ask" else .80); m.set_shader_parameter("flat_", 1.0 if warm else .82 if _wide() else .55 if page == "ask" else .0 if page == "title" else .45)
+	var warm: bool = A.hud.cover; var m := dark.material as ShaderMaterial; m.set_shader_parameter("deep", 1.0 if warm else .90 if _wide() or page in ["ask", "slots"] else .80); m.set_shader_parameter("flat_", 1.0 if warm else .82 if _wide() or page == "slots" else .55 if page == "ask" else .0 if page == "title" else .45)
 	var L := _left(); var y := size.y * .5 - 190; var on: bool = page == "title" and not warm
 	_lay(logo[1], Rect2(L - 70, y - 118, 700, 128), clampf((t - .05) * 3.4, 0, 1) if on else 0.0); _lay(logo[0], Rect2(L - 44, y - 34, 760, 104), clampf((t - .20) * 3.4, 0, 1) if on else 0.0)
-	if list.is_empty() or list[sel].kind == "head" or warm: mark.visible = false; return
-	var b := _box(sel); var w: float = _width(sel); _lay(mark, Rect2(b.position.x - 16, _y(sel) - _high() * .52, w, _high() * 1.04), 1.0 - pow(1.0 - lit, 3.0))
+	if list.is_empty() or list[sel].kind == "head" or warm: mark.visible = false; board.visible = false; return
+	board.visible = page == "slots" and not warm; if board.visible: board.queue_redraw()
+	var b := _box(sel); var w: float = _width(sel); var in_ := 1.0 - pow(1.0 - lit, 3.0)
+	if page == "slots" and list[sel].kind == "slot": _lay(mark, Rect2(b.position.x + 4, b.position.y + PIC + 10 - 6 * lit, 200, 54), in_); return
+	if page == "slots" and list[sel].kind == "del": _lay(mark, Rect2(b.position.x - 6, b.position.y, 170, b.size.y), in_); return
+	_lay(mark, Rect2(b.position.x - 16, _y(sel) - _high() * .52, w, _high() * 1.04), 1.0 - pow(1.0 - lit, 3.0))
 func _width(i: int) -> float: return POTTA.get_string_size(list[i].name, HORIZONTAL_ALIGNMENT_LEFT, -1, _size()).x * 1.25 + 120 if list[i].kind == "go" else 390.0 if list[i].kind != "key" else 340.0
 func _size() -> int: return 40 if not _wide() else 27
 
@@ -253,6 +305,7 @@ func _draw() -> void:
 	match page:
 		"title": _title(L)
 		"pause": say(Vector2(L, z.y * .5 - 210), "Pause", 76, PAPER, POTTA, 12); _carry(z)
+		"slots": say(Vector2(L, z.y * .5 - 332), "Save slots", 54, PAPER, POTTA, 10)
 		"options": say(Vector2(L, 104), "Options", 54, PAPER, POTTA, 10)
 		"keys": _keys_head(L)
 		"moves": _moves(L)
@@ -274,7 +327,37 @@ func _title(L: float) -> void:
 	for o: Array in [[Vector2(-7, 5), Color(.12, .86, 1.0)], [Vector2(7, -4), Color(.52, .40, 1.0)]]: say(Vector2(L - 10 - push, y + 44) + o[0], "Twins", 190, Color(o[1], a * .9), POTTA, 0)
 	draw_string_outline(POTTA, Vector2(L - 10 - push, y + 44), "Twins", HORIZONTAL_ALIGNMENT_LEFT, -1, 190, 16, Color(INK, a)); say(Vector2(L - 10 - push, y + 44), "Twins", 190, Color(PAPER, a), POTTA)
 
+## The slots themselves: the place where each of them waits for you.
+func _boards() -> void:
+	for i in Purse.SLOTS:
+		var g: Purse.Game = A.purse.games[i]; var on: bool = sel == _find("slot%d" % i); var a := clampf((t - i * .05) * 6.0, 0, 1); var r := _slot(i); r.position.y += 22.0 * pow(1.0 - a, 3) - (6.0 * lit if on else 0.0); var c := 16.0
+		var edge := func(b: Rect2, deep: float) -> PackedVector2Array: return PackedVector2Array([b.position + Vector2(c, 0), Vector2(b.end.x, b.position.y), Vector2(b.end.x, b.position.y + deep), Vector2(b.position.x, b.position.y + deep), b.position + Vector2(0, c)])
+		var all := PackedVector2Array([r.position + Vector2(c, 0), Vector2(r.end.x, r.position.y), r.end - Vector2(0, c), r.end - Vector2(c, 0), Vector2(r.position.x, r.end.y), r.position + Vector2(0, c)])
+		if on: board.draw_colored_polygon(Transform2D(0, Vector2(7, 9)) * all, Color(Fx.CYAN, .30 * a * lit))
+		board.draw_colored_polygon(all, Color(.10, .08, .24, .94 * a)); var q: Dictionary = A.run_.saved(g.run) if g.used() else {}; var look: int = 2 if q.is_empty() or q.stage == "home" else q.look
+		var pic: PackedVector2Array = edge.call(r, PIC); var uv := PackedVector2Array(); var tex: Texture2D = PLACES.get(look, PLACES[2]); var tall := r.size.x * 392.0 / 920.0
+		for p: Vector2 in pic: uv.append(Vector2((p.x - r.position.x) / r.size.x, (p.y - r.position.y + (tall - PIC) * .5) / tall))
+		board.draw_colored_polygon(pic, Color(.16, .15, .34, a) if not g.used() else Color(1, 1, 1, a) if on else Color(.62, .62, .74, a), uv, tex)
+		all.append(all[0]); board.draw_polyline(all, Color(Fx.CYAN if on else Color(.42, .40, .66), a), 4.0 if on else 2.0, true)
+## What is in one of them, in words.
+func _told(i: int, a: float) -> void:
+	var g: Purse.Game = A.purse.games[i]; var r := _slot(i); var on: bool = sel == _find("slot%d" % i); var up := 22.0 * pow(1.0 - a, 3) - (6.0 * lit if on else 0.0); var p := Vector2(r.position.x + 24, r.position.y + PIC + up); var wide := r.size.x - 48
+	say(p + Vector2(0, 50), "Slot %d" % (i + 1), 36, Color(INK if on else PAPER, a), POTTA, 0 if on else 8)
+	if not g.used():
+		say(Vector2(r.get_center().x, r.position.y + PIC * .5 + 38 + up), "+", 110, Color(Fx.CYAN if on else Color(.62, .62, .86), a), POTTA, 10, 1)
+		say(p + Vector2(0, 98), "New game", 24, Color(PAPER, a), font, 6); say(p + Vector2(0, 128), "It begins with a short lesson.", 19, Color(SOFT, a), font, 6); return
+	if i == A.purse.now and A.purse.games.filter(func(o: Purse.Game) -> bool: return o.used()).size() > 1: say(Vector2(r.end.x - 24, p.y + 46), "Played last", 19, Color(Fx.GOLD, a), POTTA, 5, 2)
+	var run: String = A.run_.told(g.run); say(p + Vector2(0, 98), run if run != "" else "At home", 24, Color(PAPER, a), font, 6); say(p + Vector2(0, 128), _story(g), 19, Color(SOFT, a), font, 6)
+	var own: Array = Purse.GOODS.keys().filter(func(id: String) -> bool: return g.owned.has(id) and not (id == "flask" and g.owned.has("flask2"))).map(func(id: String) -> String: return Purse.GOODS[id][0]); var words: Array = (["%d Light" % g.light] if g.light else []) + (own if own.size() else ["No upgrades yet"]); var line := ""; var y := 162.0
+	for k in words.size():
+		var w: String = words[k] + ("," if k < words.size() - 1 else "")
+		if font.get_string_size(line + w, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x > wide: say(p + Vector2(0, y), line, 19, Color(.62, .95, 1.0, a), font, 6); y += 25; line = ""
+		line += w + "  "
+	say(p + Vector2(0, y), line, 19, Color(.62, .95, 1.0, a), font, 6)
+
 func _row(i: int, a: float) -> void:
+	if list[i].kind == "slot": _told(int(list[i].id.right(1)), a); return
+	if list[i].kind == "del": var b := _box(i); say(b.position + Vector2(16, 32), "Delete", 25, Color(INK if i == sel else SOFT, a), POTTA, 0 if i == sel else 6); return
 	var q: Dictionary = list[i]; var on := i == sel; var p := Vector2(_left() - 14 * (1.0 - a), _y(i)); var fs := _size()
 	if q.kind == "head": if q.name != "": say(p + Vector2(0, 16), q.name, 21, Color(Fx.GOLD, a), POTTA, 5)
 	if q.kind == "head": return

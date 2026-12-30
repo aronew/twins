@@ -15,7 +15,9 @@ Open this folder in Godot 4.7 and press F5. You start at home. **Stand on the co
 
 The first time, **Play** begins with a short lesson. You can have it again from the start screen.
 
-Everything is saved all the time, both here and in the browser version: what you own, your settings, and the run you are on. Close the game in the middle of level 5, and **Continue** brings you back. In a fight, that fight begins again with the hearts you had left.
+There are three **save slots**, on the start screen. Each one is a game of its own, with its own Light, upgrades and run. Your settings are the same in all of them. **Continue** goes to the one you played last.
+
+Everything is saved all the time, both here and in the browser version: what you own in each slot, your settings, and the run you are on. Close the game in the middle of level 5, and **Continue** brings you back. In a fight, that fight begins again with the hearts you had left.
 
 ## Tune
 
@@ -33,8 +35,9 @@ Press Tab. The game waits while you drag the sliders, and your numbers are kept.
 | `path.gd`, `loot.gd` | Stepping stones, and chests |
 | `flight.gd` | The giant pad and the flight through the clouds |
 | `roost.gd`, `village.gd`, `npc.gd` | Home: how it works, what stands there, and who lives there |
-| `purse.gd` | Gems, Light, prices, and saving |
-| `menu.gd`, `brush.gdshader` | The start screen, the pause, the options and the keys, and the brush stroke under what you have picked |
+| `purse.gd` | Gems, Light, prices, the three save slots, and saving |
+| `menu.gd`, `brush.gdshader` | The start screen, the save slots, the pause, the options and the keys, and the brush stroke under what you have picked |
+| `places/` | The pictures on the save slots: the four places and home, photographed in the game |
 | `prefs.gd`, `keys.gd` | Your settings, and which key does what. Every text asks `keys.gd` for the name of a key |
 | `lesson.gd` | The first few minutes: the steps, and when each one is done |
 | `fonts/` | Potta One, for titles, under the Open Font License |

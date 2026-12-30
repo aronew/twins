@@ -126,7 +126,8 @@ Four ideas would be shared by every style. All are in the arena, none is decided
 
 The start screen is home itself, awake, with the twins standing in it. Everything works with the mouse, the keyboard or a gamepad.
 
-- **Continue** stands first when there is a run to go on with, and says where you were. Until you carry on or give it up, there is no new run.
+- **Continue** stands first and goes straight back into the game you played last. It says which slot that is and where you were. If a run is waiting there, you carry on with it or give it up before you begin a new one.
+- **Save slots** opens your three games. [They are described here](#save-slots).
 - **The pause** shows the cards you hold and what they do. From there you save and leave, or give up the run. Giving up asks first.
 - **A fight waits for you.** Look at another window, or let your gamepad fall asleep, and the game pauses by itself.
 - **The options** hold only what a player needs: sounds, music, full screen, detail, camera shake, flashes, blood, rumble, aim help, and the keys. The sliders for tuning the fights stay behind Tab.
@@ -485,6 +486,19 @@ A run is saved all the time. Come back tomorrow, press Continue, and you fall th
 - **In a fight, you start that fight again**, with the hearts and flasks you had left. So closing the game never saves you from anything.
 - **You are offered the same cards again**, and the market has the same goods. So it never gets you a better deal either.
 - **Going down still ends the run**, and closing the game the moment before does not bring it back.
+
+### Save slots
+
+![The three save slots](images/save_slots.jpg)
+
+There are three games side by side. A brother, a friend, or a fresh start: none of them touches the others.
+
+- **Each slot has its own** Light, upgrades, runs, wins and waiting run. An empty one begins from nothing, with the short lesson.
+- **The settings are shared**: sound, screen and keys are the same in every slot.
+- **You see what you are choosing.** The picture is the place where that game waits for you. Below it are the level, the number of runs, the furthest level, the Light you carry and the upgrades you own.
+- **Deleting asks first**, and says exactly what goes. The answer that keeps everything stands on top.
+- **A deleted game stays deleted.** The browser version is saved in two places, and an older copy cannot bring the game back. The other way round, nothing you have really played is ever lost because one of the two was behind.
+- **A save from before there were slots** is slot 1, with everything in it.
 
 ### Between runs
 

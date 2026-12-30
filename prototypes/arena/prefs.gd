@@ -45,5 +45,5 @@ func from_sliders() -> void:
 func keep_keys() -> void:
 	for k: String in purse.prefs.keys(): if k.begins_with("k_") or k.begins_with("p_"): purse.prefs.erase(k)
 	purse.prefs.merge(Keys.changed()); purse.changed.emit()
-func learnt() -> bool: return bool(purse.prefs.get("learnt", false))
-func learn() -> void: purse.prefs.learnt = 1; purse.changed.emit()
+func learnt() -> bool: return purse.learnt   # this one belongs to the slot: every new game begins with the lesson
+func learn() -> void: purse.learnt = true; purse.changed.emit()

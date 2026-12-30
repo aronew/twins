@@ -69,7 +69,7 @@ static func sony() -> bool: var n := Input.get_joy_name(0).to_lower(); return ["
 static func word(c: int, gamepad: bool) -> String:
 	if gamepad: return (SONY.get(c, XBOX.get(c, "Button %d" % c)) if sony() else XBOX.get(c, "Button %d" % c))
 	if c <= MOUSE: return {1: "Left mouse", 2: "Right mouse", 3: "Middle mouse"}.get(MOUSE - c, "Mouse %d" % (MOUSE - c - 3))   # the side buttons are 8 and 9 for Godot
-	var k: int = DisplayServer.keyboard_get_keycode_from_physical(c) if c < KEY_SPECIAL and DisplayServer.get_name() != "headless" else c; var s := OS.get_keycode_string(k if k else c)
+	var k: int = DisplayServer.keyboard_get_keycode_from_physical(c) if c < KEY_SPECIAL and DisplayServer.get_name() != "headless" and not OS.has_feature("web") else c; var s := OS.get_keycode_string(k if k else c)
 	return {"Up": "Arrow up", "Down": "Arrow down", "Left": "Arrow left", "Right": "Arrow right"}.get(s, s) if s != "" else "Key %d" % c
 ## The name to put into a sentence: "Press E".
 static func say(id: String, gamepad: bool) -> String:
